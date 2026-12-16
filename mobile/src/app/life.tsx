@@ -60,9 +60,9 @@ export default function Life() {
     options = valid ? classes.filter((e) => e.days.includes(dayOf(target))) : [],
     cls = options.find((e) => e.id === selected)
   const open = (key: string) => router.push({ pathname: '/life', params: { mode: key } })
-  const row = (name: string, action: () => void, detail?: string) => (
+  const row = (name: string, action: () => void, detail?: string, key?: string) => (
     <Press
-      key={name}
+      key={key ?? name}
       onPress={action}
       style={{
         minHeight: 54,
@@ -317,6 +317,7 @@ export default function Life() {
                         pick(e.id)
                       },
                       e.start + ' – ' + e.end + ' · ' + e.room,
+                      e.id,
                     ),
                   )
                 )}
@@ -342,6 +343,7 @@ export default function Life() {
                       (x.cancel ? 'Cancelled' : (x.movedTo || '') + ' ' + x.start + ' ' + x.room),
                     () => update({ changes: life.changes.filter((y) => y !== x) }),
                     'Tap to restore original',
+                    x.id + x.date,
                   ),
                 )}
               </>
