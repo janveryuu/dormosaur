@@ -30,7 +30,7 @@ export default function Widgets() {
   const insets = useSafeAreaInsets()
   const { classes } = useApp()
   const [tab, setTab] = useState<'home' | 'lock'>('home')
-  const [backdropId, setBackdropId] = useState('ocean-party')
+  const [backdropId, setBackdropId] = useState('forest-911')
   const backdrop = BACKDROPS.find(b => b.id === backdropId) ?? BACKDROPS[0]
 
   return (
