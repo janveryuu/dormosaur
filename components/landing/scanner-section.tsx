@@ -77,8 +77,11 @@ export function ScannerSection() {
 
   useEffect(() => {
     if (!inView || hasAutoPlayed) return
-    setHasAutoPlayed(true)
-    if (!reduce) runScan()
+    const frame = requestAnimationFrame(() => {
+      setHasAutoPlayed(true)
+      if (!reduce) runScan()
+    })
+    return () => cancelAnimationFrame(frame)
   }, [inView, hasAutoPlayed, reduce, runScan])
 
   useEffect(() => clearTimer, [clearTimer])

@@ -1,3 +1,4 @@
+import {useLife} from '@/state/life'
 import { Image } from 'expo-image'
 import { ArrowUp, RotateCcw } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
@@ -44,6 +45,7 @@ export default function Copilot() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const { demo, profile } = useApp()
+  const {life}=useLife()
   const first = profile?.name?.trim().split(/\s+/)[0]
   const [messages, setMessages] = useState<LocalMessage[]>([])
   const [input, setInput] = useState('')
@@ -64,7 +66,7 @@ export default function Copilot() {
     setMessages(nextHistory); setInput(''); setBusy(true)
     try {
       const apiMessages: ChatMessage[] = nextHistory.slice(-12).map(({ role, content: msg }) => ({ role, content: msg }))
-      const reply = demo ? "I'm in preview mode right now 🦕 Sign in and I can read your real schedule and tasks." : await askCopilot(apiMessages)
+      const reply = demo ? "I'm in preview mode right now 🦕 Sign in and I can read your real schedule and tasks." : await askCopilot(apiMessages,life.changes)
       setMessages(m => [...m, { id: nextMsgId(), role: 'assistant', content: plainText(reply) || "Hmm, I blanked on that one 🦕 Could you ask again?" }])
       if (userId) pro.refresh(userId, demo)
     } catch (e) {

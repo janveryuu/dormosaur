@@ -72,10 +72,10 @@ export async function parseDeadlines(input: { mode: 'text' | 'photo' | 'file'; c
 export type ChatMessage = { role: 'user' | 'assistant'; content: string }
 
 /** Dormosaur Copilot. The server loads the student's own schedule as context. */
-export async function askCopilot(messages: ChatMessage[]) {
+export async function askCopilot(messages: ChatMessage[],changes:import("./live").Change[]=[]) {
   const res = await post<{ reply?: string; message?: string; content?: string }>('/api/chat', {
     messages,
-    context: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date().toISOString() },
+    context: { changes:changes.slice(-80), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date().toISOString() },
   }, AI_TIMEOUT_MS)
   return res.reply ?? res.message ?? res.content ?? ''
 }

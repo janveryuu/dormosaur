@@ -75,13 +75,9 @@ export function NumberOne() {
 
   useEffect(() => {
     if (!inView) return
-    if (reduce) {
-      setProgress(1)
-      return
-    }
+    if (reduce) return
     let raf = 0
     let start: number | null = null
-    setProgress(0)
     const tick = (now: number) => {
       if (start === null) start = now
       const t = Math.min(1, (now - start) / RACE_DURATION_MS)

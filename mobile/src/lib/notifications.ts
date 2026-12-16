@@ -1,3 +1,4 @@
+import { dateKey, resolveDay, type Change } from './live'
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
@@ -5,7 +6,7 @@ import { Platform } from 'react-native'
 import { registerExpoPushToken, unregisterExpoPushToken } from './api'
 import type { Alarm, ClassEntry } from './repo'
 import { DAYS } from './repo'
-import { formatTime, minutesOf } from './time'
+import { dayOf, formatTime, minutesOf } from './time'
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -40,19 +41,54 @@ export async function ensurePermission() {
 }
 
 /**
- * Re-schedules every enabled class alarm as a weekly local notification.
+ * Keep ordinary weekly alerts recurring and expand edited classes for the next 35 days.
  * Local scheduling keeps alarms working offline and without a server round-trip.
  */
-export async function syncAlarmNotifications(alarms: Alarm[], classes: ClassEntry[]) {
+let queue = Promise.resolve()
+export function syncAlarmNotifications(alarms: Alarm[], classes: ClassEntry[], changes: Change[] = []) {
+  const job = queue.then(() => reconcile(alarms, classes, changes))
+  queue = job.catch(() => {})
+  return job
+}
+async function reconcile(alarms: Alarm[], classes: ClassEntry[], changes: Change[]) {
+  if (Platform.OS === 'web') return
+  const enabled = alarms.filter((a) => a.enabled)
+  if(enabled.length && !(await ensurePermission()))throw new Error("Notification permission required")
   const scheduled = await Notifications.getAllScheduledNotificationsAsync()
-  await Promise.all(scheduled
-    .filter(notification => notification.content.data?.alarmId)
-    .map(notification => Notifications.cancelScheduledNotificationAsync(notification.identifier)))
-  const enabled = alarms.filter(a => a.enabled)
-  if (!enabled.length || !(await ensurePermission())) return
+  await Promise.all(
+    scheduled
+      .filter((notification) => notification.content.data?.alarmId)
+      .map((notification) => Notifications.cancelScheduledNotificationAsync(notification.identifier)),
+  )
+
 
   for (const alarm of enabled) {
-    const cls = classes.find(c => c.id === alarm.classId)
+    const cls = classes.find((c) => c.id === alarm.classId)
+    if (
+      cls &&
+      changes.some(
+        (x) => x.id === cls.id && (x.date >= dateKey(new Date()) || (x.movedTo ?? '') >= dateKey(new Date())),
+      )
+    ) {
+      const now = new Date()
+      for (let i = 0; i <= 35; i++) {
+        const date = new Date(now)
+        date.setDate(now.getDate() + i)
+        const [entry] = resolveDay([cls], dayOf(date), dateKey(date), changes)
+        if (!entry) continue
+        date.setHours(0, minutesOf(entry.start) - alarm.lead, 0, 0)
+        if (date <= now) continue
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: entry.subject,
+            body: [formatTime(entry.start), entry.room].filter(Boolean).join(' · '),
+            data: { alarmId: alarm.id, classId: cls.id },
+          },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: 'classes' },
+        })
+      }
+      continue
+    }
     const days = cls ? cls.days : DAYS.includes(alarm.day as never) ? [alarm.day] : []
     const start = cls?.start || alarm.time
     if (!start) continue
@@ -86,24 +122,37 @@ const kitchenNotificationQueues = new Map<string, Promise<void>>()
 export function updateKitchenNotification(identifier: string, title: string, step: number, endsAt: number) {
   if (Platform.OS === 'web') return
   const previous = kitchenNotificationQueues.get(identifier) ?? Promise.resolve()
-  const ready = previous.then(async () => {
-    await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {})
-    if (endsAt - Date.now() < 1000 || !(await Notifications.getPermissionsAsync()).granted) return
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('kitchen-timers', {
-        name: 'Kitchen timers',
-        importance: Notifications.AndroidImportance.HIGH,
-        vibrationPattern: [0, 250, 150, 250],
+  const ready = previous
+    .then(async () => {
+      await Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {})
+      if (endsAt - Date.now() < 1000 || !(await Notifications.getPermissionsAsync()).granted) return
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('kitchen-timers', {
+          name: 'Kitchen timers',
+          importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: [0, 250, 150, 250],
+        })
+      }
+      await Notifications.scheduleNotificationAsync({
+        identifier,
+        content: {
+          title,
+          body: `Step ${step + 1} timer finished`,
+          sound: 'default',
+          data: { kitchenTimer: true },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: new Date(endsAt),
+          channelId: 'kitchen-timers',
+        },
       })
-    }
-    await Notifications.scheduleNotificationAsync({
-      identifier,
-      content: { title, body: `Step ${step + 1} timer finished`, sound: 'default', data: { kitchenTimer: true } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(endsAt), channelId: 'kitchen-timers' },
     })
-  }).catch(() => {})
+    .catch(() => {})
   kitchenNotificationQueues.set(identifier, ready)
-  void ready.then(() => { if (kitchenNotificationQueues.get(identifier) === ready) kitchenNotificationQueues.delete(identifier) })
+  void ready.then(() => {
+    if (kitchenNotificationQueues.get(identifier) === ready) kitchenNotificationQueues.delete(identifier)
+  })
 }
 
 /**
@@ -113,11 +162,14 @@ export function updateKitchenNotification(identifier: string, title: string, ste
  */
 export async function clearScheduledAlarms() {
   if (Platform.OS === 'web') return
+  await queue
   const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch(() => [])
   await Promise.all(
     scheduled
-      .filter(notification => notification.content.data?.alarmId)
-      .map(notification => Notifications.cancelScheduledNotificationAsync(notification.identifier).catch(() => {})),
+      .filter((notification) => notification.content.data?.alarmId)
+      .map((notification) =>
+        Notifications.cancelScheduledNotificationAsync(notification.identifier).catch(() => {}),
+      ),
   )
 }
 

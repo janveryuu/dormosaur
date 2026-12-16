@@ -75,7 +75,7 @@ async function resolveAdminUser(): Promise<{ user: AdminUser | null; reason: 'un
     .eq('id', user.id)
     .maybeSingle()
 
-  if (!profile?.is_admin && user.id !== 'bfa33a51-9caf-4a49-89e5-df9aedbb96a3') {
+  if (!profile?.is_admin) {
     console.warn('[Admin access]', { category: 'role_denied' })
     return { user: null, reason: 'forbidden' }
   }

@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert } from 'react-native'
 import { avatar } from '@/lib/avatar'
-import { clearScheduledAlarms, registerForServerPush, syncAlarmNotifications, unregisterServerPush } from '@/lib/notifications'
+import { clearScheduledAlarms, registerForServerPush, unregisterServerPush } from '@/lib/notifications'
 import { pro } from '@/lib/pro'
 import * as repo from '@/lib/repo'
 import type { Alarm, ClassEntry, Deadline, GroceryItem, Meal, MealPlanEntry, Profile } from '@/lib/repo'
@@ -185,10 +185,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe()
   }, [demo, load])
 
-  // Local class alarms follow the data; rescheduling is idempotent.
-  useEffect(() => {
-    if (ready && !loadFailed) syncAlarmNotifications(data.alarms, data.classes).catch(() => {})
-  }, [ready,loadFailed, data.alarms, data.classes])
 
   useEffect(() => {
     if (!demo && userId && ready) registerForServerPush()

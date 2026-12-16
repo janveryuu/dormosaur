@@ -1,5 +1,6 @@
 export type ChatMessage = { role: 'user' | 'assistant'; content: string }
 export type ClassItem = {
+  changes?: {date:string;movedTo?:string;cancel:boolean;start?:string;end?:string;room?:string}[]
   id?: string; code?: string; subject?: string; days: string[]
   start?: string; end?: string; room?: string; instructor?: string
 }

@@ -147,7 +147,7 @@ export function dataReply(intent: Intent, message: string, history: ChatMessage[
       const namedDay = DAYS.find(d => new RegExp(`\\b${d}(?:day|sday|rsday|nesday|urday)?\\b`, 'i').test(message))
       if (namedDay) { day = namedDay; date = addDays(clock.date, (DAYS.indexOf(day) - DAYS.indexOf(clock.day) + 7) % 7) }
       const all = !/\btoday|tomorrow\b/i.test(message) && !namedDay
-      const classes = all ? context.classes : classesOn(context.classes, day)
+      const classes = all ? context.classes : classesOn(context.classes, day,date)
       if (!classes.length) return `No classes are recorded ${all ? 'in this schedule' : `for ${date} (${day})`}.`
       return `${local}${all ? 'Your recorded schedule' : `Classes for ${date} (${day})`}:\n${classes.map(c => `• ${classDetails(c)}${all ? `; ${c.days.join(', ') || 'days not recorded'}` : ''}`).join('\n')}`
     }

@@ -31,6 +31,14 @@ export async function POST(req: NextRequest) {
         }),
       ])
       context = resolveContext(true, context, device)
+      const changes=Array.isArray(device.changes)?device.changes.slice(-80).map(record):[]
+      for(const cls of context.classes){
+        if(!cls.id)continue
+        cls.changes=changes.filter(x=>x.id===cls.id&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)).map(x=>{
+          const time=(v:unknown)=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:undefined
+          return {date:String(x.date),movedTo:typeof x.movedTo==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.movedTo)?x.movedTo:undefined,cancel:x.cancel===true,start:time(x.start),end:time(x.end),room:typeof x.room==='string'?x.room.slice(0,80):undefined}
+        })
+      }
     } catch {
       diagnostic('context_unavailable', { collection: 'authentication' })
     } finally { clearTimeout(authTimer) }

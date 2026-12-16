@@ -13,9 +13,11 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "scratch/**",
+    "showreel/**/assets/**/*.min.js",
     "android/**",
     "mobile/**",
   ]),
+  { files: ["showreel/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
   {
     files: ["remotion/**/*.{ts,tsx}"],
     rules: {

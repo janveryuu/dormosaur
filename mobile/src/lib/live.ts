@@ -1,6 +1,7 @@
 export type Change = {
   id: string
   date: string
+  movedTo?: string
   cancel?: boolean
   room?: string
   start?: string
@@ -12,11 +13,11 @@ export function resolveDay<
   T extends { id: string; days: string[]; start: string; end: string; room: string },
 >(classes: T[], day: string, date: string, changes: Change[]) {
   return classes
-    .filter((c) => c.days.includes(day))
+    .filter((c) => c.days.includes(day) || changes.some((x) => x.id === c.id && x.movedTo === date))
     .flatMap((c) => {
-      const change = changes.find((x) => x.id === c.id && x.date === date)
+      const change = changes.find((x) => x.id === c.id && (x.date === date || x.movedTo === date))
       if (!change) return [c]
-      if (change.cancel) return []
+      if (change.cancel || (change.movedTo && change.movedTo !== date)) return []
       return [{ ...c, start: change.start ?? c.start, end: change.end ?? c.end, room: change.room ?? c.room }]
     })
     .sort((a, b) => a.start.localeCompare(b.start))
@@ -30,4 +31,15 @@ export function allowance(balance: number, days: number) {
 }
 export function overlaps(a: number, b: number, c: number, d: number) {
   return a < d && c < b
+}
+
+export function freeSlots(busy: [number, number][], from: number, to: number) {
+  const result: number[] = []
+  for (let t = Math.ceil(from / 1800000) * 1800000; t + 1800000 <= to; t += 1800000) {
+    if (!busy.some(([a, b]) => overlaps(a, b, t, t + 1800000))) result.push(t)
+  }
+  return result
+}
+export function commonSlots(groups: number[][]) {
+  return [...new Set(groups[0] ?? [])].filter((x) => groups.every((g) => g.includes(x))).sort((a, b) => a - b)
 }

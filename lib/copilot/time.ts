@@ -42,15 +42,20 @@ export function addDays(date: string, offset: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-export function classesOn(classes: ClassItem[], day: string): ClassItem[] {
-  return classes.filter(c => c.days.some(d => d.slice(0, 3).toLowerCase() === day.toLowerCase()))
+export function classesOn(classes: ClassItem[], day: string,date?:string): ClassItem[] {
+  return classes.flatMap(c=>{
+    const edit=date?c.changes?.find(x=>x.date===date||x.movedTo===date):undefined
+    if(edit?.cancel||(edit?.movedTo&&edit.movedTo!==date))return []
+    if(!c.days.some(d=>d.slice(0,3).toLowerCase()===day.toLowerCase())&&!(date&&edit?.movedTo===date))return []
+    return [edit?{...c,start:edit.start??c.start,end:edit.end??c.end,room:edit.room??c.room}:c]
+  })
     .sort((a, b) => (timeMinutes(a.start) ?? 1440) - (timeMinutes(b.start) ?? 1440))
 }
 
 export function nextClass(classes: ClassItem[], clock: Clock, fromTomorrow = false): ClassOccurrence | null {
-  for (let offset = fromTomorrow ? 1 : 0; offset <= 7; offset++) {
+  for (let offset = fromTomorrow ? 1 : 0; offset <= 14; offset++) {
     const day = DAYS[(DAYS.indexOf(clock.day) + offset) % 7]
-    const found = classesOn(classes, day).find(c => {
+    const found = classesOn(classes, day,addDays(clock.date,offset)).find(c => {
       const start = timeMinutes(c.start)
       return start !== null && (offset > 0 || start >= clock.minutes)
     })
@@ -102,7 +107,7 @@ export function freeTimeThisWeek(classes: ClassItem[], clock: Clock): { day: str
   const out: { day: string; classes: number; free: string[] }[] = []
   for (let offset = 0; offset <= left; offset++) {
     const day = DAYS[(todayIndex + offset) % 7]
-    const busy = classesOn(classes, day)
+    const busy = classesOn(classes, day,addDays(clock.date,offset))
       .map(c => [timeMinutes(c.start), timeMinutes(c.end)] as const)
       .filter((r): r is readonly [number, number] => r[0] !== null && r[1] !== null && r[1] > r[0])
     let cursor = Math.max(DAY_START, offset === 0 ? Math.ceil(clock.minutes / 15) * 15 : DAY_START)

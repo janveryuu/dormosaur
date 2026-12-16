@@ -1,8 +1,10 @@
+import { notice } from '@/ui/notice'
+import { Circles } from '@/ui/circles'
 import * as ImagePicker from 'expo-image-picker'
 import { prepareImage } from '@/lib/upload'
 import { readAnnouncement, type Announcement } from '@/lib/api'
 import { useState, useEffect } from 'react'
-import { Alert, ScrollView, TextInput, View, Share } from 'react-native'
+import { ScrollView, TextInput, View, Share } from 'react-native'
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -31,16 +33,19 @@ const titles: Record<string, string> = {
 }
 export default function Life() {
   const { mode = 'tools', id, date } = useLocalSearchParams<{ mode: string; id: string; date: string }>()
-  const { life, update, ready } = useLife(),
+  const { life, update, ready, status, sync } = useLife(),
     { classes, deadlines, session } = useApp(),
     { c } = useTheme(),
     insets = useSafeAreaInsets()
+  const [previousRoom, remember] = useState<number[] | null>(null)
   const [now, tick] = useState(Date.now),
+    [move, setMove] = useState(''),
     [day, setDay] = useState(date || dateKey(new Date())),
     [selected, pick] = useState(id),
     [room, setRoom] = useState(''),
     [start, setStart] = useState(''),
     [end, setEnd] = useState(''),
+    [editing, editEntry] = useState(''),
     [amount, setAmount] = useState(''),
     [label, setLabel] = useState(''),
     [code, setCode] = useState(''),
@@ -103,6 +108,13 @@ export default function Life() {
   const clock = /^([01]\d|2[0-3]):[0-5]\d$/
   const save = (cancel: boolean) => {
     if (!cls) return
+    const destination = new Date((move || day) + 'T12:00:00')
+    if (
+      !cancel &&
+      move &&
+      (dateKey(destination) !== move || (move !== day && cls.days.includes(dayOf(destination))))
+    )
+      return notice('Choose a valid date without another occurrence of this class.')
     const a = start || cls.start,
       b = end || cls.end
     if (
@@ -110,15 +122,19 @@ export default function Life() {
       (!clock.test(a) ||
         !clock.test(b) ||
         a >= b ||
-        resolveDay(classes, dayOf(target), day, life.changes).some(
+        resolveDay(classes, dayOf(destination), move || day, life.changes).some(
           (e) =>
             e.id !== cls.id && overlaps(minutesOf(a), minutesOf(b), minutesOf(e.start), minutesOf(e.end)),
         ))
     )
-      return Alert.alert('Check times', 'Use 24-hour times without overlapping classes.')
-    Alert.alert(
+      return notice('Check times', 'Use 24-hour times without overlapping classes.')
+    notice(
       cancel ? 'Cancel this occurrence?' : 'Change this occurrence?',
-      day + ' · ' + cls.subject + '\nWeekly alarms and Copilot stay unchanged. Check your reminders.',
+      day +
+        ' · ' +
+        cls.subject +
+        (cancel ? '' : '\n' + (move || day) + ' · ' + a + ' – ' + b + ' · ' + (room || cls.room)) +
+        '\nClass alerts refresh on this device. Verify your next reminder.',
       [
         { text: 'Back' },
         {
@@ -127,7 +143,15 @@ export default function Life() {
             update({
               changes: [
                 ...life.changes.filter((x) => x.id !== cls.id || x.date !== day),
-                { id: cls.id, date: day, cancel, start: a, end: b, room: room.trim() || cls.room },
+                {
+                  id: cls.id,
+                  date: day,
+                  movedTo: cancel ? undefined : move || undefined,
+                  cancel,
+                  start: a,
+                  end: b,
+                  room: room.trim() || cls.room,
+                },
               ],
             })
             router.back()
@@ -151,23 +175,24 @@ export default function Life() {
     balance = records.reduce((n, e) => n + e.value, 0)
   function add(sign: number) {
     const value = money(amount)
-    if (!value) return Alert.alert('Enter a positive peso amount with up to two decimals')
+    if (!value) return notice('Enter a positive peso amount with up to two decimals')
     update({
       entries: [
         {
-          id: uid(),
-          date: dateKey(today),
+          id: editing || uid(),
+          date: life.entries.find((e) => e.id === editing)?.date || dateKey(today),
           label: label.trim() || (sign > 0 ? 'Allowance' : 'Expense'),
           value: value * sign,
         },
-        ...life.entries,
+        ...life.entries.filter((e) => e.id !== editing),
       ],
     })
+    editEntry('')
     setAmount('')
     setLabel('')
   }
   const left = Math.max(0, Math.ceil((life.until - now) / 1000)),
-    score = life.sessions + deadlines.filter((d) => d.completed).length
+    score = Math.max(life.earned, life.sessions + deadlines.filter((d) => d.completed).length)
   const [drafts, setDrafts] = useState<Announcement[]>([])
   async function scan() {
     if (busy) return
@@ -177,15 +202,15 @@ export default function Life() {
       if (photo.canceled) return
       const result = await readAnnouncement(await prepareImage(photo.assets[0]))
       setDrafts(result.changes)
-      if (!result.changes.length) Alert.alert('No class changes found', 'Try the deadline scanner for tasks.')
+      if (!result.changes.length) notice('No class changes found', 'Try the deadline scanner for tasks.')
     } catch (e) {
-      Alert.alert('Scan unavailable', String(e))
+      notice('Scan unavailable', String(e))
     } finally {
       wait(false)
     }
   }
   async function invite(join: boolean) {
-    if (!session) return Alert.alert('Sign in to share a session')
+    if (!session) return notice('Sign in to share a session')
     wait(true)
     try {
       const { data, error } = await supabase.rpc('study_invite', { token: join ? code.trim() : null })
@@ -197,7 +222,7 @@ export default function Life() {
         await Share.share({ message: 'Study with me in Dormosaur. Open Circles and enter ' + data.code })
       else open('study')
     } catch (e) {
-      Alert.alert('Session unavailable', String(e))
+      notice('Session unavailable', String(e))
     } finally {
       wait(false)
     }
@@ -215,6 +240,18 @@ export default function Life() {
           <>
             {mode === 'tools' && (
               <>
+                {session && (
+                  <>
+                    <T v="subhead">{status}</T>
+                    {row('Save to cloud', () => sync(), 'Back up changes, Baon, timers and room')}
+                    {row('Restore cloud copy', () =>
+                      notice('Replace local tools data?', 'Unsaved device changes will be lost.', [
+                        { text: 'Cancel' },
+                        { text: 'Restore', onPress: () => sync(true) },
+                      ]),
+                    )}
+                  </>
+                )}
                 {['change', 'circle', 'study', 'budget', 'dormo', 'room'].map((k) =>
                   row(titles[k], () => open(k)),
                 )}
@@ -248,6 +285,7 @@ export default function Life() {
                       d.course + ' · ' + d.action + ' · ' + (d.date || 'Choose date'),
                       () => {
                         setDay(d.date)
+                        setMove('')
                         pick('')
                         setStart(d.start)
                         setEnd(d.end)
@@ -264,7 +302,7 @@ export default function Life() {
                 )}
                 <T v="title3">One day only</T>
                 <T color={c.ink2}>
-                  Saved on this device. Weekly alarms and Copilot follow your regular timetable.
+                  Reopen within 35 days to renew changed class alerts. Check the new date before saving.
                 </T>
                 {field('Date · YYYY-MM-DD', day, setDay)}
                 {!valid ? (
@@ -284,6 +322,7 @@ export default function Life() {
                 )}
                 {cls && (
                   <>
+                    {field('Move to another day · YYYY-MM-DD', move, setMove)}
                     {field('Room or online · blank keeps original', room, setRoom)}
                     {field('Start · HH:MM', start, setStart)}
                     {field('End · HH:MM', end, setEnd)}
@@ -300,7 +339,7 @@ export default function Life() {
                       ' · ' +
                       (classes.find((e) => e.id === x.id)?.subject || 'Class') +
                       ' · ' +
-                      (x.cancel ? 'Cancelled' : x.start + ' ' + x.room),
+                      (x.cancel ? 'Cancelled' : (x.movedTo || '') + ' ' + x.start + ' ' + x.room),
                     () => update({ changes: life.changes.filter((y) => y !== x) }),
                     'Tap to restore original',
                   ),
@@ -310,7 +349,7 @@ export default function Life() {
             {mode === 'budget' && (
               <>
                 <T v="subhead">
-                  {dateKey(first)} – {dateKey(last)} · This device only
+                  {dateKey(first)} – {dateKey(last)} · Device ledger
                 </T>
                 <T v="largeTitle">₱{(balance / 100).toFixed(2)}</T>
                 <T>
@@ -323,6 +362,12 @@ export default function Life() {
                 {row(life.monthly ? 'Monthly · Switch to weekly' : 'Weekly · Switch to monthly', () =>
                   update({ monthly: !life.monthly }),
                 )}
+                {editing &&
+                  row('Cancel edit', () => {
+                    editEntry('')
+                    setAmount('')
+                    setLabel('')
+                  })}
                 {field('Amount in pesos', amount, setAmount)}
                 {field('Description', label, setLabel)}
                 <Button title="Log expense" onPress={() => add(-1)} />
@@ -332,14 +377,22 @@ export default function Life() {
                     {row(
                       e.label + ' · ₱' + (e.value / 100).toFixed(2),
                       () =>
-                        Alert.alert('Remove entry?', e.label, [
+                        notice('Manage entry', e.label, [
+                          {
+                            text: 'Edit',
+                            onPress: () => {
+                              editEntry(e.id)
+                              setAmount(String(Math.abs(e.value) / 100))
+                              setLabel(e.label)
+                            },
+                          },
                           { text: 'Keep' },
                           {
                             text: 'Remove',
                             onPress: () => update({ entries: life.entries.filter((x) => x.id !== e.id) }),
                           },
                         ]),
-                      e.date + ' · Tap to remove',
+                      e.date + ' · Edit or remove',
                     )}
                   </View>
                 ))}
@@ -347,6 +400,7 @@ export default function Life() {
             )}
             {mode === 'circle' && (
               <>
+                <Circles />
                 <T v="title2">A shared 25 minutes</T>
                 <T>
                   Anyone with the code can join the same timer until it ends. Your schedule stays private.
@@ -406,17 +460,81 @@ export default function Life() {
                       backgroundColor: ['#FFF4DC', '#6E99B6', '#EBB277'][life.room[1]],
                     }}
                   />
-                  <Image source={poses[life.pose]} style={{ height: 175 }} contentFit="contain" />
+                  <View style={{ height: 190, justifyContent: 'flex-end' }}>
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: 12,
+                        top: 18,
+                        width: 66,
+                        borderBottomWidth: 6,
+                        borderColor: '#865E40',
+                        flexDirection: 'row',
+                        alignItems: 'flex-end',
+                        gap: 3,
+                        paddingLeft: 6,
+                      }}
+                    >
+                      {['#27675A', '#C65438', '#C59437', '#345A7F'].map((v, i) => (
+                        <View
+                          key={v}
+                          style={{ width: 10, height: 24 + (i % 3) * 6, backgroundColor: v, borderRadius: 2 }}
+                        />
+                      ))}
+                    </View>
+                    <View
+                      style={{
+                        position: 'absolute',
+                        right: 16,
+                        bottom: 0,
+                        width: 56,
+                        height: 83,
+                        backgroundColor: '#A8744A',
+                        borderTopWidth: 6,
+                        borderColor: '#704131',
+                        justifyContent: 'space-evenly',
+                        alignItems: 'center',
+                      }}
+                    >
+                      {[1, 2, 3].map((n) => (
+                        <View
+                          key={n}
+                          style={{
+                            height: 17,
+                            width: 46,
+                            backgroundColor: '#D6A172',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <View style={{ width: 14, height: 3, backgroundColor: '#704131' }} />
+                        </View>
+                      ))}
+                    </View>
+                    <Image
+                      source={poses[life.pose]}
+                      style={{ height: 156, alignSelf: 'center', width: '57%' }}
+                      contentFit="contain"
+                    />
+                  </View>
                   <View
                     style={{ height: 42, backgroundColor: ['#9B754D', '#826353', '#436E5B'][life.room[2]] }}
                   />
                 </View>
                 {mode === 'room' ? (
                   <>
+                    {previousRoom &&
+                      row('Undo last finish', () => {
+                        update({ room: previousRoom })
+                        remember(null)
+                      })}
                     {['Wall', 'Framed print', 'Floor'].map((name, i) =>
                       row(
                         name,
-                        () => update({ room: life.room.map((v, j) => (i === j ? (v + 1) % 3 : v)) }),
+                        () => {
+                          remember(life.room)
+                          update({ room: life.room.map((v, j) => (i === j ? (v + 1) % 3 : v)) })
+                        },
                         'Tap to change finish',
                       ),
                     )}

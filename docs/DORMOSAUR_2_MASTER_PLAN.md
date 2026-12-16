@@ -168,8 +168,19 @@ Allow another 2–3 weeks in Hardened for cross-feature regression, pilot feedba
 3. Pilot with 10–15 consenting students for two school weeks before broad exposure. Compare Today comprehension, corrections per scan, invitations accepted, repeat planning days and seven-day return against the existing baseline. Treat small samples as directional. Track aggregate events only with consent. Exclude screenshots, names, exact schedules, rooms and financial amounts.
 4. Stop rollout for any unauthorized disclosure, lost class, unrecoverable duplicate, incorrect cancellation or unexplained reminder regression. Exercise rollback with old and new clients. Keep a dated release checklist and refresh launch footage from the verified build before making public claims.
 
-## Implementation checkpoint
+## Test build status · 16 December 2026
 
-The development branch includes Today, local same-day edits, screenshot suggestions, shared timer codes, local spending, poses and room finishes. Apply no production migration without separate approval. The invite RPC requires migration 0004. Local data does not sync across devices. Copilot and alarms retain the recurring template.
+Today, Schedule, dated Copilot queries and device reminders use one-day edits. Changed classes use 35 days of local reminders replenished on foreground. Original recurring entries survive cancellation and restore. The scanner offers class drafts and a separate deadline review. Baon supports editing entries. Dormo tracks the highest completion count, and room finishes support undo.
 
-Still required before release are cross-device dated changes and atomic undo, alarm reconciliation, mixed-action scanning and evaluation, mutual Circles and common availability, synchronized participant state, persistent reward ownership, room sharing, device and accessibility review, and pilot verification. The acceptance gates above remain open.
+Circles supports private one-use connection codes, two-hour availability snapshots, half-hour overlap, individual invitations, responses, blocking and optional palette sharing. Shared study uses an expiring code and common finish time. Save and restore are explicit snapshot operations under Tools, with version checks. The live server requires migrations 0004 and 0005 in order. They have only been exercised in disposable PostgreSQL. Do not apply them to production without separate authorization.
+
+### Try locally
+
+Run the mobile Expo project with EXPO_NO_DOTENV=1 and no public Supabase variables to try the seeded demo. Use Today → Tools. Real accounts, cloud features and the announcement model require configured services. A mobile bundle export does not replace the downloadable APK.
+
+### Remaining release gates
+
+- Automatic multi-device synchronization, atomic mixed announcement batches with conflict-aware undo, share-in and the redacted scanner evaluation set.
+- Group event coordination, reporting, participant presence, full room visits, server-verified cosmetic ownership and broader original artwork.
+- Test notification delivery across restart and long inactivity, denied permissions, multiple devices and offline transitions. Verify the alarm schedule on a physical Android device before promoting this build.
+- Complete accessibility and pilot checks, resolve Expo dependency alignment and review the remaining moderate audit advisory. This is a test build.
