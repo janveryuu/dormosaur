@@ -66,3 +66,9 @@ next-env.d.ts
 *.aab
 *.apk.sha256
 *.log
+
+# Local showreel renders (large media, kept off git)
+/showreel/bella-45/
+/showreel/big-bite/
+/showreel/launch-45/
+/showreel/launch-film/
