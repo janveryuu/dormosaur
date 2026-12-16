@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Alert, AppState } from 'react-native'
 import { useApp } from './app'
 import type { Change } from '../lib/live'
+import { buildSnapshot, loadPrefs, syncWidgets } from '../widgets/sync'
 type Life = {
   changes: Change[]
   /** Focus session end time (ms), 0 when none. */
@@ -32,7 +33,7 @@ export function LifeProvider({ children }: { children: ReactNode }) {
   )
 }
 function Store({ storage, children }: { storage: string; children: ReactNode }) {
-  const { session, classes, alarms, ready: loaded, loadFailed } = useApp()
+  const { session, classes, alarms, deadlines, ready: loaded, loadFailed } = useApp()
   const [epoch, refresh] = useState(0)
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
@@ -73,6 +74,13 @@ function Store({ storage, children }: { storage: string; children: ReactNode }) 
       Alert.alert('Check reminders', 'Some class alerts could not be scheduled. Reopen the app to retry.'),
     )
   }, [ready, loaded, loadFailed, session, alarms, classes, life.changes, epoch])
+  // Keep home-screen widgets current: on every data change and whenever the app comes back.
+  useEffect(() => {
+    if (!ready || !loaded || loadFailed) return
+    loadPrefs()
+      .then((prefs) => syncWidgets(buildSnapshot(prefs, classes, life.changes, deadlines, !!session)))
+      .catch(() => {})
+  }, [ready, loaded, loadFailed, classes, life.changes, deadlines, session, epoch])
   return (
     <Context.Provider
       value={{

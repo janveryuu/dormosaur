@@ -61,6 +61,73 @@
           "savePhotosPermission": "Dormosaur saves QR codes and schedule wallpapers to your gallery.",
           "isAccessMediaLocationEnabled": false
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "NextClass",
+              "label": "Next class",
+              "description": "Your next class, room and today's progress",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen|keyguard"
+            },
+            {
+              "name": "DayCount",
+              "label": "Classes left",
+              "description": "How many classes are left today",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen"
+            },
+            {
+              "name": "Timeline",
+              "label": "Today",
+              "description": "Today's classes on a timeline",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen"
+            },
+            {
+              "name": "Countdown",
+              "label": "Up next",
+              "description": "A slim bar with your next class",
+              "minWidth": "250dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen|keyguard"
+            },
+            {
+              "name": "Planner",
+              "label": "Day planner",
+              "description": "Next class, today's timeline and tasks due soon",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen"
+            }
+          ]
+        }
       ]
     ],
     "experiments": {
