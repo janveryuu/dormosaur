@@ -78,7 +78,7 @@ export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loadi
       {loading ? <ActivityIndicator color={fg} /> : (
         <>
           {Icon && <Icon size={size === 'sm' ? 16 : 19} color={fg} strokeWidth={2.4} />}
-          <T v={size === 'sm' ? 'subhead' : 'headline'} color={fg} style={{ fontWeight: '700' }}>{title}</T>
+          <T v={size === 'sm' ? 'subhead' : 'headline'} color={fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{title}</T>
         </>
       )}
     </Press>

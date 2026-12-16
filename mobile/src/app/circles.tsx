@@ -1,9 +1,10 @@
 import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import {
   BookOpen,
+  ChevronLeft,
   Check,
   Clock3,
   Coffee,
@@ -12,6 +13,7 @@ import {
   KeyRound,
   Lock,
   MoreHorizontal,
+  QrCode,
   Send,
   Sparkles,
   UserPlus,
@@ -44,7 +46,7 @@ import { Button, Press, T, haptic } from '@/ui'
 import { BottomSheet } from '@/ui/bottom-sheet'
 import { AvatarStack, FriendAvatar } from '@/ui/friend-avatar'
 import { notice } from '@/ui/notice'
-import { TAB_CLEARANCE } from '@/ui/tab-bar'
+import { InviteCardSheet } from '@/ui/invite-card'
 
 const ACTIVITIES: { name: Activity; icon: LucideIcon; tint: string; ink: string; line: string }[] = [
   { name: 'Lunch', icon: Utensils, tint: '#FBEFE4', ink: '#8A4B14', line: 'Grab food together' },
@@ -60,6 +62,7 @@ export default function Circles() {
   const { me, snap, status, refresh, run, mine, firstName, now } = useCircle()
   const [busy, setBusy] = useState('')
   const [code, setCode] = useState<{ value: string; expires: number } | null>(null)
+  const [card, showCard] = useState(false)
   const [entering, setEntering] = useState(!!params.code)
   const [picked, pick] = useState<number | null>(null)
 
@@ -92,9 +95,7 @@ export default function Circles() {
     if (!result) return
     const value = String(result.value)
     setCode({ value, expires: Date.now() + 15 * 60000 })
-    Share.share({
-      message: `Add me on Dormosaur Circles 🦕\nCode: ${value} (works for 15 minutes)\ndormosaur://circles?code=${value}`,
-    }).catch(() => {})
+    showCard(true)
   }
 
   const toggleShare = (on: boolean) =>
@@ -109,6 +110,10 @@ export default function Circles() {
 
   return (
     <Shell top={insets.top}>
+      <Press onPress={() => (router.canGoBack() ? router.back() : router.replace('/today'))} accessibilityLabel="Back" scale={0.9} hitSlop={6}
+        style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', marginBottom: -10 }}>
+        <ChevronLeft size={22} color={c.ink} />
+      </Press>
       <Animated.View entering={rise(0)} style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4 }}>
         <View style={{ flex: 1 }}>
           <T v="overline" color={c.green} style={{ textTransform: 'uppercase' }}>
@@ -117,7 +122,7 @@ export default function Circles() {
           <T v="largeTitle" accessibilityRole="header">Circles</T>
         </View>
         <Press
-          onPress={createCode}
+          onPress={() => (code ? showCard(true) : createCode())}
           disabled={!!busy}
           accessibilityLabel="Invite a friend"
           scale={0.9}
@@ -148,7 +153,17 @@ export default function Circles() {
         </Press>
       )}
 
-      {code && <CodeCard code={code.value} expires={code.expires} onDone={() => setCode(null)} onCancel={() => act('code', 'revoke').then(() => setCode(null))} />}
+      {code && <CodeCard code={code.value} expires={code.expires} onDone={() => { setCode(null); showCard(false) }} onOpen={() => showCard(true)} onCancel={() => act('code', 'revoke').then(() => setCode(null))} />}
+      {code && (
+        <InviteCardSheet
+          code={code.value}
+          name={firstName}
+          left={`${Math.max(1, Math.ceil((code.expires - now) / 60000))} min`}
+          open={card}
+          onClose={() => showCard(false)}
+          onCancel={() => { showCard(false); act('code', 'revoke').then(() => setCode(null)) }}
+        />
+      )}
 
       <Animated.View entering={rise(2)}>
         {entering ? (
@@ -163,7 +178,7 @@ export default function Circles() {
           />
         ) : (
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <ActionTile icon={Send} title="Invite a friend" sub="Send a 6-letter code" hero onPress={createCode} loading={busy === 'code'} />
+            <ActionTile icon={Send} title="Invite a friend" sub="Send a 6-letter code" hero onPress={() => (code ? showCard(true) : createCode())} loading={busy === 'code'} />
             <ActionTile icon={KeyRound} title="Enter a code" sub="Got one from a friend?" onPress={() => setEntering(true)} />
           </View>
         )}
@@ -252,7 +267,7 @@ function Shell({ top, children }: { top: number; children: React.ReactNode }) {
     <ScrollView
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingTop: top + 8, paddingHorizontal: 20, paddingBottom: TAB_CLEARANCE + insets.bottom, gap: 22 }}
+      contentContainerStyle={{ paddingTop: top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 32, gap: 22 }}
     >
       {children}
     </ScrollView>
@@ -274,36 +289,36 @@ function Orbits() {
   return (
     <Svg width={260} height={260} style={{ position: 'absolute', right: -70, top: -60 }} pointerEvents="none">
       {[50, 80, 110, 128].map((r, i) => (
-        <Circle key={r} cx={130} cy={130} r={r} stroke="rgba(255,255,255,0.14)" strokeWidth={1.2} strokeDasharray={i % 2 ? '3 6' : undefined} fill="none" />
+        <Circle key={r} cx={130} cy={130} r={r} stroke="rgba(15,61,42,0.10)" strokeWidth={1.2} strokeDasharray={i % 2 ? '3 6' : undefined} fill="none" />
       ))}
-      <Circle cx={130 + 80} cy={130} r={5} fill="rgba(255,255,255,0.55)" />
-      <Circle cx={130} cy={130 - 110} r={4} fill="rgba(173,232,198,0.9)" />
-      <Circle cx={130 - 90} cy={130 + 74} r={3.5} fill="rgba(255,255,255,0.4)" />
+      <Circle cx={130 + 80} cy={130} r={5} fill="rgba(31,143,87,0.45)" />
+      <Circle cx={130} cy={130 - 110} r={4} fill="rgba(255,255,255,0.9)" />
+      <Circle cx={130 - 90} cy={130 + 74} r={3.5} fill="rgba(31,143,87,0.3)" />
     </Svg>
   )
 }
 
 function Hero({ shared, open, friendsFree, busy, disabled, onToggle }: { shared: boolean; open: number; friendsFree: number; busy: boolean; disabled: boolean; onToggle: (on: boolean) => void }) {
   return (
-    <LinearGradient colors={['#0B6E42', '#12935A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
+    <LinearGradient colors={['#D4F2DF', '#A9E4C0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
       <Orbits />
       <View style={{ padding: 20, paddingBottom: 16, flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: friendsFree ? '#7DF0B5' : 'rgba(255,255,255,0.45)' }} />
-            <T v="footnote" color="#CFF3DE" style={{ fontWeight: '700' }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: friendsFree ? '#1F8F57' : 'rgba(15,61,42,0.3)' }} />
+            <T v="footnote" color="#1F6B45" style={{ fontWeight: '700' }} numberOfLines={1}>
               {friendsFree ? `${friendsFree} ${friendsFree === 1 ? 'friend is' : 'friends are'} free now` : 'Find a break together'}
             </T>
           </View>
-          <T v="title1" color="#FFFFFF">{open ? `${Math.floor(open / 2)}h${open % 2 ? ' 30m' : ''} free` : 'Fully booked'}</T>
-          <T v="subhead" color="#E3F6EB">{open ? 'Open time in your next 24 hours, 8 AM to 8 PM.' : 'No open half-hours left today.'}</T>
+          <T v="title1" color="#0F3D2A" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{open ? `${Math.floor(open / 2)}h${open % 2 ? ' 30m' : ''} free` : 'Fully booked'}</T>
+          <T v="subhead" color="#2E5C45">{open ? 'Open time in your next 24 hours, 8 AM to 8 PM.' : 'No open half-hours left today.'}</T>
         </View>
-        <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 104, height: 104, marginTop: -4, marginRight: -6 }} contentFit="contain" accessible={false} />
+        <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 96, height: 96, marginTop: -2, marginRight: -6 }} contentFit="contain" accessible={false} />
       </View>
-      <View style={{ margin: 8, marginTop: 0, padding: 14, paddingLeft: 16, borderRadius: radius.lg, backgroundColor: 'rgba(0,30,15,0.28)', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ margin: 8, marginTop: 0, padding: 14, paddingLeft: 16, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.6)', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <T v="headline" color="#FFFFFF">Share my free time</T>
-          <T v="footnote" color="#CFF3DE">{shared ? 'Friends can see it · turns off after 2 hours' : 'Hidden · only you can see it'}</T>
+          <T v="headline" color="#0F3D2A">Share my free time</T>
+          <T v="footnote" color="#2E5C45">{shared ? 'Friends can see it · turns off after 2 hours' : 'Hidden · only you can see it'}</T>
         </View>
         <Switch
           accessibilityLabel="Share my free time"
@@ -313,9 +328,9 @@ function Hero({ shared, open, friendsFree, busy, disabled, onToggle }: { shared:
             haptic.select()
             onToggle(v)
           }}
-          trackColor={{ false: 'rgba(255,255,255,0.25)', true: '#7DF0B5' }}
+          trackColor={{ false: 'rgba(15,61,42,0.18)', true: '#2FAE6B' }}
           thumbColor="#FFFFFF"
-          ios_backgroundColor="rgba(255,255,255,0.25)"
+          ios_backgroundColor="rgba(15,61,42,0.18)"
         />
       </View>
     </LinearGradient>
@@ -354,7 +369,7 @@ function useCountdown(until: number) {
   return { left, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }
 }
 
-function CodeCard({ code, expires, onDone, onCancel }: { code: string; expires: number; onDone: () => void; onCancel: () => void }) {
+function CodeCard({ code, expires, onDone, onOpen, onCancel }: { code: string; expires: number; onDone: () => void; onOpen: () => void; onCancel: () => void }) {
   const { c } = useTheme()
   const { left, text } = useCountdown(expires)
   useEffect(() => {
@@ -369,14 +384,14 @@ function CodeCard({ code, expires, onDone, onCancel }: { code: string; expires: 
       </View>
       <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }} accessibilityLabel={'Code ' + code.split('').join(' ')}>
         {code.split('').map((ch, i) => (
-          <View key={i} style={{ flex: 1, maxWidth: 50, height: 58, borderRadius: 14, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <T style={{ fontSize: 26, fontWeight: '800', color: c.greenInk }}>{ch}</T>
+          <View key={i} style={{ flex: 1, maxWidth: 50, aspectRatio: 0.86, borderRadius: 14, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <T style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', color: c.greenInk }} maxFontSizeMultiplier={1.2}>{ch}</T>
           </View>
         ))}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button size="md" kind="secondary" icon={Copy} title="Copy" style={{ flex: 1 }} onPress={() => Clipboard.setStringAsync(code).then(() => { haptic.success(); notice('Code copied') })} />
-        <Button size="md" icon={Send} title="Share" style={{ flex: 1 }} onPress={() => Share.share({ message: `Add me on Dormosaur Circles 🦕\nCode: ${code}\ndormosaur://circles?code=${code}` })} />
+        <Button size="md" icon={QrCode} title="QR card" style={{ flex: 1 }} onPress={onOpen} />
       </View>
       <Press onPress={onCancel} hitSlop={8} style={{ alignSelf: 'center' }}>
         <T v="footnote" color={c.ink3}>Cancel this code</T>
@@ -405,8 +420,8 @@ function CodeEntry({ initial, busy, onClose, onSubmit }: { initial?: string; bus
         {Array.from({ length: 6 }, (_, i) => {
           const on = i === value.length
           return (
-            <View key={i} style={{ flex: 1, maxWidth: 50, height: 58, borderRadius: 14, backgroundColor: c.fill, borderWidth: 2, borderColor: on ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontSize: 26, fontWeight: '800' }}>{value[i] ?? ''}</T>
+            <View key={i} style={{ flex: 1, maxWidth: 50, aspectRatio: 0.86, borderRadius: 14, backgroundColor: c.fill, borderWidth: 2, borderColor: on ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              <T style={{ fontSize: 24, lineHeight: 30, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{value[i] ?? ''}</T>
             </View>
           )
         })}
@@ -591,7 +606,7 @@ function Focus({ initial }: { initial?: string }) {
     haptic.success()
     update({ until: Date.parse(data.ends) })
     if (!token)
-      Share.share({ message: `Focus with me for 25 minutes on Dormosaur 📚\ndormosaur://circles?focus=${data.code}\nOr copy this message and tap “Paste invite” in Circles.` }).catch(() => {})
+      Share.share({ message: `Focus with me for 25 minutes on Dormosaur 📚\ndormosaur://circles?focus=${data.code}\nOr copy this message and tap “Join” in Circles.` }).catch(() => {})
   }
 
   useEffect(() => {
@@ -605,31 +620,31 @@ function Focus({ initial }: { initial?: string }) {
   async function paste() {
     const text = await Clipboard.getStringAsync()
     const token = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]
-    if (!token) return notice('No invite found', "Copy your friend's focus invite message first, then tap Paste invite.")
+    if (!token) return notice('No invite found', "Copy your friend's focus invite message first, then tap Join.")
     call(token)
   }
 
   const finished = life.until > 0 && left === 0
-  const R = 46
+  const R = 40
   const C = 2 * Math.PI * R
   return (
     <View style={[{ backgroundColor: c.card, borderRadius: radius.xl, padding: 18, gap: 16, overflow: 'hidden' }, elevation(c, 1)]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={108} height={108} style={{ position: 'absolute' }}>
-            <Circle cx={54} cy={54} r={R} stroke={c.fill} strokeWidth={8} fill="none" />
-            <Circle cx={54} cy={54} r={R} stroke={c.green} strokeWidth={8} fill="none" strokeLinecap="round"
-              strokeDasharray={`${C * progress} ${C}`} transform="rotate(-90 54 54)" />
+        <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={92} height={92} style={{ position: 'absolute' }}>
+            <Circle cx={46} cy={46} r={R} stroke={c.fill} strokeWidth={8} fill="none" />
+            <Circle cx={46} cy={46} r={R} stroke={c.green} strokeWidth={8} fill="none" strokeLinecap="round"
+              strokeDasharray={`${C * progress} ${C}`} transform="rotate(-90 46 46)" />
           </Svg>
           {running ? (
-            <T style={{ fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{text}</T>
+            <T style={{ fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.1}>{text}</T>
           ) : (
-            <Image source={require('@/assets/mascots/dormosaur-you-got-this.png')} style={{ width: 70, height: 70 }} contentFit="contain" accessible={false} />
+            <Image source={require('@/assets/mascots/dormosaur-you-got-this.png')} style={{ width: 60, height: 60 }} contentFit="contain" accessible={false} />
           )}
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="overline" color={c.green} style={{ textTransform: 'uppercase' }}>Focus together</T>
-          <T v="title3">{running ? 'Stay with it' : finished ? 'Session complete!' : '25 minutes, side by side'}</T>
+          <T v="headline" style={{ fontWeight: '800' }}>{running ? 'Stay with it' : finished ? 'Session complete!' : '25 minutes, side by side'}</T>
           <T v="footnote" color={c.ink2}>
             {running ? 'Everyone in this session sees the same timer.' : finished ? `Nice work. ${life.sessions + 1} sessions done.` : 'Start a timer and invite friends to focus with you.'}
           </T>
@@ -644,8 +659,8 @@ function Focus({ initial }: { initial?: string }) {
         <Button size="md" icon={Check} title="Collect and close" onPress={() => { haptic.success(); update({ until: 0, sessions: life.sessions + 1 }) }} />
       ) : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button size="md" kind="secondary" title="Paste invite" style={{ flex: 1 }} disabled={busy} onPress={paste} />
-          <Button size="md" title="Start session" style={{ flex: 1 }} loading={busy} onPress={() => call(null)} />
+          <Button size="md" kind="secondary" title="Join" style={{ flex: 1 }} disabled={busy} onPress={paste} />
+          <Button size="md" title="Start" style={{ flex: 1 }} loading={busy} onPress={() => call(null)} />
         </View>
       )}
     </View>

@@ -11,7 +11,6 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="today" />
       <Tabs.Screen name="schedule" />
-      <Tabs.Screen name="circles" />
       <Tabs.Screen name="kitchen" />
       <Tabs.Screen name="settings" />
     </Tabs>

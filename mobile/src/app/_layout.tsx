@@ -72,6 +72,7 @@ function Routes() {
             <Stack.Screen name="import-tasks" />
             <Stack.Screen name="alarms" />
             <Stack.Screen name="changes" />
+            <Stack.Screen name="circles" />
             <Stack.Screen name="tasks" />
             <Stack.Screen name="profile" />
             <Stack.Screen
