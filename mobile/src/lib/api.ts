@@ -123,3 +123,6 @@ export const proApi = {
   submitPayment: (input: { plan: PaidPlan; wallet: Wallet; transactionRef: string; receipt: string; idempotencyKey: string }) =>
     request<ProStatus>('POST', '/api/pro/payments', input, AI_TIMEOUT_MS),
 }
+
+export type Announcement={course:string,date:string,action:string,room:string,start:string,end:string,excerpt:string}
+export const readAnnouncement=(image:string)=>post<{changes:Announcement[]}>('/api/announcements/parse',{image},AI_TIMEOUT_MS)

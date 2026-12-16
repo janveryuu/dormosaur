@@ -1,3 +1,4 @@
+import {resolveDay,type Change,dateKey} from './live'
 import { DAYS, type ClassEntry, type Day } from './repo'
 
 export const minutesOf = (t: string) => {
@@ -25,11 +26,11 @@ export function classesOn(classes: ClassEntry[], day: string) {
 export type NextClass = { entry: ClassEntry; startsAt: Date; endsAt: Date; live: boolean }
 
 /** Finds the class happening now, or the next one within the coming 7 days. */
-export function nextClass(classes: ClassEntry[], now = new Date()): NextClass | null {
-  for (let offset = 0; offset < 7; offset++) {
+export function nextClass(classes: ClassEntry[], now = new Date(), changes:Change[]=[]): NextClass | null {
+  for (let offset = 0; offset <= 14; offset++) {
     const date = new Date(now)
     date.setDate(now.getDate() + offset)
-    const list = classesOn(classes, dayOf(date))
+    const list = resolveDay(classes,dayOf(date),dateKey(date),changes)
     for (const entry of list) {
       const startsAt = new Date(date); startsAt.setHours(0, minutesOf(entry.start), 0, 0)
       const endsAt = new Date(date); endsAt.setHours(0, minutesOf(entry.end), 0, 0)

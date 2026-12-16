@@ -1,3 +1,5 @@
+import {useLife} from '@/state/life'
+import {resolveDay,dateKey} from '@/lib/live'
 import { router } from 'expo-router'
 import { Search, Smartphone, X } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
@@ -19,13 +21,14 @@ const DAY_NAMES: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 
 export default function Schedule() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const { classes } = useApp()
+  const { classes:regular } = useApp();const {life}=useLife()
   const now = useNow(60000)
   const [view, setView] = useState<'week' | 'day'>('week')
   const [day, setDay] = useState<string>(dayOf(now))
   const [q, setQ] = useState('')
 
-  const filtered = useMemo(() => {
+  const classes=useMemo(()=>DAYS.flatMap((day,i)=>{const date=new Date(now);date.setDate(now.getDate()-(now.getDay()+6)%7+i);return resolveDay(regular,day,dateKey(date),life.changes).map(e=>({...e,days:[day]}))}),[regular,life.changes,now])
+ const filtered = useMemo(() => {
     const s = q.trim().toLowerCase()
     return s ? classes.filter(e => [e.subject, e.code, e.room, e.instructor].some(v => v?.toLowerCase().includes(s))) : classes
   }, [classes, q])
@@ -34,7 +37,7 @@ export default function Schedule() {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
-      <LargeTitle title="Schedule" eyebrow={`${classes.length} courses · ${meetings} meetings`} right={<IconButton icon={Smartphone} label="Home screen widgets" onPress={() => router.push('/widgets')} />} />
+      <LargeTitle title="Schedule" eyebrow={`${regular.length} courses · ${meetings} meetings`} right={<IconButton icon={Smartphone} label="Home screen widgets" onPress={() => router.push('/widgets')} />} />
       <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, borderRadius: radius.pill, backgroundColor: c.fill, paddingHorizontal: 14 }}>
           <Search size={18} color={c.ink3} />

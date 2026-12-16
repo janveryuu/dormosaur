@@ -1,3 +1,4 @@
+import {LifeProvider} from '@/state/life'
 import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
@@ -49,6 +50,7 @@ function Routes() {
           <Stack.Screen name="task" options={modal} />
           <Stack.Screen name="import-tasks" />
           <Stack.Screen name="alarms" />
+          <Stack.Screen name="life" />
           <Stack.Screen name="tasks" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="pro" options={{ presentation: 'modal', contentStyle: { backgroundColor: c.bg } }} />
@@ -71,9 +73,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <AppProvider>
+          <AppProvider><LifeProvider>
             <Routes />
-          </AppProvider>
+          </LifeProvider></AppProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

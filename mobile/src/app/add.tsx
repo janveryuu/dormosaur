@@ -41,6 +41,10 @@ export default function Add() {
           <Wide icon={ListPlus} title="New task" onPress={() => go('/task')} />
           <Wide icon={ScanText} title="Scan syllabus" onPress={() => go('/import-tasks')} />
         </View>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Wide icon={ScanText} title="Announcement" onPress={() => go({ pathname: '/life', params: { mode: 'change' } })} />
+          <Wide icon={ListPlus} title="Expense" onPress={() => go({ pathname: '/life', params: { mode: 'budget' } })} />
+        </View>
       </Animated.View>
     </ScrollView>
   )

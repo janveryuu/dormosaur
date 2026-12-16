@@ -11,6 +11,7 @@ import { isConfigured, supabase } from '@/lib/supabase'
 import { demoAlarms, demoClasses, demoDeadlines, demoGrocery, demoMealPlan, demoProfile } from './demo'
 
 type AppState = {
+  loadFailed:boolean
   ready: boolean
   demo: boolean
   session: Session | null
@@ -117,6 +118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authChecked, setAuthChecked] = useState(demo)
   const [session, setSession] = useState<Session | null>(null)
   const [data, setData] = useState<Data>(demo ? DEMO : EMPTY)
+  const [loadFailed,setLoadFailed]=useState(false)
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const dataRef = useRef<Data>(data)
   const userId = session?.user.id
@@ -149,10 +151,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         repo.getProfile(id), repo.getClasses(id), repo.getAlarms(id), repo.getDeadlines(id), repo.getMealPlan(id), repo.getGrocery(id),
       ])
       if (activeUserRef.current !== id) return
+      setLoadFailed(false)
       const loaded = { profile, classes, alarms, deadlines, mealPlan, grocery }
       dataRef.current = loaded
       setData(loaded)
     } catch (e) {
+      if(activeUserRef.current===id)setLoadFailed(true)
       report(e)
     } finally {
       if (activeUserRef.current === id) setLoadedFor(id)
@@ -183,8 +187,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Local class alarms follow the data; rescheduling is idempotent.
   useEffect(() => {
-    if (ready) syncAlarmNotifications(data.alarms, data.classes).catch(() => {})
-  }, [ready, data.alarms, data.classes])
+    if (ready && !loadFailed) syncAlarmNotifications(data.alarms, data.classes).catch(() => {})
+  }, [ready,loadFailed, data.alarms, data.classes])
 
   useEffect(() => {
     if (!demo && userId && ready) registerForServerPush()
@@ -217,7 +221,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     return {
-      ready, demo, session, ...data,
+      loadFailed,ready, demo, session, ...data,
       refresh: async () => { if (!demo && userId) await load(userId) },
 
       saveProfile(p) {
@@ -356,7 +360,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSession(null)
       },
     }
-  }, [ready, demo, session, data, userId, load, commit, patch, saveKitchenPlan, saveKitchenGrocery])
+  }, [loadFailed,ready, demo, session, data, userId, load, commit, patch, saveKitchenPlan, saveKitchenGrocery])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
