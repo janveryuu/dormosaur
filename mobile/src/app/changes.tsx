@@ -78,8 +78,9 @@ export default function Changes() {
       setFound(result.changes)
       if (!result.changes.length) notice('No class changes found', 'Try a clearer screenshot of the announcement.')
       else haptic.success()
-    } catch {
-      notice("Couldn't read that image", 'Check your connection and try again.')
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      notice("Couldn't read that image", !msg || /network request failed|fetch/i.test(msg) ? 'Dormosaur’s server can’t be reached right now. Try again in a moment.' : msg)
     } finally {
       setScanning(false)
     }
