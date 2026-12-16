@@ -43,3 +43,13 @@ export function freeSlots(busy: [number, number][], from: number, to: number) {
 export function commonSlots(groups: number[][]) {
   return [...new Set(groups[0] ?? [])].filter((x) => groups.every((g) => g.includes(x))).sort((a, b) => a - b)
 }
+
+export type ChangeKind = 'cancel' | 'move' | 'room' | 'online'
+/** What kind of change this is, for badges and icons. */
+export function changeKind(x: Change, original?: { start: string; end: string; room: string }): ChangeKind {
+  if (x.cancel) return 'cancel'
+  if (x.room && /online/i.test(x.room) && x.room !== original?.room) return 'online'
+  if ((x.movedTo && x.movedTo !== x.date) || (original && (x.start !== original.start || x.end !== original.end))) return 'move'
+  return 'room'
+}
+

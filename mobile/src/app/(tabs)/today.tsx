@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import type { SFSymbol } from 'expo-symbols'
-import { AlarmClock, CalendarClock, CheckCircle2, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, Timer, Users, Wallet, type LucideIcon } from 'lucide-react-native'
+import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,7 +9,9 @@ import { rise } from '@/design/motion'
 import { elevation, radius, useTheme } from '@/design/theme'
 import type { ClassEntry } from '@/lib/repo'
 import { formatRecipeTime, recipeBySlug, recipes } from '@/lib/recipes'
-import { dateKey, resolveDay } from '@/lib/live'
+import { changeKind, dateKey, resolveDay, type Change } from '@/lib/live'
+import { friendStatus, useCircle } from '@/lib/circle'
+import { AvatarStack } from '@/ui/friend-avatar'
 import { useLife } from '@/state/life'
 import { dayOf, formatTime, greeting, minutesOf, nextClass } from '@/lib/time'
 import { useApp } from '@/state/app'
@@ -28,7 +30,7 @@ export default function Today() {
   const { life } = useLife()
   const todays = resolveDay(classes, today, dateKey(now), life.changes)
   const next = nextClass(classes, now, life.changes)
-  const tool = (mode: string) => router.push({ pathname: '/life', params: { mode } })
+  const changeFor = (id: string) => life.changes.find(x => x.id === id && (x.date === dateKey(now) || x.movedTo === dateKey(now)))
   const due = deadlines.filter(d => !d.completed).slice(0, 3)
   const meal = mealPlan.find(m => m.day === today)
   const mainMeals = recipes.filter(item => item.meal === 'Breakfast' || item.meal === 'Lunch' || item.meal === 'Dinner')
@@ -95,29 +97,22 @@ export default function Today() {
         <Shortcut sf="sparkles" icon={Sparkles} label="Copilot" onPress={() => router.push('/copilot')} />
       </Animated.View>
 
-      {/* New in 2.0 */}
-      <Animated.View entering={rise(2)}>
-        <Section title="Campus tools" action="See all" onAction={() => tool('tools')}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Shortcut sf="person.2" icon={Users} label="Circles" onPress={() => tool('circle')} />
-            <Shortcut sf="timer" icon={Timer} label="Study" onPress={() => tool('study')} />
-            <Shortcut sf="wallet.pass" icon={Wallet} label="Baon" onPress={() => tool('budget')} />
-            <Shortcut sf="calendar.badge.clock" icon={CalendarClock} label="Changes" onPress={() => tool('change')} />
-          </View>
-        </Section>
-      </Animated.View>
-
       {/* Today */}
       <Animated.View entering={rise(3)}>
         <Section title="Today" action="Week" onAction={() => router.navigate('/schedule')}>
           {todays.length ? (
             <View style={{ gap: 8 }}>
-              {todays.map(e => <Slot key={e.id} entry={e} nowMin={nowMin} />)}
+              {todays.map(e => <Slot key={e.id} entry={e} nowMin={nowMin} change={changeFor(e.id)} original={classes.find(x => x.id === e.id)} />)}
             </View>
           ) : (
             <Quiet sf="sun.max" icon={Sun} title="Free day" body="No classes today. Rest, cook, or get ahead." />
           )}
         </Section>
+      </Animated.View>
+
+      {/* Friends */}
+      <Animated.View entering={rise(4)}>
+        <FriendsNow />
       </Animated.View>
 
       {/* Deadlines */}
@@ -165,7 +160,9 @@ function Shortcut({ sf, icon, label, onPress }: { sf: SFSymbol; icon: LucideIcon
 }
 
 /** One class in today's list, washed in the subject's colour. */
-function Slot({ entry: e, nowMin }: { entry: ClassEntry; nowMin: number }) {
+const CHANGE_LABEL = { cancel: 'Cancelled', move: 'Moved', room: 'New room', online: 'Online' }
+
+function Slot({ entry: e, nowMin, change, original }: { entry: ClassEntry; nowMin: number; change?: Change; original?: ClassEntry }) {
   const { subject } = useTheme()
   const tone = subject(e.color)
   const past = minutesOf(e.end) <= nowMin
@@ -182,6 +179,11 @@ function Slot({ entry: e, nowMin }: { entry: ClassEntry; nowMin: number }) {
         <T v="headline" color={tone.ink} numberOfLines={1}>{e.code || e.subject}</T>
         <T v="footnote" color={tone.ink} numberOfLines={1} style={{ opacity: 0.75 }}>{[e.code ? e.subject : '', e.room].filter(Boolean).join(' · ')}</T>
       </View>
+      {change && !live && (
+        <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: tone.ink, justifyContent: 'center' }}>
+          <T v="caption" color={tone.ink} style={{ fontWeight: '700' }}>{CHANGE_LABEL[changeKind(change, original)]}</T>
+        </View>
+      )}
       {live && (
         <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, backgroundColor: tone.ink, justifyContent: 'center' }}>
           <T v="caption" color={tone.bg} style={{ fontWeight: '700' }}>Now</T>
@@ -201,5 +203,52 @@ function Quiet({ sf, icon, title, body }: { sf: SFSymbol; icon: LucideIcon; titl
         <T v="footnote" color={c.ink2}>{body}</T>
       </View>
     </View>
+  )
+}
+
+/** Who's free right now, one tap from Circles. */
+function FriendsNow() {
+  const { c } = useTheme()
+  const { me, snap, status, now } = useCircle()
+  if (!me || status === 'offline' || !snap) return null
+  const friends = snap.friends
+  const free = friends.filter(f => friendStatus(f, now).free)
+  const pending = snap.plans.filter(p => p.recipient === me && p.accepted === null).length
+  const title = !friends.length
+    ? 'Find breaks with friends'
+    : pending
+      ? `${pending} new ${pending === 1 ? 'invite' : 'invites'}`
+      : free.length
+        ? `${free.slice(0, 2).map(f => f.name).join(' and ')}${free.length > 2 ? ` +${free.length - 2}` : ''} ${free.length === 1 ? 'is' : 'are'} free`
+        : 'No friends free right now'
+  const body = !friends.length
+    ? 'Add a classmate in Circles and see when you are both free.'
+    : pending
+      ? 'Tap to accept or decline.'
+      : free.length
+        ? 'Plan lunch, study or a quick hangout.'
+        : friends.map(f => friendStatus(f, now)).find(s => s.text.startsWith('Free'))?.text ?? 'Shared free time shows up here.'
+  return (
+    <Section title="Friends" action="Circles" onAction={() => router.navigate('/circles')}>
+      <Press onPress={() => router.navigate('/circles')} scale={0.98} accessibilityLabel={`${title}. ${body}`}
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, paddingLeft: 16, borderRadius: radius.lg, backgroundColor: friends.length ? c.card : c.greenSoft }, elevation(c, 1)]}>
+        {friends.length ? (
+          <AvatarStack people={(free.length ? free : friends)} size={40} />
+        ) : (
+          <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="headline" numberOfLines={1}>{title}</T>
+          <T v="footnote" color={c.ink2} numberOfLines={2}>{body}</T>
+        </View>
+        {pending ? (
+          <View style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center' }}>
+            <T v="caption" color="#FFFFFF" style={{ fontWeight: '800' }}>{pending}</T>
+          </View>
+        ) : (
+          <ChevronRight size={20} color={c.ink3} />
+        )}
+      </Press>
+    </Section>
   )
 }

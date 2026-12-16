@@ -1,13 +1,13 @@
 import {useLife} from '@/state/life'
 import {resolveDay,dateKey} from '@/lib/live'
 import { router } from 'expo-router'
-import { Search, Smartphone, X } from 'lucide-react-native'
+import { CalendarClock, ChevronRight, Search, Smartphone, X } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, rise } from '@/design/motion'
-import { radius, type, useTheme } from '@/design/theme'
+import { elevation, radius, type, useTheme } from '@/design/theme'
 import { DAYS, type ClassEntry } from '@/lib/repo'
 import { classesOn, dayOf, formatTime, minutesOf } from '@/lib/time'
 import { useApp } from '@/state/app'
@@ -50,6 +50,7 @@ export default function Schedule() {
           )}
         </View>
         <Segmented value={view} onChange={setView} options={[{ value: 'week', label: 'Week' }, { value: 'day', label: 'Day' }]} />
+        {regular.length > 0 && <ChangesEntry count={life.changes.filter(x => x.date >= dateKey(now)).length} />}
       </View>
 
       {!classes.length ? (
@@ -204,5 +205,23 @@ function WeekGrid({ classes, today, selected, onPickDay, nowMin, bottom }: { cla
         </View>
       </ScrollView>
     </Animated.View>
+  )
+}
+
+/** Entry point for one-off class changes: moved, cancelled, new room or online. */
+function ChangesEntry({ count }: { count: number }) {
+  const { c } = useTheme()
+  return (
+    <Press onPress={() => router.push('/changes')} scale={0.98} accessibilityLabel={count ? `${count} upcoming class changes. Review` : 'Mark a class change'}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 14, borderRadius: radius.md, backgroundColor: c.card }, elevation(c, 1)]}>
+      <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: count ? c.warnSoft : c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <CalendarClock size={19} color={count ? c.warn : c.green} strokeWidth={2.3} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T v="subhead" style={{ fontWeight: '700' }}>{count ? `${count} upcoming class ${count === 1 ? 'change' : 'changes'}` : 'Class moved or cancelled?'}</T>
+        <T v="caption" color={c.ink2}>{count ? 'Tap to review or undo' : 'Mark it for one day. Your week stays the same.'}</T>
+      </View>
+      <ChevronRight size={18} color={c.ink3} />
+    </Press>
   )
 }

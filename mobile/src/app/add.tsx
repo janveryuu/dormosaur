@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Camera, ClipboardType, FileUp, ListPlus, PencilLine, ScanText, type LucideIcon } from 'lucide-react-native'
+import { CalendarClock, Camera, ClipboardType, FileUp, ListPlus, PencilLine, ScanText, type LucideIcon } from 'lucide-react-native'
 import { useRef } from 'react'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -36,14 +36,13 @@ export default function Add() {
       </View>
 
       <Animated.View entering={rise(5)} style={{ marginTop: 10, gap: 10 }}>
-        <T v="footnote" color={c.ink3} style={{ fontWeight: '700', textTransform: 'uppercase', marginLeft: 4 }}>Tasks</T>
+        <T v="footnote" color={c.ink3} style={{ fontWeight: '700', textTransform: 'uppercase', marginLeft: 4 }}>Tasks & classes</T>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Wide icon={ListPlus} title="New task" onPress={() => go('/task')} />
           <Wide icon={ScanText} title="Scan syllabus" onPress={() => go('/import-tasks')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Wide icon={ScanText} title="Announcement" onPress={() => go({ pathname: '/life', params: { mode: 'change' } })} />
-          <Wide icon={ListPlus} title="Expense" onPress={() => go({ pathname: '/life', params: { mode: 'budget' } })} />
+          <Wide icon={CalendarClock} title="Class change" onPress={() => go('/changes')} />
         </View>
       </Animated.View>
     </ScrollView>

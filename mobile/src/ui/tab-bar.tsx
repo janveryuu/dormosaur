@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur'
 import type { SFSymbol } from 'expo-symbols'
 import { router } from 'expo-router'
-import { CalendarDays, ChefHat, House, Plus, Settings, type LucideIcon } from 'lucide-react-native'
+import { CalendarDays, ChefHat, House, Plus, Settings, Users, type LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { Platform, Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated'
@@ -13,6 +13,7 @@ import { Sym } from './symbol'
 const ICONS: Record<string, { icon: LucideIcon; sf: [SFSymbol, SFSymbol]; label: string }> = {
   today: { icon: House, sf: ['house', 'house.fill'], label: 'Today' },
   schedule: { icon: CalendarDays, sf: ['calendar', 'calendar'], label: 'Schedule' },
+  circles: { icon: Users, sf: ['person.2', 'person.2.fill'], label: 'Circles' },
   kitchen: { icon: ChefHat, sf: ['fork.knife', 'fork.knife'], label: 'Kitchen' },
   settings: { icon: Settings, sf: ['gearshape', 'gearshape.fill'], label: 'Settings' },
 }

@@ -2,7 +2,7 @@
 create table public.campus_private (
  owner uuid primary key references auth.users on delete cascade,
  revision int not null default 0, state jsonb not null default '{}',
- token uuid unique, expires timestamptz, slots bigint[] not null default '{}',
+ token text unique check(token ~ '^[A-HJ-NP-Z2-9]{6}$'), expires timestamptz, tries int not null default 0, tried timestamptz, slots bigint[] not null default '{}',
  fresh timestamptz, decor int[], nickname text not null default 'Student'
 );
 create table public.campus_links (
@@ -22,7 +22,7 @@ revoke all on public.campus_private,public.campus_links,public.campus_plans from
 create function public.campus(op text, args jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
- me uuid:=auth.uid(); other_id uuid:=(args->>'peer')::uuid; item public.campus_private;
+ me uuid:=auth.uid(); other_id uuid:=(args->>'peer')::uuid; item public.campus_private; fresh_code text; entered text:=upper(trim(coalesce(args->>'code','')));
  epoch_ms bigint:=floor(extract(epoch from now())*1000);
  moment bigint:=(args->>'slot')::bigint;
 begin
@@ -38,13 +38,23 @@ begin
    if not found then raise exception 'Version conflict'; end if;
    return to_jsonb(item.revision);
  elsif op='code' then
-   update public.campus_private set token=gen_random_uuid(),expires=now()+interval '15 minutes',
+   loop
+     select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789',1+(get_byte(b,i)%31),1),'') into fresh_code
+      from (select extensions.gen_random_bytes(6) b) r, generate_series(0,5) i;
+     exit when not exists(select from public.campus_private where token=fresh_code);
+   end loop;
+   update public.campus_private set token=fresh_code,expires=now()+interval '15 minutes',
     nickname=left(coalesce(nullif(trim(args->>'name'),''),'Student'),32) where owner=me returning * into item;
    return to_jsonb(item.token);
  elsif op='revoke' then update public.campus_private set token=null where owner=me;
  elsif op='connect' then
-   update public.campus_private set token=null where token=(args->>'code')::uuid and expires>now() and owner<>me returning owner into other_id;
-   if not found or exists(select from public.campus_links where owner in(me,other_id) and peer in(me,other_id) and blocked) then raise exception 'Invalid invitation'; end if;
+   if item.tried>now()-interval '15 minutes' and item.tries>=8 then return jsonb_build_object('error','Too many attempts. Try again in 15 minutes.'); end if;
+   update public.campus_private set token=null where token=entered and expires>now() and owner<>me returning owner into other_id;
+   if not found or exists(select from public.campus_links where owner in(me,other_id) and peer in(me,other_id) and blocked) then
+     update public.campus_private set tries=case when tried>now()-interval '15 minutes' then tries+1 else 1 end,tried=now() where owner=me;
+     return jsonb_build_object('error','That code didn''t work. Codes expire after 15 minutes.');
+   end if;
+   update public.campus_private set tries=0 where owner=me;
    update public.campus_private set nickname=left(coalesce(nullif(trim(args->>'name'),''),'Student'),32) where owner=me;
    insert into public.campus_links values(me,other_id,false),(other_id,me,false) on conflict do nothing;
  elsif op in ('remove','block') then
