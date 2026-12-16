@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mobile-web-demo",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set EXPO_NO_DOTENV=1&& cd mobile && npx expo start --web --port 8099"],
+      "port": 8099
+    }
+  ]
+}

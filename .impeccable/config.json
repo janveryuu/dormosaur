@@ -1,3 +1,45 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "radial-spotlight-glow",
+        "value": "*",
+        "files": [
+          "showreel/launch-45/compositions/hook.html"
+        ],
+        "createdAt": "2026-12-08T02:38:39.771Z",
+        "reason": "Claude: mint bloom arc adapts the user's reference film's signature ground (Glovo yellow bloom)"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "showreel/launch-45/compositions/scan.html"
+        ],
+        "createdAt": "2026-12-08T02:38:40.437Z",
+        "reason": "Claude: stacked real app capture states start at opacity 0 and the GSAP timeline reveals them one by one (video frames)"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "showreel/launch-45/compositions/recipe.html"
+        ],
+        "createdAt": "2026-12-08T02:38:41.065Z",
+        "reason": "Claude: stacked real app capture states start at opacity 0 and the GSAP timeline reveals them one by one (video frames)"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "showreel/launch-45/compositions/cook.html"
+        ],
+        "createdAt": "2026-12-08T02:38:41.888Z",
+        "reason": "Claude: stacked real app capture states start at opacity 0 and the GSAP timeline reveals them one by one (video frames)"
+      }
+    ]
+  }
 }
