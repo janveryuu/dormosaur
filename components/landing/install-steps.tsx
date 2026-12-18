@@ -7,6 +7,7 @@ import {
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { androidRelease, formatSize } from '@/lib/android-release'
 import { ease, serif } from './shared'
 
 type StepItem = {
@@ -184,6 +185,12 @@ export function InstallSteps({ apkUrl, apkVersion }: { apkUrl: string; apkVersio
                                 </button>
                               </div>
                             )}
+                            {i === 0 && androidRelease.sha256 && (
+                              <p className="mt-3 text-[12.5px] leading-[1.5] text-[#4E5F55]">
+                                {formatSize(androidRelease.sizeBytes)} · Android {androidRelease.minAndroid}+ · SHA-256{' '}
+                                <code className="break-all font-mono text-[11.5px] text-[#35463C]">{androidRelease.sha256}</code>
+                              </p>
+                            )}
                           </div>
                         </motion.div>
                       )}
@@ -287,7 +294,7 @@ function PhoneStepDownload({ apkVersion, reduce }: { apkVersion: string; reduce:
           <Image src="/dormosaur-logo.png" alt="" width={40} height={40} className="rounded-[12px]" />
           <div className="min-w-0">
             <p className="text-[14px] font-bold text-[#0A1710]">dormosaur-v{apkVersion}.apk</p>
-            <p className="text-[12.5px] text-[#455C4E]">Signed Android build · Free</p>
+            <p className="text-[12.5px] text-[#455C4E]">Signed Android build{androidRelease.sizeBytes ? ` · ${formatSize(androidRelease.sizeBytes)}` : ''} · Free</p>
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { APK_PATH } from '@/lib/android-release'
 import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import { Instrument_Serif } from 'next/font/google'
@@ -13,7 +14,7 @@ const serif = Instrument_Serif({
   variable: '--font-serif-display',
 })
 
-const APK_URL = process.env.NEXT_PUBLIC_APK_URL || '/dormosaur.apk'
+const APK_URL = APK_PATH
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@dormosaur.app'
 
 export const metadata: Metadata = {

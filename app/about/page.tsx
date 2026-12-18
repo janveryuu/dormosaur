@@ -1,3 +1,4 @@
+import { APK_PATH } from '@/lib/android-release'
 import type { Metadata } from 'next'
 import { Instrument_Serif } from 'next/font/google'
 import Link from 'next/link'
@@ -11,7 +12,7 @@ const serif = Instrument_Serif({
   variable: '--font-serif-display',
 })
 
-const APK_URL = process.env.NEXT_PUBLIC_APK_URL || '/dormosaur.apk'
+const APK_URL = APK_PATH
 
 export const metadata: Metadata = {
   title: 'About Dormosaur',

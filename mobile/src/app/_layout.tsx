@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ThemeProvider, useTheme } from '@/design/theme'
 import { AppProvider, useApp } from '@/state/app'
 import { AnimatedSplash } from '@/ui/splash'
+import { UpdatePrompt } from '@/ui/update-prompt'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -92,6 +93,7 @@ function Routes() {
         </Stack>
       </>
       {overlay}
+      {!splash && <UpdatePrompt />}
     </>
   )
 }

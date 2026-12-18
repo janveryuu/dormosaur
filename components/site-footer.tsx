@@ -1,9 +1,10 @@
+import { APK_PATH } from '@/lib/android-release'
 import Image from 'next/image'
 import Link from 'next/link'
 
 type Link = { label: string; href: string; download?: boolean }
 
-const APK_URL = process.env.NEXT_PUBLIC_APK_URL || '/dormosaur.apk'
+const APK_URL = APK_PATH
 
 const columns: { title: string; links: Link[] }[] = [
   {
@@ -40,6 +41,7 @@ const columns: { title: string; links: Link[] }[] = [
   {
     title: 'Account and privacy',
     links: [
+      { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Privacy and data', href: '/docs/privacy' },
       { label: 'Permissions', href: '/docs/permissions' },
       { label: 'Account and sign-in', href: '/docs/account' },

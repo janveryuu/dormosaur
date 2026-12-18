@@ -1,5 +1,6 @@
 'use client'
 
+import { APK_PATH } from '@/lib/android-release'
 import { ArrowRight, Download, FileText, Hash, Menu, Search, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -7,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GROUPS, blockText, docHref, pages, slugify } from '@/lib/docs/content'
 
-const APK_URL = process.env.NEXT_PUBLIC_APK_URL || '/dormosaur.apk'
+const APK_URL = APK_PATH
 
 /** Docs chrome: sticky header with search, grouped sidebar (a drawer on phones), and the page. */
 export function DocsShell({ children }: { children: ReactNode }) {

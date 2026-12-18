@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 /** @type {import('next').NextConfig} */
 // The scanners read PDFs with pdfjs (text layer, no rendering) and straighten
 // photos with sharp. pdfjs loads its worker and fonts at runtime, which Next's
@@ -9,6 +12,9 @@ const scannerFiles = [
 ]
 
 const isDev = process.env.NODE_ENV === 'development'
+
+// The APK is hosted as a GitHub Release asset; /dormosaur.apk stays the one link the site and app share.
+const androidRelease = JSON.parse(readFileSync(join(process.cwd(), 'lib/android-release.json'), 'utf8')) as { url: string }
 
 const cspHeader = [
   "default-src 'self'",
@@ -32,6 +38,12 @@ const nextConfig = {
   },
   images: {
     unoptimized: false,
+  },
+  async redirects() {
+    return [
+      { source: '/dormosaur.apk', destination: androidRelease.url, permanent: false },
+      { source: '/download', destination: androidRelease.url, permanent: false },
+    ]
   },
   async headers() {
     return [

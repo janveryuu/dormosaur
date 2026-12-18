@@ -1,16 +1,17 @@
 import type { Metadata } from 'next'
 import { Instrument_Serif } from 'next/font/google'
 import { Landing } from '@/components/landing/landing'
+import { APK_PATH, androidRelease } from '@/lib/android-release'
 
 /**
  * Public landing page. The only call to action is the Android APK download.
- * Point NEXT_PUBLIC_APK_URL at the release artifact; it defaults to /dormosaur.apk in public/.
+ * The download link and version come from lib/android-release.json, written by the release script.
  */
 
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-serif-display' })
 
-const APK_URL = process.env.NEXT_PUBLIC_APK_URL || '/dormosaur.apk'
-const APK_VERSION = process.env.NEXT_PUBLIC_APK_VERSION || '1.0.0'
+const APK_URL = APK_PATH
+const APK_VERSION = androidRelease.versionName
 
 export const metadata: Metadata = {
   title: 'Dormosaur: Your class schedule, from one photo',

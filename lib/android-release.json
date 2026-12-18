@@ -1,0 +1,17 @@
+{
+  "versionName": "1.1.0",
+  "versionCode": 2,
+  "minVersionCode": 1,
+  "fileName": "dormosaur-v1.1.0.apk",
+  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.1.0/dormosaur-v1.1.0.apk",
+  "sha256": "2b9bd60ab9ba36d372a2d433f52b49375958d49e0fd8990e0d6b86d71ceb366a",
+  "sizeBytes": 90222436,
+  "minAndroid": "8",
+  "releasedAt": "2026-12-18T08:48:29.319Z",
+  "notes": [
+    "Meet the new Dormo: fresh Campus Buddy art across the app.",
+    "A new launch animation, Dormo Wakes Up. Tap to skip.",
+    "Signed with Dormosaur's own release key, with smaller downloads and fewer permissions.",
+    "The app now tells you when a new version is ready."
+  ]
+}
