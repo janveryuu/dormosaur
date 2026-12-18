@@ -61,7 +61,7 @@ export function SiteFooter() {
         <div className="grid gap-10 pb-12 pt-14 sm:pt-16 lg:grid-cols-[1.25fr_repeat(4,1fr)] lg:gap-8">
           <div>
             <Link href="/" className="inline-flex min-h-11 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A3DCB8]">
-              <Image src="/dormosaur-logo.png" alt="" width={36} height={36} className="rounded-[11px]" />
+              <Image src="/dormosaur-icon.png" alt="" width={36} height={36} className="rounded-[11px]" />
               <span className="text-[26px] font-bold tracking-[-0.04em]">Dormosaur</span>
             </Link>
             <p className="mt-3 max-w-[26ch] text-[15px] leading-relaxed text-[#B8CCBD]">Your class schedule, alarms, and dorm recipes in one Android app.</p>

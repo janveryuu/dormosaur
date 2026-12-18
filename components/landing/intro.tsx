@@ -124,7 +124,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
             <span key={c} aria-hidden className={`${styles.corner} ${styles[c]}`} />
           ))}
           <div className={styles.logo}>
-            <Image src="/dormosaur-logo.png" alt="" width={88} height={88} priority className="rounded-[24px] shadow-[0_18px_40px_-14px_rgba(14,122,74,0.55)]" />
+            <Image src="/dormosaur-icon.png" alt="" width={88} height={88} priority className="rounded-[24px] shadow-[0_18px_40px_-14px_rgba(14,122,74,0.55)]" />
           </div>
         </div>
         <p className="mt-6 flex overflow-hidden text-[28px] font-semibold tracking-[-0.03em] text-[#0A1710]" aria-hidden>

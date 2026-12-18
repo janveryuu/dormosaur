@@ -228,7 +228,7 @@ function Notification() {
       {[2, 1, 0].map(i => (
         <motion.div key={i} initial={{ opacity: 0, y: -20 }} whileInView={{ opacity: i ? 0.5 / i : 1, y: i * 10 }} viewport={{ once: true }} transition={{ ...spring, delay: 0.2 + (2 - i) * 0.1 }}
           style={{ scale: 1 - i * 0.05, zIndex: 3 - i }} className={`${i ? 'absolute inset-x-0 top-4' : 'relative'} flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-lg`}>
-          <Image src="/dormosaur-logo.png" alt="" width={40} height={40} className="rounded-xl" />
+          <Image src="/dormosaur-icon.png" alt="" width={40} height={40} className="rounded-xl" />
           <div className="min-w-0 flex-1">
             <div className="flex justify-between text-sm"><b>Exam on Friday</b><span className="text-xs text-black/40">now</span></div>
             <p className="truncate text-[13px] text-[#3E1D8F]/80">PSY 110 midterm at 9:00 AM · West Wing 22</p>

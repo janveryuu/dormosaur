@@ -53,7 +53,7 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
         aria-label="Main"
       >
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-[#0A1710]">
-          <Image src="/dormosaur-logo.png" alt="" width={32} height={32} className="rounded-[10px]" />
+          <Image src="/dormosaur-icon.png" alt="" width={32} height={32} className="rounded-[10px]" />
           Dormosaur
         </Link>
 

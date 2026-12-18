@@ -186,7 +186,7 @@ export function NumberOne() {
                         {/* App / tool visual icon */}
                         {isFirst ? (
                           <Image
-                            src="/dormosaur-logo.png"
+                            src="/dormosaur-icon.png"
                             alt="Dormosaur"
                             width={40}
                             height={40}

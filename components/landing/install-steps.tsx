@@ -291,7 +291,7 @@ function PhoneStepDownload({ apkVersion, reduce }: { apkVersion: string; reduce:
     <div className="flex h-full flex-col justify-between p-4">
       <div className="rounded-[20px] bg-white p-4 shadow-[0_6px_18px_-10px_rgba(10,23,16,0.12)]">
         <div className="flex items-center gap-3">
-          <Image src="/dormosaur-logo.png" alt="" width={40} height={40} className="rounded-[12px]" />
+          <Image src="/dormosaur-icon.png" alt="" width={40} height={40} className="rounded-[12px]" />
           <div className="min-w-0">
             <p className="text-[14px] font-bold text-[#0A1710]">dormosaur-v{apkVersion}.apk</p>
             <p className="text-[12.5px] text-[#455C4E]">Signed Android build{androidRelease.sizeBytes ? ` · ${formatSize(androidRelease.sizeBytes)}` : ''} · Free</p>
@@ -359,7 +359,7 @@ function PhoneStepInstall({ reduce }: { reduce: boolean }) {
       {/* Android install confirmation dialog */}
       <div className="rounded-[22px] bg-white p-4 shadow-[0_14px_30px_-18px_rgba(10,23,16,0.22)]">
         <div className="flex items-center gap-3">
-          <Image src="/dormosaur-logo.png" alt="" width={40} height={40} className="rounded-[12px]" />
+          <Image src="/dormosaur-icon.png" alt="" width={40} height={40} className="rounded-[12px]" />
           <div>
             <p className="text-[15px] font-bold text-[#0A1710]">Dormosaur</p>
             <p className="text-[12.5px] text-[#455C4E]">Do you want to install this app?</p>

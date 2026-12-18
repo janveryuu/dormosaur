@@ -1,16 +1,16 @@
 {
-  "versionName": "1.1.1",
-  "versionCode": 3,
+  "versionName": "1.1.2",
+  "versionCode": 4,
   "minVersionCode": 1,
-  "fileName": "dormosaur-v1.1.1.apk",
-  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.1.1/dormosaur-v1.1.1.apk",
-  "sha256": "b7f7a3fce9c547860c325d78706e8f3d2aa471a58a15bcb1e1b1614ba902b344",
-  "sizeBytes": 90222940,
+  "fileName": "dormosaur-v1.1.2.apk",
+  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.1.2/dormosaur-v1.1.2.apk",
+  "sha256": "2de7987a08be7f7b2be127df3895394e1cd35c1e96ac65566775272d05a17312",
+  "sizeBytes": 90244408,
   "minAndroid": "8",
-  "releasedAt": "2026-12-18T09:22:46.338Z",
+  "releasedAt": "2026-12-18T09:51:17.238Z",
   "notes": [
-    "Signed up with Google before? The sign-up screen now points you to Continue with Google instead of waiting for an email.",
-    "Clearer sign-in help when a password does not match.",
-    "Includes everything from 1.1.0: the new Dormo art, the Dormo Wakes Up launch and update alerts."
+    "A brand-new Dormosaur app icon.",
+    "The update screen now fits small phones.",
+    "Signed up with Google before? Sign-up now points you to Continue with Google."
   ]
 }

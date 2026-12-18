@@ -70,7 +70,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
             <Menu className="size-5" />
           </button>
           <Link href="/" className="flex items-center gap-2 rounded-md font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#34C77B]">
-            <Image src="/dormosaur-logo.png" alt="" width={30} height={30} className="rounded-[9px]" />
+            <Image src="/dormosaur-icon.png" alt="" width={30} height={30} className="rounded-[9px]" />
             Dormosaur
           </Link>
           <span aria-hidden className="h-5 w-px bg-black/10" />
