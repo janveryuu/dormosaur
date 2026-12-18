@@ -24,7 +24,7 @@ function friendly(message: string) {
   return message
 }
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.vercel.app').replace(/\/$/, '')
+const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.xyz').replace(/\/$/, '')
 
 async function fetchAuthApi(path: string, body: Record<string, unknown>, fallback: string): Promise<{ ok: boolean; error?: string; requiresConfirmation?: boolean }> {
   const controller = new AbortController()

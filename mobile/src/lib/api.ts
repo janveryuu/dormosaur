@@ -6,7 +6,7 @@ export class UpgradeError extends Error {
   constructor(message: string, public feature: string | null) { super(message); this.name = 'UpgradeError' }
 }
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.vercel.app').replace(/\/$/, '')
+const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.xyz').replace(/\/$/, '')
 const DEFAULT_TIMEOUT_MS = 20_000
 const AI_TIMEOUT_MS = 60_000
 

@@ -5,7 +5,7 @@
 <h1 align="center">Dormosaur</h1>
 <p align="center"><strong>Dorm life, decoded.</strong></p>
 <p align="center">Schedules, deadlines, dorm-friendly meals, and an AI study companion.</p>
-<p align="center"><a href="https://dormosaur.vercel.app/">Open Dormosaur</a> · <a href="docs/android.md">Android release guide</a> · <a href="docs/copilot.md">Copilot documentation</a></p>
+<p align="center"><a href="https://dormosaur.xyz/">Open Dormosaur</a> · <a href="docs/android.md">Android release guide</a> · <a href="docs/copilot.md">Copilot documentation</a></p>
 
 ## Features
 

@@ -94,7 +94,7 @@ export const pages: DocPage[] = [
       { list: ['An Android phone running Android 8 or later.', 'An internet connection for sign-in and scanning.'] },
       { h2: 'Install' },
       { steps: [
-        'Open [dormosaur.vercel.app](/) on your phone and tap **Download the APK**.',
+        'Open [dormosaur.xyz](/) on your phone and tap **Download the APK**.',
         'When the download finishes, tap the notification or open the file from **Downloads**.',
         'If Android asks, allow your browser to **Install unknown apps**. Android shows this once per browser.',
         'Tap **Install**, then **Open**.',

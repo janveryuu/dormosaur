@@ -22,7 +22,7 @@ import { daysLeft, pro } from '@/lib/pro'
 
 const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'support@dormosaur.app'
 const FEEDBACK_EMAIL = `mailto:${SUPPORT_EMAIL}?subject=Dormosaur%20feedback`
-const SITE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.vercel.app').replace(/\/$/, '')
+const SITE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.xyz').replace(/\/$/, '')
 
 /** The Settings tab: profile, Pro, schedule tools, appearance and account. */
 export default function Settings() {

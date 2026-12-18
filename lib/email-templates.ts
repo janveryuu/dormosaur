@@ -27,7 +27,7 @@ export function getDormosaurConfirmationEmailHtml(params: {
   name?: string
   confirmationUrl: string
 }): string {
-  const appUrl = safeHttpUrl(process.env.NEXT_PUBLIC_APP_URL, 'https://dormosaur.vercel.app').replace(/\/+$/, '')
+  const appUrl = safeHttpUrl(process.env.NEXT_PUBLIC_APP_URL, 'https://dormosaur.xyz').replace(/\/+$/, '')
   const rawName = params.name && params.name.trim() ? params.name.trim().slice(0, 120) : 'Student'
   const studentName = escapeHtml(rawName)
   const confirmUrl = escapeHtml(safeHttpUrl(params.confirmationUrl, `${appUrl}/api/auth/callback`))
