@@ -38,7 +38,7 @@ export default function Welcome() {
       <View style={{ flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 28, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 14 }}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View entering={fade(100, 700)} style={bob}>
-            <Image source={require('@/assets/mascots/dormo-jumping.png')} style={{ width: 270, height: 325 }} contentFit="contain" accessibilityLabel="Dormo the dinosaur jumping" />
+            <Image source={require('@/assets/splash/jump.webp')} style={{ width: 270, height: 325 }} contentFit="contain" accessibilityLabel="Dormo the dinosaur jumping" />
           </Animated.View>
           <Animated.View style={[{ width: 150, height: 16, borderRadius: 80, backgroundColor: '#000', marginTop: -6 }, shadow]} />
         </View>

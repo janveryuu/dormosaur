@@ -1,178 +1,165 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Image } from 'expo-image'
+import { addNotificationResponseReceivedListener, getLastNotificationResponse } from 'expo-notifications'
 import { SplashScreen } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useRef, useState } from 'react'
-import { Platform, StyleSheet, View, useColorScheme, useWindowDimensions } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, useColorScheme, View } from 'react-native'
 import Animated, {
-  Easing, ReduceMotion, cancelAnimation, runOnJS, useAnimatedProps, useAnimatedStyle,
-  useReducedMotion, useSharedValue, withDelay, withSequence, withTiming,
+  cancelAnimation, Easing, ReduceMotion, runOnJS, useAnimatedReaction, useAnimatedStyle,
+  useReducedMotion, useSharedValue, withTiming,
 } from 'react-native-reanimated'
-import Svg, { Circle, Path } from 'react-native-svg'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/design/theme'
-import { T } from '@/ui'
+import { T, haptic } from '@/ui'
+import { frameCount, SplashScene } from './splash-scene'
+import { launchMode, QUICK, SEEN, STORY, type Launch } from './splash-timing'
 
-const LIGHT = { background: '#F3F3EF', route: '#0E7A4A', ink: '#0A1710', stop: '#E5C75D', mapOpacity: 0.54 }
-const DARK = { background: '#000000', route: '#A1A1AA', ink: '#F5F5F5', stop: '#F5F5F5', mapOpacity: 0.42 }
-const WIDTH = 390
-const HEIGHT = 844
-const NATIVE_LOGO_WIDTH = 180
-const ROUTE = 'M61 414 H97 Q105 414 105 422 V446 Q105 454 113 454 H266 Q274 454 274 446 V408 Q274 400 282 400 H307'
-const ROUTE_LENGTH = 328
-const TIMING = { route: 200, map: 480, dormo: 750, wordmark: 1080, settled: 1350, handoff: 1900, complete: 2150 }
-const REDUCED_FADE = 120
-const easeOut = Easing.bezier(0.2, 0.7, 0.2, 1)
-const AnimatedPath = Animated.createAnimatedComponent(Path)
-const AnimatedCircle = Animated.createAnimatedComponent(Circle)
-const nativeLogo = require('@/assets/images/splash-icon.png')
-const dormoArt = require('@/assets/splash/dormo.webp')
-const campusMapArt = require('@/assets/splash/campus-map.webp')
+const hideNative = () => SplashScreen.hideAsync().catch(() => {})
+
+async function chooseLaunch() {
+  const [seen, url] = await Promise.all([AsyncStorage.getItem(SEEN), Linking.getInitialURL()])
+  const tapped = Platform.OS !== 'web' && !!getLastNotificationResponse()
+  return launchMode(!!seen, url ?? null, tapped)
+}
 
 export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const { dark } = useTheme()
-  const systemDark = useColorScheme() === 'dark'
-  const reduceMotion = useReducedMotion()
-  const { width, height } = useWindowDimensions()
-  const scale = Math.min(width / WIDTH, height / HEIGHT)
-  const palette = dark ? DARK : LIGHT
-  const [layoutReady, setLayoutReady] = useState(false)
-  const [artwork, setArtwork] = useState({ native: false, dormo: false, map: false })
-  const [introDone, setIntroDone] = useState(false)
-  const leaving = useRef(false)
-  const doneSent = useRef(false)
-  const finishOnce = () => {
-    if (doneSent.current) return
-    doneSent.current = true
-    SplashScreen.hideAsync().catch(() => {})
-    onDone()
-  }
-  const artworkReady = artwork.native && artwork.dormo && artwork.map
-  const nativeOpacity = useSharedValue(reduceMotion ? 0 : 1)
-  const route = useSharedValue(reduceMotion ? 1 : 0)
-  const map = useSharedValue(reduceMotion ? 1 : 0)
-  const dormo = useSharedValue(reduceMotion ? 1 : 0)
-  const wordmark = useSharedValue(reduceMotion ? 1 : 0)
-  const stop = useSharedValue(reduceMotion ? 1 : 0)
-  const stopScale = useSharedValue(1)
-  const exit = useSharedValue(1)
-
-  function artworkLoaded(asset: keyof typeof artwork) {
-    setArtwork(current => current[asset] ? current : { ...current, [asset]: true })
-  }
-
-  useEffect(() => {
-    if (!layoutReady || !artworkReady) return
-    SplashScreen.hideAsync().catch(() => {})
-
-    if (!reduceMotion) {
-      // Blend the bundled native logo into the opening waypoint on the same background.
-      nativeOpacity.set(withTiming(0, { duration: 160 }))
-      route.set(withDelay(TIMING.route, withTiming(1, { duration: TIMING.dormo - TIMING.route, easing: Easing.bezier(0.42, 0, 0.58, 1) })))
-      map.set(withDelay(TIMING.map, withTiming(1, { duration: TIMING.dormo - TIMING.map, easing: easeOut })))
-      dormo.set(withDelay(TIMING.dormo, withTiming(1, { duration: TIMING.wordmark - TIMING.dormo, easing: easeOut })))
-      wordmark.set(withDelay(TIMING.wordmark, withTiming(1, { duration: TIMING.settled - TIMING.wordmark, easing: easeOut })))
-      stop.set(withDelay(TIMING.dormo, withTiming(1, { duration: 93, easing: easeOut })))
-      stopScale.set(withDelay(TIMING.dormo, withSequence(
-        withTiming(1.2, { duration: 93, easing: easeOut }),
-        withTiming(1, { duration: 62, easing: easeOut }),
-      )))
-    }
-
-    const hold = reduceMotion ? TIMING.complete - REDUCED_FADE : TIMING.handoff
-    const timer = setTimeout(() => setIntroDone(true), hold)
-    return () => {
-      clearTimeout(timer)
-      for (const value of [nativeOpacity, route, map, dormo, wordmark, stop, stopScale]) cancelAnimation(value)
-    }
-  }, [layoutReady, artworkReady, reduceMotion, nativeOpacity, route, map, dormo, wordmark, stop, stopScale])
-
-  useEffect(() => {
-    const watchdog = setTimeout(() => {
-      SplashScreen.hideAsync().catch(() => {})
-      setLayoutReady(true)
-      setArtwork({ native: true, dormo: true, map: true })
-      setIntroDone(true)
-    }, 2500)
-    return () => clearTimeout(watchdog)
+  const nativeDark = useColorScheme() === 'dark'
+  const reduced = useReducedMotion()
+  const insets = useSafeAreaInsets()
+  const [mode, setMode] = useState<Launch | null>(null)
+  const [bounds, setBounds] = useState({ width: 0, height: 0 })
+  const [loaded, setLoaded] = useState(false)
+  const [settled, setSettled] = useState(false)
+  const [interrupted, setInterrupted] = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const loadedNames = useRef(new Set<string>())
+  const complete = useRef(false)
+  const done = useRef(onDone)
+  const time = useSharedValue(0)
+  const reveal = useSharedValue(0)
+  const opacity = useSharedValue(1)
+  const direct = interrupted || reduced || mode === 'direct'
+  const quick = mode === 'quick'
+  const laidOut = bounds.width > 0
+  const started = loaded && laidOut && mode !== null
+  const interrupt = useCallback(() => setInterrupted(true), [])
+  const finish = useCallback(() => {
+    if (complete.current) return
+    complete.current = true
+    hideNative()
+    done.current()
   }, [])
+  useEffect(() => { done.current = onDone }, [onDone])
 
   useEffect(() => {
-    if (!ready || !introDone || leaving.current) return
-    leaving.current = true
-    const exitDuration = reduceMotion ? REDUCED_FADE : TIMING.complete - TIMING.handoff
-    const fallback = setTimeout(() => finishOnce(), exitDuration + 200)
-    exit.set(withTiming(0, {
-      duration: exitDuration,
-      easing: Easing.linear,
-      reduceMotion: ReduceMotion.Never,
-    }, finished => {
-      if (finished) runOnJS(finishOnce)()
+    let active = true
+    chooseLaunch().then(value => { if (active) setMode(value) }).catch(() => { if (active) interrupt() })
+    const link = Linking.addEventListener('url', interrupt)
+    const notification = Platform.OS !== 'web' ? addNotificationResponseReceivedListener(interrupt) : null
+    const app = AppState.addEventListener('change', state => { if (state === 'background') interrupt() })
+    const slow = setTimeout(() => setWaiting(true), 4000)
+    return () => {
+      active = false
+      clearTimeout(slow)
+      link.remove()
+      notification?.remove()
+      app.remove()
+    }
+  }, [interrupt])
+
+  // A failed or stalled decode must never strand the native launch screen.
+  useEffect(() => {
+    if (direct || started) return
+    const watchdog = setTimeout(interrupt, 1250)
+    return () => clearTimeout(watchdog)
+  }, [direct, started, interrupt])
+
+  const markLoaded = useCallback((name: string) => {
+    loadedNames.current.add(name)
+    if (loadedNames.current.size === frameCount(quick)) setLoaded(true)
+  }, [quick])
+
+  useEffect(() => {
+    if (direct) {
+      if (laidOut) hideNative()
+      return
+    }
+    if (!started || settled) return
+    hideNative()
+    if (!quick) AsyncStorage.setItem(SEEN, '1').catch(() => {})
+    const { intro } = quick ? QUICK : STORY
+    const markSettled = () => setSettled(true)
+    time.set(withTiming(intro, { duration: intro, easing: Easing.linear }, ok => {
+      if (ok) runOnJS(markSettled)()
     }))
-    return () => clearTimeout(fallback)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, introDone, reduceMotion, exit])
+    const fallback = setTimeout(interrupt, intro + 600)
+    return () => { clearTimeout(fallback); cancelAnimation(time) }
+  }, [started, quick, direct, time, laidOut, settled, interrupt])
 
-  const overlayStyle = useAnimatedStyle(() => ({ opacity: exit.get() }))
-  const nativeStyle = useAnimatedStyle(() => ({ opacity: nativeOpacity.get() }))
-  const routeProps = useAnimatedProps(() => ({ strokeDashoffset: (1 - route.get()) * ROUTE_LENGTH }))
-  const mapStyle = useAnimatedStyle(() => ({
-    opacity: map.get() * palette.mapOpacity,
-    transform: [{ translateY: (1 - map.get()) * 6 * scale }],
-  }))
-  const dormoStyle = useAnimatedStyle(() => ({
-    opacity: dormo.get(),
-    transform: [{ translateY: (1 - dormo.get()) * 8 * scale }, { scale: 0.94 + dormo.get() * 0.06 }],
-  }))
-  const wordmarkStyle = useAnimatedStyle(() => ({
-    opacity: wordmark.get(),
-    transform: [{ translateY: (1 - wordmark.get()) * 6 * scale - 18 * scale }],
-  }))
-  const stopProps = useAnimatedProps(() => ({
-    r: 4.5 * stopScale.get(),
-    opacity: route.get() >= 0.999 ? 1 : 0,
-  }))
-  const lightStopProps = useAnimatedProps(() => ({
-    r: 4.5 * stopScale.get(),
-    opacity: stop.get(),
-  }))
+  useAnimatedReaction(() => !direct && !quick && time.get() >= 1740, (landed, before) => {
+    if (landed && before === false) runOnJS(haptic.tap)()
+  })
 
+  // Allow the router's redirect and the destination view to commit before exposing the hole.
+  useEffect(() => {
+    if (!ready || (!settled && !direct)) return
+    const duration = direct ? 120 : (quick ? QUICK : STORY).reveal
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (direct) {
+          opacity.set(withTiming(0, { duration, reduceMotion: ReduceMotion.Never }, ok => {
+            if (ok) runOnJS(finish)()
+          }))
+        } else {
+          reveal.set(withTiming(1, { duration, easing: Easing.linear }, ok => {
+            if (ok) runOnJS(finish)()
+          }))
+        }
+      })
+    })
+    const fallback = setTimeout(finish, duration + 450)
+    return () => {
+      clearTimeout(fallback)
+      cancelAnimationFrame(frame)
+      cancelAnimation(reveal)
+      cancelAnimation(opacity)
+    }
+  }, [ready, settled, direct, quick, reveal, opacity, finish])
+
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }))
+  const showScene = bounds.width > 0 && (mode === 'quick' || mode === 'story') && (!direct || loaded)
+  const night = started ? dark : nativeDark
+  const ink = night ? '#FFF8E9' : '#18432F'
   return (
-    <Animated.View
-      onLayout={() => setLayoutReady(true)}
-      style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: palette.background }, overlayStyle]}
-      pointerEvents="auto"
-      accessibilityLabel="Dormosaur is opening"
-      accessibilityRole="progressbar"
-      accessible
-    >
-      <StatusBar style={dark ? 'light' : 'dark'} />
-      <View style={{ width: WIDTH * scale, height: HEIGHT * scale }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.View style={[{ position: 'absolute', top: (394 - 212 / 3) * scale, left: 89 * scale, width: 212 * scale, height: 212 / 1.5 * scale }, mapStyle]}>
-          <Image source={campusMapArt} style={styles.image} contentFit="contain" onLoadEnd={() => artworkLoaded('map')} />
-        </Animated.View>
-        <Svg viewBox="0 0 390 844" width="100%" height="100%" style={StyleSheet.absoluteFill}>
-          <AnimatedPath d={ROUTE} stroke={palette.route} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"
-            strokeDasharray={[ROUTE_LENGTH, ROUTE_LENGTH]} fill="none" animatedProps={routeProps} />
-          <Circle cx={61} cy={414} r={4} fill={palette.route} />
-          <AnimatedCircle cx={307} cy={400} fill={dark ? palette.stop : palette.route} animatedProps={stopProps} />
-          {!dark && <AnimatedCircle cx={307} cy={400} fill={palette.stop} animatedProps={lightStopProps} />}
-        </Svg>
-        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: 305 * scale, height: 146 * scale, transformOrigin: 'center bottom' }, dormoStyle]}>
-          <Image source={dormoArt} style={{ width: 146 * scale, height: 146 * scale }} contentFit="contain" onLoadEnd={() => artworkLoaded('dormo')} />
-        </Animated.View>
-        <Animated.View style={[{ position: 'absolute', top: 498 * scale, left: 0, right: 0 }, wordmarkStyle]}>
-          <T center allowFontScaling={false} color={palette.ink} style={{ fontSize: 36 * scale, lineHeight: 36 * scale, fontWeight: '700', letterSpacing: -1.2 * scale }}>Dormosaur</T>
-        </Animated.View>
-      </View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: (Platform.OS === 'web' ? dark : systemDark) ? DARK.background : LIGHT.background }, nativeStyle]}
-        accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Image source={nativeLogo} style={{ width: NATIVE_LOGO_WIDTH, height: NATIVE_LOGO_WIDTH }}
-          contentFit="contain" onLoadEnd={() => artworkLoaded('native')} />
-      </Animated.View>
+    <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, fade]} accessibilityViewIsModal
+      onLayout={({ nativeEvent: { layout } }) => setBounds({ width: layout.width, height: layout.height })}>
+      <StatusBar style={night ? 'light' : 'dark'} />
+      {showScene ? (
+        <SplashScene {...bounds} dark={night} time={time} reveal={reveal} quick={quick}
+          onLoad={markLoaded} onError={interrupt} />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: night ? '#0C241C' : '#FFF8E9' }]}>
+          <Image source={require('@/assets/splash/sleep.png')} style={{ width: 180, height: 180 }} contentFit="contain" />
+        </View>
+      )}
+      {!direct && !settled && started && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Skip intro" onPress={interrupt}
+          style={[StyleSheet.absoluteFill, styles.skip, { paddingBottom: insets.bottom + 24 }]}>
+          {!quick && <T color={ink} style={styles.label}>Tap to skip</T>}
+        </Pressable>
+      )}
+      {waiting && !ready && (
+        <ActivityIndicator accessibilityLabel="Opening Dormosaur" color={ink} style={{ position: 'absolute', bottom: insets.bottom + 36 }} />
+      )}
     </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
-  overlay: { zIndex: 100, alignItems: 'center', justifyContent: 'center' },
-  image: { width: '100%', height: '100%' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  overlay: { zIndex: 100, overflow: 'hidden', alignItems: 'center' },
+  skip: { alignItems: 'center', justifyContent: 'flex-end' },
+  label: { fontSize: 14, fontWeight: '500', opacity: 0.72 },
 })
