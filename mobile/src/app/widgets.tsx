@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { Check, Image as ImageIcon, LayoutGrid, Plus, type LucideIcon } from 'lucide-react-native'
+import { Check, Eye, Image as ImageIcon, LayoutGrid, Lock, Plus, type LucideIcon } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { ScrollView, View, useWindowDimensions } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -15,6 +15,8 @@ import { useLife } from '@/state/life'
 import { Button, NavHeader, Press, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { notice } from '@/ui/notice'
+import { openPaywall } from '@/lib/pro'
+import { ProLock, useMyPro } from '@/ui/pro-gate'
 import type { GlassStyle } from '@/widgets/data'
 import { WidgetCanvas } from '@/widgets/preview'
 import { DEFAULT_PREFS, buildSnapshot, canHostWidgets, loadPrefs, pinWidget, savePrefs, syncWidgets, type WidgetPrefs } from '@/widgets/sync'
@@ -45,15 +47,34 @@ export default function Widgets() {
   const now = useNow(60000)
   const [prefs, setPrefs] = useState<WidgetPrefs>(DEFAULT_PREFS)
   const [backdrop, setBackdrop] = useState('forest-911')
+  // Free: preview all three styles, keep one. Pro: switch any time.
+  const { isPro, loaded } = useMyPro()
+  const [peek, setPeek] = useState<GlassStyle | null>(null)
+  const shown = peek ?? prefs.style
+  const peeking = shown !== prefs.style
+  const canApply = (id: GlassStyle) => isPro || !loaded || !prefs.chosen || id === prefs.style
 
   useEffect(() => {
     loadPrefs().then(setPrefs)
   }, [])
 
   const sample = !classes.length
-  const snapshot = buildSnapshot(prefs, sample ? demoClasses : classes, sample ? [] : life.changes, sample ? demoDeadlines : deadlines, !!session)
-  const wallpaper = prefs.style === 'aura' ? prefs.auraId : backdrop
+  const snapshot = buildSnapshot({ ...prefs, style: shown }, sample ? demoClasses : classes, sample ? [] : life.changes, sample ? demoDeadlines : deadlines, !!session)
+  const wallpaper = shown === 'aura' ? prefs.auraId : backdrop
   const art = PHOTOS.find((t) => t.id === wallpaper) ?? PHOTOS[0]
+
+  function pickStyle(id: GlassStyle) {
+    if (id === prefs.style) { haptic.select(); setPeek(null); return }
+    if (isPro) { setPeek(null); update({ ...prefs, style: id, chosen: true }); return }
+    haptic.select()
+    setPeek(id)
+  }
+
+  function applyShown() {
+    if (!canApply(shown)) { openPaywall('widgets'); return }
+    setPeek(null)
+    update({ ...prefs, style: shown, chosen: true })
+  }
 
   function update(next: WidgetPrefs) {
     haptic.select()
@@ -95,15 +116,18 @@ export default function Widgets() {
         <Animated.View entering={rise(1)} style={{ flexDirection: 'row', gap: 10 }}>
           {STYLES.map((s) => {
             const on = prefs.style === s.id
+            const looking = shown === s.id
+            const locked = loaded && !canApply(s.id)
             return (
-              <Press key={s.id} onPress={() => update({ ...prefs, style: s.id })} scale={0.95} accessibilityLabel={`${s.name} glass`} accessibilityState={{ selected: on }}
-                style={[{ flex: 1, padding: 10, gap: 8, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 2, borderColor: on ? c.green : 'transparent' }, elevation(c, 1)]}>
+              <Press key={s.id} onPress={() => pickStyle(s.id)} scale={0.95}
+                accessibilityLabel={`${s.name} glass${on ? ', in use' : locked ? ', Pro, preview only' : ''}`} accessibilityState={{ selected: looking }}
+                style={[{ flex: 1, padding: 10, gap: 8, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 2, borderColor: looking ? c.green : 'transparent' }, elevation(c, 1)]}>
                 <LinearGradient colors={s.swatch} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 46, borderRadius: 14, alignItems: 'flex-end', padding: 6 }}>
-                  {on && (
+                  {on ? (
                     <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
                       <Check size={12} color="#FFFFFF" strokeWidth={3} />
                     </View>
-                  )}
+                  ) : locked ? <ProLock size={20} /> : null}
                 </LinearGradient>
                 <View>
                   <T v="subhead" style={{ fontWeight: '800' }} numberOfLines={1}>{s.name}</T>
@@ -114,16 +138,32 @@ export default function Widgets() {
           })}
         </Animated.View>
 
+        {(peeking || (!isPro && loaded && !prefs.chosen)) && (
+          <Animated.View entering={fade(0, 180)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: c.greenSoft }}>
+            <Eye size={18} color={c.green} strokeWidth={2.4} />
+            <T v="footnote" color={c.ink2} style={{ flex: 1 }}>
+              {canApply(shown)
+                ? prefs.chosen || isPro ? 'Previewing. Tap Use to switch your widgets.' : 'Free includes one glass style. Pick the one you like and tap Use.'
+                : 'Previewing a Pro style. Free keeps the style you picked.'}
+            </T>
+            <Press onPress={applyShown} scale={0.94} accessibilityLabel={canApply(shown) ? 'Use this style' : 'Unlock with Pro'}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: c.green }}>
+              {!canApply(shown) && <Lock size={13} color={c.onGreen} strokeWidth={2.6} />}
+              <T v="subhead" color={c.onGreen} style={{ fontWeight: '700' }}>{canApply(shown) ? 'Use' : 'Unlock'}</T>
+            </Press>
+          </Animated.View>
+        )}
+
         {/* Wallpaper: tints Aura, or just the preview background */}
         <View style={{ gap: 8 }}>
           <T v="footnote" color={c.ink3} style={{ fontWeight: '700', textTransform: 'uppercase', marginLeft: 4 }}>
-            {prefs.style === 'aura' ? 'Match my wallpaper' : 'Preview on'}
+            {shown === 'aura' ? 'Match my wallpaper' : 'Preview on'}
           </T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }}>
             {PHOTOS.map((t) => {
               const on = t.id === wallpaper
               return (
-                <Press key={t.id} onPress={() => (prefs.style === 'aura' ? update({ ...prefs, auraId: t.id }) : (haptic.select(), setBackdrop(t.id)))} scale={0.9}
+                <Press key={t.id} onPress={() => (shown === 'aura' && !peeking ? update({ ...prefs, auraId: t.id }) : shown === 'aura' ? (haptic.select(), setPrefs({ ...prefs, auraId: t.id })) : (haptic.select(), setBackdrop(t.id)))} scale={0.9}
                   accessibilityLabel={t.name} accessibilityState={{ selected: on }} style={{ padding: 2.5, borderRadius: 16, borderWidth: 2, borderColor: on ? c.green : 'transparent' }}>
                   <Image source={t.image} style={{ width: 44, height: 72, borderRadius: 12 }} contentFit="cover" />
                 </Press>
@@ -133,7 +173,7 @@ export default function Widgets() {
         </View>
 
         {/* Live preview */}
-        <Animated.View key={prefs.style + wallpaper} entering={fade(0, 220)} style={{ alignItems: 'center', gap: 10 }}>
+        <Animated.View key={shown + wallpaper} entering={fade(0, 220)} style={{ alignItems: 'center', gap: 10 }}>
           <View style={{ width: frame, borderRadius: 44, padding: 8, backgroundColor: '#0B0B0C' }}>
             <View style={{ borderRadius: 37, overflow: 'hidden', paddingTop: 34, paddingBottom: pad, paddingHorizontal: pad, gap }}>
               <Image source={art.image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { Check, Lock, Plus, Sparkles, Trash2 } from 'lucide-react-native'
+import { Check, Plus, Sparkles, Trash2 } from 'lucide-react-native'
 import { openPaywall } from '@/lib/pro'
 import { ProLockCard, ProPill, useMyPro } from '@/ui/pro-gate'
 import { useState } from 'react'
@@ -13,10 +13,18 @@ import { addGroceryIngredients, groceryAisle, ingredientAisles, ingredientsFromP
 import { formatPesos, recipeBySlug } from '@/lib/recipes'
 import { DAYS, MEALS, uid } from '@/lib/repo'
 import { dayOf } from '@/lib/time'
+
 import { useApp } from '@/state/app'
 import { Button, Chip, Empty, LargeTitle, Press, Segmented, T, haptic } from '@/ui'
 import { KitchenBrowse } from '@/ui/kitchen-browse'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
+
+/** Free plans today and the next 2 days (wrapping past Sunday). Pro plans the whole week. */
+const FREE_PLAN_DAYS = 3
+function freeDays(today = dayOf()) {
+  const start = DAYS.indexOf(today)
+  return new Set<string>(Array.from({ length: FREE_PLAN_DAYS }, (_, i) => DAYS[(start + i) % DAYS.length]))
+}
 
 type Tab = 'recipes' | 'plan' | 'grocery'
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : undefined
@@ -43,7 +51,8 @@ function Plan() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const { mealPlan, fillMealPlan } = useApp()
-  const { isPro } = useMyPro()
+  const { isPro, loaded } = useMyPro()
+  const open = freeDays()
   const [budget, setBudget] = useState('1000')
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
@@ -71,7 +80,7 @@ function Plan() {
 
   return (
     <ScrollView style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: TAB_CLEARANCE + insets.bottom }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-      {!isPro && <ProLockCard reason="meal_plan" title="Plan your whole week" body="Free plans today’s meals. Pro fills every day within your budget and builds the grocery list." />}
+      {loaded && !isPro && <ProLockCard reason="meal_plan" title="Plan your whole week" body="Free plans the next 3 days. Pro fills every day within your budget and builds the whole week’s grocery list." />}
       {isPro && <View style={{ backgroundColor: c.greenSoft, borderRadius: radius.lg, padding: 16, gap: 11 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <T v="headline" style={{ flexShrink: 1 }}>Fill my week</T>
@@ -90,7 +99,7 @@ function Plan() {
         {!!status && <T v="footnote" color={c.ink2} accessibilityLiveRegion="polite">{status}</T>}
       </View>}
       {DAYS.map(day => {
-        const locked = !isPro && day !== today
+        const locked = loaded && !isPro && !open.has(day)
         return (
         <View key={day} style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: day === today ? 1.5 : 0, borderColor: c.green, opacity: locked ? 0.55 : 1 }, elevation(c, 1)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -145,9 +154,10 @@ function Grocery() {
   }
   const { isPro } = useMyPro()
   const fromPlan = () => {
-    if (!isPro) { openPaywall('meal_plan'); return }
-    const ingredients = ingredientsFromPlan(mealPlan)
-    if (!ingredients.length) return
+    // Free syncs ingredients from its 3 open days; Pro from the whole week.
+    const open = freeDays()
+    const ingredients = ingredientsFromPlan(isPro ? mealPlan : mealPlan.filter(e => open.has(e.day)))
+    if (!ingredients.length) { if (!isPro) openPaywall('meal_plan'); return }
     haptic.success()
     void saveGrocery(current => addGroceryIngredients(current, ingredients, 'plan'))
   }
@@ -166,7 +176,7 @@ function Grocery() {
           <Plus size={22} color={c.onGreen} strokeWidth={2.6} />
         </Press>
       </View>
-      {mealPlan.length > 0 && <Chip label={isPro ? 'Sync ingredients from meal plan' : 'Sync from meal plan · Pro'} icon={isPro ? Plus : Lock} onPress={fromPlan} />}
+      {mealPlan.length > 0 && <Chip label={isPro ? 'Sync ingredients from meal plan' : 'Sync next 3 days from meal plan'} icon={Plus} onPress={fromPlan} />}
       {grocery.length === 0 && <Empty image={chef} title="Your grocery list is empty" body="Add an item or pull ingredients from your meal plan." />}
       {sections.map(({ title, items }) => (
         <View key={title} style={{ gap: 8 }}>

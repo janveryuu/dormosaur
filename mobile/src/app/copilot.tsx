@@ -52,7 +52,7 @@ export default function Copilot() {
   const [busy, setBusy] = useState(false)
   const [limited, setLimited] = useState(false)
   const { status, isPro, userId } = useMyPro()
-  const copilotLimit = status?.usage.copilot.limit ?? 5
+  const copilotLimit = status?.usage.copilot.limit ?? 15
   const left = status ? Math.max(0, copilotLimit - status.usage.copilot.used) : null
   const list = useRef<FlatList<LocalMessage>>(null)
 

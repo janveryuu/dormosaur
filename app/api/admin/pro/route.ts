@@ -24,12 +24,14 @@ export async function POST(req: Request) {
         metadata: { plan: body.plan },
       })
     } else if (body.action === 'revoke') {
-      await revokePro(userId)
+      const reason = typeof body.reason === 'string' ? body.reason : ''
+      await revokePro(userId, adminUser.id, reason)
       await logActivity({
         eventType: 'pro_revoked',
         description: 'Revoked active Pro access for student account.',
         relatedUserId: userId,
         performedBy: adminUser.id,
+        metadata: { reason: reason.trim().slice(0, 500) },
       })
     } else throw new InputError('Choose grant or revoke.')
     return NextResponse.json({ success: true })

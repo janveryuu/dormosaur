@@ -25,44 +25,45 @@ export const WALLETS: { id: Wallet; name: string; color: string; qr: number }[] 
 
 /** What Free gets vs Pro, shown on the paywall. */
 export const COMPARE: { label: string; free: string; pro: string }[] = [
-  { label: 'AI schedule scans', free: '1', pro: 'Unlimited' },
-  { label: 'Syllabus deadline scans', free: '1', pro: 'Unlimited' },
-  { label: 'Copilot messages', free: '5/day', pro: '100/day' },
-  { label: 'Weekly meal plan & grocery list', free: 'Today only', pro: 'Full week' },
+  { label: 'AI schedule scans', free: '3', pro: 'Unlimited' },
+  { label: 'Syllabus deadline scans', free: '3', pro: 'Unlimited' },
+  { label: 'Copilot messages', free: '15/day', pro: '100/day' },
+  { label: 'Weekly meal plan & grocery list', free: '3 days', pro: 'Full week' },
   { label: 'Alarm time per class', free: '15 min', pro: 'Your choice' },
-  { label: 'Wallpaper themes', free: '1', pro: 'All, no watermark' },
+  { label: 'Glass widget styles', free: '1 of 3', pro: 'All 3' },
+  { label: 'Wallpaper themes', free: '1 + previews', pro: 'All, no watermark' },
   { label: 'Pro badge', free: '–', pro: '✓' },
 ]
 
 /** Why the paywall opened, so it can speak to that moment. */
 export const REASONS: Record<string, { title: string; body: string }> = {
-  schedule_scan: { title: 'Scan every schedule', body: 'You’ve used your free AI scan. Pro scans every new semester and schedule change.' },
-  syllabus_scan: { title: 'Import every syllabus', body: 'You’ve used your free syllabus scan. Pro pulls deadlines from every subject.' },
-  copilot: { title: 'Keep chatting with Dormo', body: 'You’ve used today’s 5 free messages. Pro gets 100 a day plus study plans.' },
-  meal_plan: { title: 'Plan the whole week', body: 'Pro plans every meal for the week and builds your grocery list.' },
+  schedule_scan: { title: 'Scan every schedule', body: 'You’ve used your 3 free AI scans. Pro scans every new semester and schedule change.' },
+  syllabus_scan: { title: 'Import every syllabus', body: 'You’ve used your 3 free syllabus scans. Pro pulls deadlines from every subject.' },
+  copilot: { title: 'Keep chatting with Dormo', body: 'You’ve used today’s 15 free messages. Pro gets 100 a day plus study plans.' },
+  meal_plan: { title: 'Plan the whole week', body: 'Free plans the next 3 days. Pro plans every meal for the week and builds your grocery list.' },
+  widgets: { title: 'Every glass style', body: 'Free keeps one widget style. Pro lets you switch between all three any time.' },
   alarms: { title: 'Alarms that fit you', body: 'Pro lets you pick how early each class alarm rings.' },
-  wallpaper: { title: 'Every wallpaper theme', body: 'Pro unlocks all themes with no watermark.' },
+  wallpaper: { title: 'Save any wallpaper', body: 'Preview is free. Pro saves every theme to your phone with no watermark.' },
 }
 
 type Cached = { userId: string; status: ProStatus }
-const KEY = 'dormosaur.pro.v1'
+// One cache per account, kept across sign-out, so a student who signs back in while the
+// server is unreachable still sees the Pro they paid for (the server re-checks on every call).
+const keyFor = (userId: string) => `dormosaur.pro.v2.${userId}`
 let state: Cached | null = null
 let loadingFor: { userId: string; promise: Promise<void> } | null = null
 const listeners = new Set<() => void>()
+AsyncStorage.removeItem('dormosaur.pro.v1').catch(() => {})
 
 function set(next: Cached | null) {
   state = next
   listeners.forEach(l => l())
-  if (next === null) {
-    AsyncStorage.removeItem(KEY).catch(() => {})
-  } else {
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {})
-  }
+  if (next) AsyncStorage.setItem(keyFor(next.userId), JSON.stringify(next)).catch(() => {})
 }
 
 const DEMO: ProStatus = {
   isPro: false, plan: null, source: null, endsAt: null, lifetime: false, trialAvailable: true,
-  usage: { schedule_scan: { used: 0, limit: 1, per: 'all' }, syllabus_scan: { used: 0, limit: 1, per: 'all' }, copilot: { used: 0, limit: 5, per: 'day' } },
+  usage: { schedule_scan: { used: 0, limit: 3, per: 'all' }, syllabus_scan: { used: 0, limit: 3, per: 'all' }, copilot: { used: 0, limit: 15, per: 'day' } },
   pendingPayment: null, lastRejection: null, referenceCode: 'DORMO-DEMO00', trialDays: 7,
 }
 
@@ -73,7 +74,7 @@ async function refresh(userId: string, demo: boolean) {
   run = (async () => {
     try {
       if (!state || state.userId !== userId) {
-        const raw = await AsyncStorage.getItem(KEY).catch(() => null)
+        const raw = await AsyncStorage.getItem(keyFor(userId)).catch(() => null)
         const cached = raw ? (JSON.parse(raw) as Cached | null) : null
         if (cached?.userId === userId) { state = cached; listeners.forEach(l => l()) }
       }
@@ -98,6 +99,7 @@ export const pro = {
   refresh,
   /** Replace the cached status with a fresh one from a server response. */
   apply(userId: string, status: ProStatus) { set({ userId, status }) },
+  /** Sign-out: forget the in-memory status. The per-account cache stays for the next sign-in. */
   clear() { set(null) },
 }
 

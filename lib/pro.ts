@@ -23,11 +23,11 @@ export const PLANS: Record<PaidPlan, { name: string; amount: number; days: numbe
 }
 export const WALLETS: Record<Wallet, string> = { gcash: 'GCash', maya: 'Maya', maribank: 'MariBank', gotyme: 'GoTyme' }
 
-/** Free limits. "all" = once per account, "day" = per Philippine calendar day. */
+/** Free limits. "all" = per account (lifetime), "day" = per Philippine calendar day. */
 export const FREE_LIMITS: Record<ProFeature, { limit: number; per: 'all' | 'day' }> = {
-  schedule_scan: { limit: 1, per: 'all' },
-  syllabus_scan: { limit: 1, per: 'all' },
-  copilot: { limit: 5, per: 'day' },
+  schedule_scan: { limit: 3, per: 'all' },
+  syllabus_scan: { limit: 3, per: 'all' },
+  copilot: { limit: 15, per: 'day' },
 }
 /** Fair-use ceiling for Pro Copilot so one account cannot drain the AI budget. */
 const PRO_COPILOT_DAILY = 100
@@ -115,9 +115,9 @@ export class ProLimitError extends InputError {
 }
 
 const LIMIT_MESSAGES: Record<ProFeature, string> = {
-  schedule_scan: 'You’ve used your free schedule scan. Start your 7-day free Pro trial to scan again.',
-  syllabus_scan: 'You’ve used your free syllabus scan. Try Pro free for 7 days to import more deadlines.',
-  copilot: 'Dormo is out of free messages for today 🦕 Pro gets 100 a day. Try it free for 7 days.',
+  schedule_scan: 'You’ve used your 3 free schedule scans. Start your 7-day free Pro trial to scan again.',
+  syllabus_scan: 'You’ve used your 3 free syllabus scans. Try Pro free for 7 days to import more deadlines.',
+  copilot: 'Dormo is out of free messages for today 🦕 You get 15 a day on Free. Pro gets 100. Try it free for 7 days.',
 }
 
 /**
@@ -179,11 +179,21 @@ export async function grantPlan(userId: string, plan: PaidPlan, opts: { source: 
   if (error) throw new Error('grant_failed')
 }
 
-/** Ends every active Pro period now (refunds, mistakes). */
-export async function revokePro(userId: string) {
-  const { error } = await getSupabaseAdminClient().from('pro_entitlements').update({ revoked_at: new Date().toISOString() })
-    .eq('user_id', userId).is('revoked_at', null)
-  if (error) throw new Error('revoke_failed')
+/**
+ * Ends every live or queued Pro period now (refunds, mistakes). Admin-only, needs a reason.
+ * The database refuses any other way of ending or deleting a Pro period.
+ */
+export async function revokePro(userId: string, by: string, reason: string) {
+  const why = reason.trim().slice(0, 500)
+  if (!why) throw new InputError('Add a reason for ending Pro.')
+  const admin = getSupabaseAdminClient()
+  const { error } = await admin.rpc('pro_revoke', { p_user: userId, p_admin: by, p_reason: why })
+  if (!error) return
+  if (error.code !== '42883' && error.code !== 'PGRST202') throw new Error('revoke_failed')
+  // Migration 0006 not applied yet: same effect, limited to live or queued periods.
+  const { error: updErr } = await admin.from('pro_entitlements').update({ revoked_at: new Date().toISOString() })
+    .eq('user_id', userId).is('revoked_at', null).or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
+  if (updErr) throw new Error('revoke_failed')
 }
 
 /**

@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     const { supabase, user } = await requireAuthenticated('copilot', 20)
     const body = await readPayload(req)
     const messages = sanitizeMessages(body.messages)
-    // Free: 5 messages a day. Pro: 100 a day (fair use). Refunded if Copilot fails outright.
+    // Free: 15 messages a day. Pro: 100 a day (fair use). Refunded if Copilot fails outright.
     refund = await consumeFeature(user.id, 'copilot')
     const device = record(body.context ?? body.userContext)
     let context = emptyContext('unavailable')

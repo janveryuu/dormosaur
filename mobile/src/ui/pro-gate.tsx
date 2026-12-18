@@ -1,3 +1,4 @@
+import { BlurView } from 'expo-blur'
 import { Lock } from 'lucide-react-native'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { radius, useTheme } from '@/design/theme'
@@ -20,6 +21,21 @@ export function ProPill({ style }: { style?: StyleProp<ViewStyle> }) {
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: PRO_GREEN }, style]}>
       <Lock size={9} color="#fff" strokeWidth={3} />
       <T style={{ fontSize: 9.5, fontWeight: '900', color: '#fff', letterSpacing: 0.5 }}>PRO</T>
+    </View>
+  )
+}
+
+/**
+ * Frosted-glass lock for locked tiles (wallpapers, widget styles). Quieter and more
+ * premium than a text pill: a small blurred disc with a hairline rim and a lock glyph.
+ */
+export function ProLock({ size = 22, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View accessible={false} style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: 0.75, borderColor: 'rgba(255,255,255,0.45)',
+      shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }, style]}>
+      <BlurView intensity={40} tint="dark" experimentalBlurMethod="dimezisBlurView" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,18,14,0.35)' }}>
+        <Lock size={Math.round(size * 0.48)} color="#fff" strokeWidth={2.6} />
+      </BlurView>
     </View>
   )
 }

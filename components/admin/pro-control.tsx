@@ -24,8 +24,9 @@ export function ProControl({ userId, isPro, plan, endsAt, lifetime }: { userId: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const [reason, setReason] = useState('')
 
-  const send = async (body: { action: 'grant'; plan: Plan } | { action: 'revoke' }) => {
+  const send = async (body: { action: 'grant'; plan: Plan } | { action: 'revoke'; reason: string }) => {
     if (busy) return
     setBusy(true); setError('')
     try {
@@ -33,6 +34,7 @@ export function ProControl({ userId, isPro, plan, endsAt, lifetime }: { userId: 
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'Something went wrong.')
       setConfirmRevoke(false)
+      setReason('')
       router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.')
@@ -70,12 +72,18 @@ export function ProControl({ userId, isPro, plan, endsAt, lifetime }: { userId: 
           <AlertDialogHeader>
             <AlertDialogTitle>End this student’s Pro access?</AlertDialogTitle>
             <AlertDialogDescription>
-              This revokes all active and queued Pro entitlements immediately. This cannot be undone.
+              This ends every active and queued Pro period now, including paid ones. Only do this for refunds or mistakes. It cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Reason (saved to the activity log)
+            <textarea value={reason} onChange={e => setReason(e.target.value)} maxLength={500} rows={3} required
+              placeholder="e.g. Refunded via GCash on Dec 18"
+              className="rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40" />
+          </label>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); void send({ action: 'revoke' }) }}>
+            <AlertDialogAction disabled={busy || !reason.trim()} onClick={(e) => { e.preventDefault(); void send({ action: 'revoke', reason }) }}>
               {busy ? 'Revoking…' : 'End Pro'}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -33,6 +33,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // Public pages (landing, docs, support) need no session. Skipping the Supabase auth
+  // round-trip there keeps every visitor and crawler from spending function CPU.
+  if (!matches(pathname, PROTECTED_ROUTES) && !matches(pathname, AUTH_ROUTES)) {
+    return NextResponse.next({ request })
+  }
+
   const { supabaseResponse, user } = await updateSession(request)
   const redirectWithCookies = (url: URL) => {
     const response = NextResponse.redirect(url)

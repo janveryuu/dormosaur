@@ -9,7 +9,8 @@ import { DEFAULT_AURA, saveSnapshot, toTasks, type Aura, type GlassStyle, type W
 /** Real home-screen widgets exist only in an Android build, never in Expo Go. */
 export const canHostWidgets = Platform.OS === 'android' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
 
-export type WidgetPrefs = { style: GlassStyle; auraId: string }
+/** `chosen`: a Free student has already picked their one style (switching needs Pro). */
+export type WidgetPrefs = { style: GlassStyle; auraId: string; chosen?: boolean }
 const PREFS_KEY = 'widget-prefs-v1'
 export const DEFAULT_PREFS: WidgetPrefs = { style: 'midnight', auraId: 'pink-tide' }
 
