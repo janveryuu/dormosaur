@@ -16,7 +16,7 @@ const EMAIL = /^\S+@\S+\.\S+$/
 
 function friendly(message: string) {
   const m = message.toLowerCase()
-  if (m.includes('invalid login')) return 'Email or password is incorrect.'
+  if (m.includes('invalid login')) return 'Email or password is incorrect. If you joined with Google, tap Continue with Google.'
   if (m.includes('already registered')) return 'That email already has an account. Log in instead.'
   if (m.includes('confirmation email') || m.includes('rate limit')) return "We couldn't send the confirmation email. Try Google, or try again later."
   if (m.includes('not confirmed')) return 'Confirm your email first, then log in.'
@@ -132,7 +132,16 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     if (r.error) setError(friendly(r.error))
   }
 
+  const googleButton = (
+    <Press onPress={google} disabled={!!busy} accessibilityLabel="Continue with Google"
+      style={[{ height: 56, borderRadius: radius.pill, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }, elevation(c, 1)]}>
+      {busy === 'google' ? <ActivityIndicator color={c.ink} /> : (<><GoogleIcon size={20} /><T v="headline">Continue with Google</T></>)}
+    </Press>
+  )
+
   if (sentTo) {
+    // Supabase sends no email when this address already has an account (often one made with Google).
+    // The copy covers both cases without revealing which one applies.
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, padding: 28, justifyContent: 'center', gap: 16 }}>
         <Animated.View entering={rise(0)} style={{ alignItems: 'center', gap: 14 }}>
@@ -140,9 +149,25 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             <MailCheck size={34} color={c.green} strokeWidth={2} />
           </View>
           <T v="title1" center>Check your email</T>
-          <T v="callout" color={c.ink2} center>We sent a confirmation link to {sentTo}. Open the link first, then log in.</T>
+          <T v="callout" color={c.ink2} center>If {sentTo} is new to Dormosaur, we sent it a confirmation link. Open the link first, then log in.</T>
         </Animated.View>
         <Button title="Resend confirmation link" kind="secondary" loading={busy === 'resend'} disabled={!!busy} onPress={() => resendConfirmation(sentTo)} />
+        <Animated.View entering={rise(1)} style={{ gap: 12, marginTop: 8 }}>
+          <T v="footnote" color={c.ink2} center>No email? If you signed up with Google before, your account is ready. Continue with Google instead.</T>
+          {googleButton}
+        </Animated.View>
+        {info && (
+          <Animated.View entering={fade(0, 200)} style={{ flexDirection: 'row', gap: 10, backgroundColor: c.greenSoft, borderRadius: radius.sm, padding: 12 }}>
+            <MailCheck size={18} color={c.green} />
+            <T v="footnote" color={c.greenInk} style={{ flex: 1 }}>{info}</T>
+          </Animated.View>
+        )}
+        {error && (
+          <Animated.View entering={fade(0, 200)} accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, backgroundColor: c.dangerSoft, borderRadius: radius.sm, padding: 12 }}>
+            <CircleAlert size={18} color={c.danger} />
+            <T v="footnote" color={c.danger} style={{ flex: 1 }}>{error}</T>
+          </Animated.View>
+        )}
         <Button title="Back to log in" kind="ghost" disabled={!!busy} onPress={() => router.replace('/sign-in')} />
       </View>
     )
@@ -158,10 +183,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         </Animated.View>
 
         <Animated.View entering={rise(1)} style={{ marginTop: 32, gap: 18 }}>
-          <Press onPress={google} disabled={!!busy} accessibilityLabel="Continue with Google"
-            style={[{ height: 56, borderRadius: radius.pill, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }, elevation(c, 1)]}>
-            {busy === 'google' ? <ActivityIndicator color={c.ink} /> : (<><GoogleIcon size={20} /><T v="headline">Continue with Google</T></>)}
-          </Press>
+          {googleButton}
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />

@@ -338,7 +338,7 @@ export const pages: DocPage[] = [
         'Enter your name, email, and a password of at least 8 characters. Or tap **Continue with Google**.',
         'If you used email, open the confirmation email and tap the link. Then log in.',
       ] },
-      { callout: 'tip', title: 'Confirmation email not arriving?', body: 'Check your spam folder. If it still does not come, use **Continue with Google** instead.' },
+      { callout: 'tip', title: 'Confirmation email not arriving?', body: 'Check your spam folder. If you signed up with Google before, no email is sent because your account already exists. Tap **Continue with Google** and choose the same account.' },
       { h2: 'Sign out' },
       { p: 'Open **Settings** and tap **Sign out**, then confirm. Your data stays with your account for the next time you log in.' },
       { h2: 'Forgot your password or want your account deleted?' },
