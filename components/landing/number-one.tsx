@@ -255,8 +255,8 @@ export function NumberOne() {
                                 <Image
                                   src="/dormo-jumping.png"
                                   alt="Dormo celebrating in 1st place"
-                                  width={776}
-                                  height={934}
+                                  width={1230}
+                                  height={1230}
                                   sizes="44px"
                                   className="h-auto w-[44px] drop-shadow-[0_6px_10px_rgba(10,23,16,0.22)]"
                                 />

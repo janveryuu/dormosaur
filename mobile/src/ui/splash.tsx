@@ -157,7 +157,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
           {!dark && <AnimatedCircle cx={307} cy={400} fill={palette.stop} animatedProps={lightStopProps} />}
         </Svg>
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: 305 * scale, height: 146 * scale, transformOrigin: 'center bottom' }, dormoStyle]}>
-          <Image source={dormoArt} style={{ width: 146 * 801 / 1227 * scale, height: 146 * scale }} contentFit="contain" onLoadEnd={() => artworkLoaded('dormo')} />
+          <Image source={dormoArt} style={{ width: 146 * scale, height: 146 * scale }} contentFit="contain" onLoadEnd={() => artworkLoaded('dormo')} />
         </Animated.View>
         <Animated.View style={[{ position: 'absolute', top: 498 * scale, left: 0, right: 0 }, wordmarkStyle]}>
           <T center allowFontScaling={false} color={palette.ink} style={{ fontSize: 36 * scale, lineHeight: 36 * scale, fontWeight: '700', letterSpacing: -1.2 * scale }}>Dormosaur</T>
@@ -165,7 +165,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
       </View>
       <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: (Platform.OS === 'web' ? dark : systemDark) ? DARK.background : LIGHT.background }, nativeStyle]}
         accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Image source={nativeLogo} style={{ width: NATIVE_LOGO_WIDTH, height: NATIVE_LOGO_WIDTH * 613 / 400 }}
+        <Image source={nativeLogo} style={{ width: NATIVE_LOGO_WIDTH, height: NATIVE_LOGO_WIDTH }}
           contentFit="contain" onLoadEnd={() => artworkLoaded('native')} />
       </Animated.View>
     </Animated.View>

@@ -93,7 +93,7 @@ export function FinalCta({ apkUrl, apkVersion }: { apkUrl: string; apkVersion: s
                 transition={{ duration: excited ? 0.7 : 1.6, repeat: Infinity, ease: 'easeInOut' }}
                 className="origin-bottom"
               >
-                <Image src="/dormo-jumping.png" alt="Dormo jumping" width={776} height={934} sizes="240px" className="h-auto w-full drop-shadow-2xl" />
+                <Image src="/dormo-jumping.png" alt="Dormo jumping" width={1230} height={1230} sizes="240px" className="h-auto w-full drop-shadow-2xl" />
               </motion.div>
             </motion.div>
 

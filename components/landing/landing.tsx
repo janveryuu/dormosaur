@@ -217,7 +217,7 @@ function RecipeFan() {
           <Image src={src} alt="" fill sizes="140px" className="object-cover" />
         </motion.div>
       ))}
-      <Image src="/chef-dormosaur.png" alt="" width={1055} height={1187} sizes="90px" className="absolute -bottom-2 right-0 h-auto w-[90px] drop-shadow-lg" />
+      <Image src="/chef-dormosaur.png" alt="" width={1237} height={1237} sizes="90px" className="absolute -bottom-2 right-0 h-auto w-[90px] drop-shadow-lg" />
     </div>
   )
 }
@@ -328,7 +328,7 @@ function Faq() {
             >
               Browse all Help Docs →
             </Link>
-            <Image src="/supportive-dormosaur.png" alt="" width={1036} height={1149} sizes="150px" className="mt-6 hidden h-auto w-[150px] md:block" />
+            <Image src="/supportive-dormosaur.png" alt="" width={1247} height={1247} sizes="150px" className="mt-6 hidden h-auto w-[150px] md:block" />
           </div>
         </Reveal>
         <div className="divide-y divide-black/[0.08]">
