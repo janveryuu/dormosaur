@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { Download } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { AppState, BackHandler, Linking, Modal, View } from 'react-native'
+import { AppState, BackHandler, Linking, Modal, ScrollView, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, useTheme } from '@/design/theme'
@@ -16,6 +16,9 @@ import { DORMO } from './dormo'
 export function UpdatePrompt() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  // Short phones: keep the sheet below the status bar and let the notes scroll.
+  const art = height < 720 ? 72 : 112
   const [update, setUpdate] = useState<UpdateState | null>(null)
   const [opening, setOpening] = useState(false)
 
@@ -55,9 +58,10 @@ export function UpdatePrompt() {
     <Modal transparent statusBarTranslucent navigationBarTranslucent animationType="none" visible onRequestClose={required ? () => {} : later}>
       <Animated.View entering={FadeIn.duration(180)} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(5,14,9,0.48)' }}>
         <Animated.View entering={FadeInDown.duration(260)} accessibilityViewIsModal
-          style={{ backgroundColor: c.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 24, paddingTop: 24, paddingBottom: insets.bottom + 20, gap: 16 }}>
+          style={{ maxHeight: height - insets.top - 16, backgroundColor: c.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: 24, paddingBottom: insets.bottom + 20, gap: 16 }}>
+          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 24, gap: 16 }} showsVerticalScrollIndicator={false} bounces={false}>
           <View style={{ alignItems: 'center', gap: 8 }}>
-            <Image source={DORMO.jump} style={{ width: 112, height: 112 }} contentFit="contain" accessible={false} />
+            <Image source={DORMO.jump} style={{ width: art, height: art }} contentFit="contain" accessible={false} />
             <T v="title2" center accessibilityRole="header">{required ? 'Update required' : 'Update available'}</T>
             <T v="subhead" center color={c.ink2}>
               {required
@@ -77,7 +81,8 @@ export function UpdatePrompt() {
             </View>
           )}
           <T v="footnote" center color={c.ink2}>Your classes and tasks stay. Install the download over this app.</T>
-          <View style={{ gap: 10 }}>
+          </ScrollView>
+          <View style={{ gap: 10, paddingHorizontal: 24 }}>
             <Button title="Download update" icon={Download} loading={opening} onPress={download} />
             {!required && <Button title="Later" kind="ghost" size="md" onPress={later} />}
           </View>
