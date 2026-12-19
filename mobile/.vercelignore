@@ -1,0 +1,10 @@
+# Web app deploy (Vercel project dormosaur-web-app, root: mobile/).
+# Its own file, so the repo-root .vercelignore (which drops mobile/ for the website) is not used here.
+/android
+/ios
+/dist
+/release
+/node_modules
+/.expo
+*.apk
+*.aab
