@@ -4,7 +4,6 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build:web",
   "outputDirectory": "dist",
-  "cleanUrls": true,
   "rewrites": [
     { "source": "/((?!_expo/|assets/|.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }
   ],
