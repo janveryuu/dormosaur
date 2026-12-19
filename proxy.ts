@@ -53,7 +53,8 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(url)
   }
 
-  if (matches(pathname, AUTH_ROUTES) && user && isAllowedAdminEmail(user.email)) {
+  // An error on the sign-in page (e.g. not_admin) must stay visible; bouncing to /admin would loop.
+  if (matches(pathname, AUTH_ROUTES) && user && isAllowedAdminEmail(user.email) && !request.nextUrl.searchParams.has('error')) {
     const url = request.nextUrl.clone()
     url.pathname = '/admin'
     url.search = ''

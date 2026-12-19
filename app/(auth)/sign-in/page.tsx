@@ -26,7 +26,7 @@ function SignInContent() {
   const [loading, setLoading] = React.useState(false)
   const [googleLoading, setGoogleLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(
-    callbackError === 'confirmation_expired' ? 'This confirmation link has expired or was already used. Request a new link from the Dormosaur Android app, or sign in if you already confirmed your email.' : callbackError ? 'Sign-in failed. Please try again.' : null,
+    callbackError === 'not_admin' ? 'This account doesn’t have admin access. Sign in with your Dormosaur admin account.' : callbackError === 'confirmation_expired' ? 'This confirmation link has expired or was already used. Request a new link from the Dormosaur Android app, or sign in if you already confirmed your email.' : callbackError ? 'Sign-in failed. Please try again.' : null,
   )
 
   const supabase = createClient()

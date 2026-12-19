@@ -26,6 +26,37 @@ async function listAllAuthUsers(admin: ReturnType<typeof getSupabaseAdminClient>
   return byId
 }
 
+/** Auth records for a handful of known users, fetched in parallel (bounded batches). */
+export async function getAuthUsersByIds(
+  admin: ReturnType<typeof getSupabaseAdminClient>,
+  userIds: string[],
+): Promise<Map<string, AuthUserRecord>> {
+  const ids = [...new Set(userIds)]
+  // Past a few dozen users, paging the whole auth list (1,000 per call) is fewer round trips.
+  if (ids.length > 50) {
+    const all = await listAllAuthUsers(admin)
+    const wanted = new Map<string, AuthUserRecord>()
+    for (const id of ids) {
+      const u = all.get(id)
+      if (u) wanted.set(id, u)
+    }
+    return wanted
+  }
+  const byId = new Map<string, AuthUserRecord>()
+  for (let i = 0; i < ids.length; i += 10) {
+    const results = await Promise.all(
+      ids.slice(i, i + 10).map((id) =>
+        admin.auth.admin
+          .getUserById(id)
+          .then((r) => r.data.user as AuthUserRecord | null)
+          .catch(() => null),
+      ),
+    )
+    for (const u of results) if (u) byId.set(u.id, u)
+  }
+  return byId
+}
+
 export function getSupabaseAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -83,45 +114,35 @@ export type AdminUserDetail = {
 export async function getOverviewStats(): Promise<OverviewStats> {
   const admin = getSupabaseAdminClient()
 
-  // Profiles Count
-  const { count: totalStudents } = await admin
-    .from('profiles')
-    .select('*', { count: 'exact', head: true })
-
-  // Classes Count
-  const { count: totalClasses } = await admin
-    .from('classes')
-    .select('*', { count: 'exact', head: true })
-
-  // Alarms Count
-  const { count: totalAlarms } = await admin
-    .from('alarms')
-    .select('*', { count: 'exact', head: true })
-
-  // Deadlines Count
-  const { count: totalDeadlines } = await admin
-    .from('deadlines')
-    .select('*', { count: 'exact', head: true })
-
-  // Subscriptions Count
-  const { count: activeSubscriptionsCount } = await admin
-    .from('push_subscriptions')
-    .select('*', { count: 'exact', head: true })
-
-  // Auth Users for email & last_sign_in_at
-  const authUsersMap = await listAllAuthUsers(admin)
-
-  // All Profiles (bounded for overview aggregation)
-  const { data: profiles } = await admin
-    .from('profiles')
-    .select('id, name, school, country, created_at, dietary_preference')
-    .order('created_at', { ascending: false })
-    .limit(500)
+  // Every count and the profile sample are independent: run them in one parallel round trip.
+  const head = { count: 'exact' as const, head: true }
+  const [
+    { count: totalStudents },
+    { count: totalClasses },
+    { count: totalAlarms },
+    { count: totalDeadlines },
+    { count: activeSubscriptionsCount },
+    { data: profiles },
+  ] = await Promise.all([
+    admin.from('profiles').select('id', head),
+    admin.from('classes').select('id', head),
+    admin.from('alarms').select('id', head),
+    admin.from('deadlines').select('id', head),
+    admin.from('push_subscriptions').select('id', head),
+    admin
+      .from('profiles')
+      .select('id, name, school, country, created_at, dietary_preference')
+      .order('created_at', { ascending: false })
+      .limit(500),
+  ])
 
   const profileList = profiles || []
 
-  // Recent Logins (Join profile with auth user last_sign_in_at)
-  const recentLogins = profileList.slice(0, 5).map((p) => {
+  // Recent Logins: only five rows need auth data, so look those up directly
+  // instead of paging through every auth user.
+  const recentProfiles = profileList.slice(0, 5)
+  const authUsersMap = await getAuthUsersByIds(admin, recentProfiles.map((p) => p.id))
+  const recentLogins = recentProfiles.map((p) => {
     const authUser = authUsersMap.get(p.id)
     return {
       id: p.id,

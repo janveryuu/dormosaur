@@ -10,8 +10,11 @@ export default async function AdminLayout({
   children: React.ReactNode
 }) {
   // Security Check: Redirect non-admin users immediately
-  const adminUser = await requireAdminSession()
-  const pendingPayments = await countPending().catch(() => 0)
+  // Both run together; the count only renders after the guard has passed (a redirect throws first).
+  const [adminUser, pendingPayments] = await Promise.all([
+    requireAdminSession(),
+    countPending().catch(() => 0),
+  ])
 
   const adminInitials = adminUser.name
     .split(' ')

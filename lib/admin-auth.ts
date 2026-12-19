@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -29,7 +30,8 @@ export function isAllowedAdminEmail(email: string | undefined | null): boolean {
   return allowedAdminEmails().has(normalized)
 }
 
-async function resolveAdminUser(): Promise<{ user: AdminUser | null; reason: 'unauthenticated' | 'forbidden' | 'ok' }> {
+// Wrapped in React cache(): the admin layout and the page share one auth + profile lookup per request.
+const resolveAdminUser = cache(async (): Promise<{ user: AdminUser | null; reason: 'unauthenticated' | 'forbidden' | 'ok' }> => {
   const cookieStore = await cookies()
 
   const supabase = createServerClient(
@@ -91,7 +93,7 @@ async function resolveAdminUser(): Promise<{ user: AdminUser | null; reason: 'un
       is_admin: true,
     },
   }
-}
+})
 
 function assertSameOrigin(req: Request) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return
@@ -122,8 +124,9 @@ function assertSameOrigin(req: Request) {
 /** Server-component guard for `/admin` pages (redirects unauthenticated/unauthorized browsers). */
 export async function requireAdminSession(): Promise<AdminUser> {
   const { user, reason } = await resolveAdminUser()
-  if (reason === 'unauthenticated') redirect('/sign-in')
-  if (!user) redirect('/')
+  if (reason === 'unauthenticated') redirect('/sign-in?next=/admin')
+  // Signed in, but not an administrator: say so on the sign-in page instead of a silent bounce.
+  if (!user) redirect('/sign-in?error=not_admin')
   return user
 }
 

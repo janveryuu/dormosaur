@@ -12,6 +12,10 @@ export async function GET(request: Request) {
   const nextParam = requestUrl.searchParams.get('next')
   const defaultNext = safeNextPath(nextParam)
   const origin = requestUrl.origin
+  // Sign-ins started from the web sign-in page always return to the admin console; the
+  // admin guard decides access there. Onboarding state belongs to the app, not the console.
+  const wantsAdmin = Boolean(nextParam?.startsWith('/admin'))
+  const afterSignIn = wantsAdmin ? `${origin}${defaultNext}` : `${origin}/?confirmed=1`
 
   if (!code && !(tokenHash && (type === 'email' || type === 'signup'))) {
     return NextResponse.redirect(`${origin}/sign-in?error=confirmation_expired`)
@@ -73,25 +77,21 @@ export async function GET(request: Request) {
             })
           }
 
-          return NextResponse.redirect(`${origin}/?confirmed=1`)
+          return NextResponse.redirect(afterSignIn)
         }
 
         // Students confirm here, then continue in the app; only explicit admin destinations stay on the web.
-        return NextResponse.redirect(nextParam?.startsWith('/admin') ? `${origin}${defaultNext}` : `${origin}/?confirmed=1`)
+        return NextResponse.redirect(afterSignIn)
       } catch {
         console.warn('[Auth Callback]', { category: 'profile_unavailable' })
-        return NextResponse.redirect(`${origin}/?confirmed=1`)
+        return NextResponse.redirect(afterSignIn)
       }
     } else {
       console.warn('[Auth Callback]', { category: 'confirmation_failed' })
       // If code was already used or expired, user is likely already signed in -> check session
       const { data: sessionData } = await supabase.auth.getUser()
       if (sessionData?.user) {
-        const existing = await getUserProfile(supabase, sessionData.user.id)
-        if (existing && existing.onboarding_completed === true) {
-          return NextResponse.redirect(`${origin}/?confirmed=1`)
-        }
-        return NextResponse.redirect(`${origin}/?confirmed=1`)
+        return NextResponse.redirect(afterSignIn)
       }
     }
   } catch {

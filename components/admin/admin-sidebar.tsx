@@ -13,6 +13,7 @@ import {
   Settings,
   Users,
   Wallet,
+  Banknote,
   ArrowLeft,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/payments', label: 'Pro Payments', icon: Wallet },
+  { href: '/admin/sales', label: 'Sales', icon: Banknote },
   { href: '/admin/schedules', label: 'Schedules & Alarms', icon: AlarmClock },
   { href: '/admin/kitchen', label: 'Kitchen Content', icon: ChefHat },
   { href: '/admin/countries', label: 'Countries & Localization', icon: Globe2 },
