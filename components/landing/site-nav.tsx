@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { DownloadButton } from './download-button'
+import { useDevice, WebAppButton } from './get-app'
 import { spring } from './shared'
 
 const NAV_LINKS = [
@@ -23,6 +24,8 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const device = useDevice()
+  const webFirst = device === 'ios' || device === 'other'
 
   useEffect(() => {
     if (alwaysPill) return
@@ -78,7 +81,7 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 sm:ml-0">
-          <DownloadButton apkUrl={apkUrl} size="sm" />
+          {webFirst ? <WebAppButton size="sm" /> : <DownloadButton apkUrl={apkUrl} size="sm" />}
           <button
             type="button"
             onClick={() => setMenuOpen(o => !o)}

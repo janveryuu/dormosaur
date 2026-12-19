@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useInView, useReducedMotionConfig } from 'fram
 import { BellRing } from 'lucide-react'
 import Image from 'next/image'
 import { useRef, useState } from 'react'
-import { DownloadButton } from './download-button'
+import { GetAppCaption, PrimaryGetButton } from './get-app'
 import { Reveal } from './shared'
 
 /** The hero's desk items, coming home around Dormo. x/y are offsets from Dormo's feet, in px. */
@@ -46,7 +46,7 @@ export function FinalCta({ apkUrl, apkVersion }: { apkUrl: string; apkVersion: s
           <h2 className="relative text-balance text-[40px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[60px]">
             Know when to leave for <span className="relative inline-block">class.<motion.span aria-hidden initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.6, ease: [0.22, 1, 0.36, 1] }} className="absolute -bottom-1 left-0 right-[0.3em] h-[6px] origin-left rounded-full bg-[#7DF0B5]" /></span>
           </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-lg text-white/75">Download Dormosaur for Android, scan your schedule, and check when your first class starts.</p>
+          <p className="relative mx-auto mt-4 max-w-md text-lg text-white/75">Get Dormosaur on Android or open it in your browser, scan your schedule, and check when your first class starts.</p>
 
           <div className="relative mt-8 flex flex-col items-center gap-3">
             <div
@@ -56,12 +56,12 @@ export function FinalCta({ apkUrl, apkVersion }: { apkUrl: string; apkVersion: s
               onFocus={() => setExcited(true)}
               onBlur={() => setExcited(false)}
             >
-              <DownloadButton apkUrl={apkUrl} dark onStart={celebrate} />
+              <PrimaryGetButton apkUrl={apkUrl} dark onStart={celebrate} />
               <AnimatePresence>
                 {bursts.map(id => <ButtonBurst key={id} />)}
               </AnimatePresence>
             </div>
-            <p className="text-[13px] text-white/55">Version {apkVersion} · Android 8+ · Free</p>
+            <GetAppCaption apkUrl={apkUrl} apkVersion={apkVersion} dark />
           </div>
 
           <div ref={stageRef} className="relative mt-8 h-[150px] sm:mt-10 sm:h-[320px]">

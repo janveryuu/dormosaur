@@ -304,8 +304,8 @@ const faqs: FaqItem[] = [
     docLabel: 'Read privacy and data details',
   },
   {
-    q: 'Is there an iPhone version?',
-    a: 'Dormosaur is available on Android. An iPhone version is planned. If you switch Android phones, sign in with the same account to restore your timetable, tasks, and meal plan.',
+    q: 'Can I use it on iPhone or a computer?',
+    a: 'Yes. Open app.dormosaur.xyz in Safari, Chrome, or any browser and sign in. On iPhone, tap Share, then Add to Home Screen, so it opens full screen and can send class alarms (iOS 16.4 or later). Home screen widgets and schedule wallpapers need the Android app. Your account syncs, so you can switch between phone and browser anytime.',
   },
 ]
 

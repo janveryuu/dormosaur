@@ -4,7 +4,7 @@ import { Landing } from '@/components/landing/landing'
 import { APK_PATH, androidRelease } from '@/lib/android-release'
 
 /**
- * Public landing page. The only call to action is the Android APK download.
+ * Public landing page. Calls to action: the Android APK, or the web app at app.dormosaur.xyz (iPhone, computers).
  * The download link and version come from lib/android-release.json, written by the release script.
  */
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description: 'Import your class schedule from a photo, screenshot, PDF, or pasted text. Set class alarms, track deadlines, and find recipes for your dorm.',
   openGraph: {
     title: 'Dormosaur: Your class schedule, from one photo',
-    description: 'Turn a photo of your timetable into a weekly schedule. Free to download for Android.',
+    description: 'Turn a photo of your timetable into a weekly schedule. Free on Android and in any browser, including iPhone.',
     images: ['/dormo-jumping.png'],
   },
 }

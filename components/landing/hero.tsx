@@ -5,7 +5,7 @@ import {
 } from 'framer-motion'
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { DownloadButton } from './download-button'
+import { GetApp } from './get-app'
 import { ease } from './shared'
 
 type Layout = 'sm' | 'md' | 'lg'
@@ -152,9 +152,8 @@ export function Hero({ apkUrl, apkVersion, animate, go }: { apkUrl: string; apkV
         <p className="mx-auto mt-5 max-w-[38rem] text-pretty text-[16px] leading-relaxed text-[#48564D] sm:mt-6 sm:text-lg">
           Upload a photo, screenshot, or PDF of your timetable to build your weekly schedule. See when class starts, what’s due, and what you can cook in your dorm.
         </p>
-        <div className="mt-7 flex flex-col items-center gap-3 sm:mt-8">
-          <DownloadButton apkUrl={apkUrl} />
-          <p className="text-[13px] text-[#506057]">Version {apkVersion} · Android 8+ · Free, no ads</p>
+        <div className="mt-7 sm:mt-8">
+          <GetApp apkUrl={apkUrl} apkVersion={apkVersion} />
         </div>
       </div>
     </section>
