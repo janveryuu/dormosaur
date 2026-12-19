@@ -63,6 +63,18 @@ export default function Pay() {
   }
 
   const saveQr = async () => {
+    if (Platform.OS === 'web') {
+      // Browsers have no photo library: download the QR file instead.
+      const [asset] = await BundledAsset.loadAsync(wallet.qr).catch(() => [])
+      const href = asset?.localUri ?? asset?.uri
+      if (!href) { Alert.alert('Not saved', 'We could not download the QR code. Take a screenshot instead.'); return }
+      const link = document.createElement('a')
+      link.href = href
+      link.download = `${wallet.name}-qr.png`
+      link.click()
+      haptic.success()
+      return
+    }
     try {
       const perm = await requestPermissionsAsync(true)
       if (!perm.granted) { Alert.alert('Photo access needed', 'Allow Dormosaur to save photos, then try again.'); return }

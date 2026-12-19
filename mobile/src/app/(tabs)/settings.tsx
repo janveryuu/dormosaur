@@ -6,7 +6,7 @@ import {
   MessageSquareText, RefreshCw, ScanLine, Sparkles, type LucideIcon,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, ScrollView, View } from 'react-native'
+import { Alert, Platform, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { rise } from '@/design/motion'
@@ -93,12 +93,12 @@ export default function Settings() {
           </Section>
         </Animated.View>
 
-        <Animated.View entering={rise(3)}>
+        {Platform.OS !== 'web' && <Animated.View entering={rise(3)}>
           <Section title="Home & lock screen">
             <Item icon={LayoutGrid} title="Widgets" onPress={() => router.push('/widgets')} />
             <Item icon={ImageIcon} title="Schedule wallpaper" onPress={() => router.push('/wallpaper')} last />
           </Section>
-        </Animated.View>
+        </Animated.View>}
 
         <Animated.View entering={rise(4)}>
           <Section title="Student">

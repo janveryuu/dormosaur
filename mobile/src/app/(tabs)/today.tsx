@@ -2,7 +2,7 @@ import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import type { SFSymbol } from 'expo-symbols'
 import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react-native'
-import { ScrollView, View } from 'react-native'
+import { Platform, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { rise } from '@/design/motion'
@@ -20,6 +20,7 @@ import { TaskRow, useNow } from '@/ui/blocks'
 import { NextCard } from '@/ui/next-card'
 import { Sym } from '@/ui/symbol'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
+import { InstallBanner } from '@/ui/install-banner'
 
 export default function Today() {
   const { c, dark } = useTheme()
@@ -73,6 +74,8 @@ export default function Today() {
         </Press>
       </Animated.View>
 
+      <InstallBanner />
+
       {/* Next class */}
       <Animated.View entering={rise(1)}>
         {next ? <NextCard next={next} now={now} /> : (
@@ -93,7 +96,7 @@ export default function Today() {
       <Animated.View entering={rise(2)} style={{ flexDirection: 'row', gap: 10 }}>
         <Shortcut sf="checklist" icon={ListChecks} label="Tasks" onPress={() => router.push('/tasks')} />
         <Shortcut sf="alarm" icon={AlarmClock} label="Alarms" onPress={() => router.push('/alarms')} />
-        <Shortcut sf="square.grid.2x2" icon={LayoutGrid} label="Widgets" onPress={() => router.push('/widgets')} />
+        {Platform.OS !== 'web' && <Shortcut sf="square.grid.2x2" icon={LayoutGrid} label="Widgets" onPress={() => router.push('/widgets')} />}
         <Shortcut sf="sparkles" icon={Sparkles} label="Copilot" onPress={() => router.push('/copilot')} />
       </Animated.View>
 

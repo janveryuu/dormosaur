@@ -9,6 +9,7 @@ import Animated from 'react-native-reanimated'
 import { fade, layout } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
 import { ensurePermission } from '@/lib/notifications'
+import { needsInstallForPush } from '@/lib/web-push'
 import { DAYS, type Alarm } from '@/lib/repo'
 import { YEARS } from '@/lib/schools'
 import { classesOn, dayOf, formatTime, nextClass } from '@/lib/time'
@@ -72,7 +73,9 @@ export default function Onboarding() {
     setBusy(true)
     try {
       const granted = on ? await ensurePermission() : false
-      if (on && !granted) Alert.alert('Notifications are off', 'You can turn reminders on later in Settings > Class alarms.')
+      if (on && !granted) Alert.alert('Notifications are off', needsInstallForPush()
+        ? 'On iPhone, add Dormosaur to your Home Screen first (Share, then Add to Home Screen). Then turn reminders on in Class alarms.'
+        : 'You can turn reminders on later in Settings > Class alarms.')
       const chosenLead: Alarm['lead'] = isPro ? d.lead : 15
       if (alarms.length) {
         const ok = await saveAlarms(alarms.map(a => ({ ...a, lead: chosenLead, enabled: on && granted })))

@@ -37,7 +37,7 @@ export default function Schedule() {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
-      <LargeTitle title="Schedule" eyebrow={`${regular.length} courses · ${meetings} meetings`} right={<IconButton icon={Smartphone} label="Home screen widgets" onPress={() => router.push('/widgets')} />} />
+      <LargeTitle title="Schedule" eyebrow={`${regular.length} courses · ${meetings} meetings`} right={Platform.OS !== 'web' ? <IconButton icon={Smartphone} label="Home screen widgets" onPress={() => router.push('/widgets')} /> : undefined} />
       <View style={{ paddingHorizontal: 20, gap: 12, paddingBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, borderRadius: radius.pill, backgroundColor: c.fill, paddingHorizontal: 14 }}>
           <Search size={18} color={c.ink3} />

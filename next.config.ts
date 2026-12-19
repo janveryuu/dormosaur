@@ -13,6 +13,9 @@ const scannerFiles = [
 
 const isDev = process.env.NODE_ENV === 'development'
 
+// Browser build of the student app (mobile/, Expo web). Local Expo dev server in development.
+const webAppOrigins = ['https://app.dormosaur.xyz', ...(isDev ? ['http://localhost:8081'] : [])]
+
 // The APK is hosted as a GitHub Release asset; /dormosaur.apk stays the one link the site and app share.
 const androidRelease = JSON.parse(readFileSync(join(process.cwd(), 'lib/android-release.json'), 'utf8')) as { url: string }
 
@@ -47,6 +50,19 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // The browser app at app.dormosaur.xyz calls these routes. They authenticate with a
+      // Bearer token, never cookies, so no Allow-Credentials and no wildcard origin.
+      ...webAppOrigins.map(origin => ({
+        source: '/api/:path*',
+        has: [{ type: 'header' as const, key: 'origin', value: origin.replace(/[.]/g, '\\.') }],
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: origin },
+          { key: 'Access-Control-Allow-Methods', value: 'GET, POST, DELETE, OPTIONS' },
+          { key: 'Access-Control-Allow-Headers', value: 'Authorization, Content-Type' },
+          { key: 'Access-Control-Max-Age', value: '86400' },
+          { key: 'Vary', value: 'Origin' },
+        ],
+      })),
       {
         source: '/(.*)',
         headers: [

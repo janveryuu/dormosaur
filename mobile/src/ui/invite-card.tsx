@@ -5,7 +5,7 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library'
 import * as Sharing from 'expo-sharing'
 import { Copy, Download, Send } from 'lucide-react-native'
 import { useRef, useState, type ComponentRef } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { captureRef } from 'react-native-view-shot'
 import { radius, useTheme } from '@/design/theme'
@@ -39,6 +39,15 @@ export function InviteCardSheet({ code, name, left, open, onClose, onCancel }: {
 
   async function share() {
     setBusy('share')
+    if (Platform.OS === 'web') {
+      // The browser can't snapshot this card, so share the code as text.
+      const text = `Add me on Dormosaur! Open Circles and enter code ${code}. It expires in 15 minutes.`
+      try {
+        if (navigator.share) await navigator.share({ title: 'Dormosaur invite', text })
+        else { await Clipboard.setStringAsync(text); notice('Invite copied', 'Paste it to your friend.') }
+      } catch { /* Share sheet dismissed. */ } finally { setBusy(null) }
+      return
+    }
     try {
       if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing isn’t available on this device.')
       await Sharing.shareAsync(await capture(), { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share invite' })
@@ -74,7 +83,7 @@ export function InviteCardSheet({ code, name, left, open, onClose, onCancel }: {
         </LinearGradient>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button size="md" kind="secondary" icon={Download} title="Save" style={{ flex: 1 }} loading={busy === 'save'} disabled={!!busy} onPress={save} />
+        {Platform.OS !== 'web' && <Button size="md" kind="secondary" icon={Download} title="Save" style={{ flex: 1 }} loading={busy === 'save'} disabled={!!busy} onPress={save} />}
         <Button size="md" icon={Send} title="Share" style={{ flex: 1 }} loading={busy === 'share'} disabled={!!busy} onPress={share} />
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>

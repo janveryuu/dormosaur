@@ -90,6 +90,15 @@ export async function unregisterExpoPushToken(token: string) {
   await request('DELETE', '/api/push/subscribe', { endpoint: token })
 }
 
+/** Saves this browser's Web Push subscription (no confirmation push, so re-syncing is quiet). */
+export async function registerWebPush(sub: { endpoint: string; keys: { p256dh: string; auth: string }; deviceLabel: string }) {
+  await post('/api/notifications/subscribe', sub)
+}
+
+export async function unregisterWebPush(endpoint: string) {
+  await request('DELETE', '/api/push/subscribe', { endpoint })
+}
+
 export type SignedAvatar = { url: string; expiresAt: number } | null
 
 /** Profile picture in private storage. The server returns a short-lived signed URL. */

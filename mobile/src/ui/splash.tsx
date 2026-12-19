@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Image } from 'expo-image'
-import { addNotificationResponseReceivedListener, getLastNotificationResponse } from 'expo-notifications'
+import { addNotificationResponseReceivedListener, getLastNotificationResponse } from '@/lib/notification-tap'
 import { SplashScreen } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useRef, useState } from 'react'

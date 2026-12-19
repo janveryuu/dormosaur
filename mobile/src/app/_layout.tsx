@@ -1,3 +1,4 @@
+import '@/lib/web-shims'
 import { Platform } from 'react-native'
 import { LifeProvider } from '@/state/life'
 import { SplashScreen, Stack } from 'expo-router'

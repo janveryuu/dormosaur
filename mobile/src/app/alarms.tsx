@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { BellRing } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, Switch, View } from 'react-native'
+import { Platform, ScrollView, Switch, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, layout, rise } from '@/design/motion'
@@ -12,6 +12,7 @@ import { useApp } from '@/state/app'
 import { openPaywall } from '@/lib/pro'
 import { ProPill, useMyPro } from '@/ui/pro-gate'
 import { Empty, NavHeader, Press, T, haptic } from '@/ui'
+import { WebPushCard } from '@/ui/web-push-card'
 
 const LEADS: Alarm['lead'][] = [15, 30, 60]
 
@@ -37,13 +38,15 @@ export default function Alarms() {
           <BellRing size={28} color={c.onGreen} />
           <View style={{ flex: 1 }}>
             <T v="title3" color={c.onGreen}>{on} of {alarms.length} on</T>
-            <T v="footnote" color={c.onGreen} style={{ opacity: 0.85 }}>Rings before every class, even offline.</T>
+            <T v="footnote" color={c.onGreen} style={{ opacity: 0.85 }}>{Platform.OS === 'web' ? 'Notifies you before every class.' : 'Rings before every class, even offline.'}</T>
           </View>
           {alarms.length > 0 && (
             <Switch value={allOn} onValueChange={v => { haptic.select(); void saveAlarms(alarms.map(a => ({ ...a, enabled: v }))) }}
               trackColor={{ true: 'rgba(255,255,255,0.4)', false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" accessibilityLabel="All alarms" />
           )}
         </Animated.View>
+
+        <WebPushCard />
 
         {alarms.length ? alarms.map((a, i) => {
           const cls = classes.find(x => x.id === a.classId)

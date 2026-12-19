@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router'
 import { Image } from 'expo-image'
 import { Asset, requestPermissionsAsync } from 'expo-media-library'
 import * as Sharing from 'expo-sharing'
@@ -18,7 +19,7 @@ import { useNow } from '@/ui/blocks'
 import { LockGuides, ScheduleCanvas, scheduleText, type CanvasLayout } from '@/ui/schedule-canvas'
 import { Sym } from '@/ui/symbol'
 
-export default function Wallpaper() {
+function WallpaperScreen() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
@@ -179,4 +180,9 @@ export default function Wallpaper() {
       </View>
     </View>
   )
+}
+
+/** Home-screen and lock-screen features need the phone app; the web app sends students home. */
+export default function Wallpaper() {
+  return Platform.OS === 'web' ? <Redirect href="/" /> : <WallpaperScreen />
 }

@@ -1,9 +1,9 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
-import { router } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import { Check, Eye, Image as ImageIcon, LayoutGrid, Lock, Plus, type LucideIcon } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { ScrollView, View, useWindowDimensions } from 'react-native'
+import { Platform, ScrollView, View, useWindowDimensions } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, rise } from '@/design/motion'
@@ -38,7 +38,7 @@ const CATALOG: { name: WidgetName; title: string; size: string }[] = [
   { name: 'Planner', title: 'Day planner', size: 'Large' },
 ]
 
-export default function Widgets() {
+function WidgetsScreen() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
@@ -231,4 +231,9 @@ function IconTile({ icon: Icon }: { icon: LucideIcon }) {
       <Icon size={19} color={c.green} strokeWidth={2.3} />
     </View>
   )
+}
+
+/** Home-screen and lock-screen features need the phone app; the web app sends students home. */
+export default function Widgets() {
+  return Platform.OS === 'web' ? <Redirect href="/" /> : <WidgetsScreen />
 }
