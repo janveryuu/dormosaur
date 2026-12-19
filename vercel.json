@@ -1,4 +1,7 @@
 {
+  "regions": [
+    "icn1"
+  ],
   "git": {
     "deploymentEnabled": {
       "codex/release-hardening": false
