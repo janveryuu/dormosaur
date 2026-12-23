@@ -64,6 +64,7 @@
     "eslint-config-next": "16.4.6",
     "jspdf": "^4.2.1",
     "postcss": "^8.5",
+    "puppeteer-core": "^24.43.1",
     "remotion": "4.0.546",
     "shadcn": "^4.16.2",
     "tailwindcss": "^4.3.3",
