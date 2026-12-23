@@ -1141,3 +1141,12 @@
     transform: translateY(-8px);
   }
 }
+.public-guide,#docs-main article{color:#173a2c}
+.public-guide h1,#docs-main article h1{font-family:var(--font-geist),sans-serif!important;font-weight:650;letter-spacing:-.055em;text-wrap:balance}
+.public-guide section,#docs-main article h2{scroll-margin-top:100px}
+.public-guide header,#docs-main article>header{background:#e5f3e8;border-radius:24px;padding:clamp(18px,4vw,38px)}
+.auth-form :is(input,button):focus-visible,.public-guide :focus-visible,.day :focus-visible,#docs-main :focus-visible{outline:3px solid #398962;outline-offset:4px}
+.auth-form input{min-height:48px;font-size:16px}
+.auth-shell,.auth-main,.auth-form,.auth-form-card{min-width:0;overflow-wrap:anywhere}
+.auth-form-card input{min-width:0;width:100%}
+.auth-form-card button{white-space:normal}

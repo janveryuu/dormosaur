@@ -49,7 +49,7 @@ export default function SupportPage() {
     >
       <SiteNav apkUrl={APK_URL} alwaysPill />
 
-      <main className="mx-auto max-w-[780px] px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
+      <main className="public-guide mx-auto max-w-[780px] px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
         <header>
           <h1
             className="text-[46px] leading-[1.02] tracking-[-0.02em] text-[#0A1710] sm:text-[60px]"
@@ -60,7 +60,7 @@ export default function SupportPage() {
           <p className="mt-5 max-w-[54ch] text-pretty text-[18px] leading-[1.68] text-[#4E5F55] sm:text-[19px]">
             Browse the help guides or send a message to the Dormosaur support team.
           </p>
-        </header>
+        <a href="#contact" className="mt-5 inline-block font-semibold underline underline-offset-4">Message support →</a></header>
 
         <hr className="my-11 border-black/[0.08]" />
 
@@ -109,7 +109,7 @@ export default function SupportPage() {
             </a>
           </div>
 
-          <SupportForm supportEmail={SUPPORT_EMAIL} />
+          <div id="contact" className="scroll-mt-28" /><SupportForm supportEmail={SUPPORT_EMAIL} />
         </section>
 
         <hr className="my-14 border-black/[0.08]" />
