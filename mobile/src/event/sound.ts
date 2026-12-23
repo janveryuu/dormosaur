@@ -3,10 +3,16 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 const FILES = {
   clang: require('@/assets/event/sfx/clang.mp3'),
   launch: require('@/assets/event/sfx/launch.mp3'),
-  smash: require('@/assets/event/sfx/smash.mp3'),
   thud: require('@/assets/event/sfx/thud.mp3'),
   bell: require('@/assets/event/sfx/bell.mp3'),
   win: require('@/assets/event/sfx/win.mp3'),
+  blast: require('@/assets/event/sfx/blast.mp3'),
+  thunder: require('@/assets/event/sfx/thunder.mp3'),
+  portal: require('@/assets/event/sfx/portal.mp3'),
+  incursion: require('@/assets/event/sfx/incursion.mp3'),
+  glass: require('@/assets/event/sfx/glass.mp3'),
+  wood: require('@/assets/event/sfx/wood.mp3'),
+  stone: require('@/assets/event/sfx/stone.mp3'),
   shatter: require('@/assets/event/sfx/shatter.mp3'),
 }
 export type Sound = keyof typeof FILES

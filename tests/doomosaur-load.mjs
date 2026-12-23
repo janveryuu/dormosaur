@@ -58,8 +58,8 @@ async function main() {
     for (let i = 0; ; i++) { // until the server is up
       try { await fetch(`http://127.0.0.1:${PORT}/api/doomosaur/score`); break } catch (e) { if (i > 60) throw e; await new Promise(r => setTimeout(r, 250)) }
     }
-    const shot = () => ({ vx: 700 + Math.floor(Math.random() * 300), vy: -Math.floor(Math.random() * 400), slam: Math.random() < 0.3 ? 20 : -1 })
-    const good = () => ({ rules: S.RULES, day, shots: [shot(), shot(), shot()] })
+    const shot = () => ({ vx: 700 + Math.floor(Math.random() * 300), vy: -Math.floor(Math.random() * 400), tap: Math.random() < 0.3 ? 20 : -1 })
+    const good = () => ({ rules: S.RULES, day, shots: [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, 3).map(power => ({ ...shot(), power })) })
 
     // ── What a cheat would try ──
     const rogue = ids[STUDENTS]
@@ -67,7 +67,8 @@ async function main() {
     assert.equal((await post('forged', good())).status, 401, 'forged session')
     assert.equal((await post(rogue, { ...good(), rules: 99 })).status, 409, 'old app')
     assert.equal((await post(rogue, { ...good(), day: '2026-02-30x' })).status, 400, 'bad day')
-    assert.equal((await post(rogue, { ...good(), shots: [{ vx: 9999, vy: 0, slam: -1 }] })).status, 400, 'impossible shot')
+    assert.equal((await post(rogue, { ...good(), shots: [{ vx: 9999, vy: 0, tap: -1, power: 0 }] })).status, 400, 'impossible shot')
+    assert.equal((await post(rogue, { ...good(), shots: [{ ...shot(), power: 0 }, { ...shot(), power: 0 }] })).status, 400, 'same power twice')
     assert.equal((await post(rogue, { ...good(), day: '2026-01-01' })).status, 409, 'another day')
     assert.ok([400, 413].includes((await post(rogue, 'x'.repeat(9000))).status), 'oversized')
     const lie = good(), told = await post(rogue, { ...lie, score: 99999, points: 99999, result: { points: 99999 } })

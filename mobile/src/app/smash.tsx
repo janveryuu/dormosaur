@@ -1,21 +1,28 @@
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Accessibility, Volume2, VolumeX, X } from 'lucide-react-native'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Platform, ScrollView, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated'
+import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Ball, Band, Bolt, Bricks, Dot, Flash, Fx, Pebble, Popups, type Popup } from '@/event/battle'
 import { ART, GoldButton, INK, Masks, Plate, ThroneCard } from '@/event/pieces'
 import { useSeason } from '@/event/season'
-import { WORLD, fire, newGame, scheduleLevel, score, siegeLevel, step, type Block, type Game, type Shot } from '@/event/sim'
+import { BOLTS, CHIPS, FXS, pack, type Bolted, type Chip, type Effect } from '@/event/frame'
+import { POWERS, WORLD, fire, newGame, scheduleLevel, score, siegeLevel, step, type Block, type Shot } from '@/event/sim'
 import { play, readySounds } from '@/event/sound'
+import { Rampart, Stage } from '@/event/stage'
 import { useApp } from '@/state/app'
 import { IconButton, Press, T, blackletter, haptic } from '@/ui'
 
 type Mode = 'week' | 'siege'
-const CAMPUS = require('@/assets/event/campus.png')
-const GROUND = require('@/assets/event/ground.png')
+const POWER = [
+  { name: 'Blast', cry: 'Doom Blast', hint: 'A green explosion where he hits', icon: require('@/assets/event/power-blast.png') },
+  { name: 'Storm', cry: 'Hex Storm', hint: 'Lightning on the three highest classes', icon: require('@/assets/event/power-storm.png') },
+  { name: 'Rift', cry: 'Rift', hint: 'Falls from the sky onto the tallest tower', icon: require('@/assets/event/power-rift.png') },
+  { name: 'Incursion', cry: 'Incursion', hint: 'Drags everything in, then two worlds collide', icon: require('@/assets/event/power-incursion.png') },
+]
 
 export default function Smash() {
   const params = useLocalSearchParams<{ mode?: string }>()
@@ -33,13 +40,7 @@ export default function Smash() {
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'))
 
 function Sky({ bottom }: { bottom: number }) {
-  return (
-    <>
-      <View style={{ position: 'absolute', inset: 0, backgroundColor: '#0F3527' }} />
-      <Image source={CAMPUS} style={{ position: 'absolute', left: 0, right: 0, bottom, top: 0 }} contentFit="cover" contentPosition="bottom" accessible={false} />
-      <Image source={GROUND} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + 4 }} contentFit="cover" contentPosition="top" accessible={false} />
-    </>
-  )
+  return <View style={{ position: 'absolute', inset: 0 }}><Stage floor={bottom} near={0} ending={null} /><Rampart floor={bottom} /><View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(5,12,9,0.45)' }} /></View>
 }
 
 function Closed() {
@@ -72,9 +73,9 @@ function Hub({ empty, onPick }: { empty: boolean; onPick: (m: Mode) => void }) {
           <Tool icon={saved.sound ? Volume2 : VolumeX} label={saved.sound ? 'Turn sound off' : 'Turn sound on'} onPress={() => update({ sound: !saved.sound })} />
         </View>
         <T accessibilityRole="header" center color={INK.ivory} maxFontSizeMultiplier={1.1} style={[blackletter(60), { marginBottom: 6 }]}>Smash{'\n'}your sched</T>
-        <Choice metal="steel" title="Your week" body={empty ? 'Add your classes to build your own fortress. For now, a free day.' : 'Your real classes, stacked in stone. Your schedule itself stays safe.'}
+        <Choice metal="steel" title="Your week" body={empty ? 'Add your classes to build your own fortress. For now, a free day.' : 'Your real classes. The longer the class, the tougher the crate. Your schedule itself stays safe.'}
           note={saved.week ? <Masks won={saved.week.masks} size={24} /> : undefined} onPress={() => onPick('week')} />
-        <Choice metal="cloth" title="Today’s siege" body="Same fortress for everyone. Three shots. Best score in your Circle takes the throne."
+        <Choice metal="cloth" title="Today’s siege" body="Same fortress for everyone. Three shots, four powers. Best score in your Circle takes the throne."
           note={mine ? <T v="subhead" color={INK.ivory} style={{ fontWeight: '700' }}>Best {mine.score.toLocaleString('en-US')}</T> : undefined} onPress={() => onPick('siege')} />
         <ThroneCard />
         <GoldButton metal="iron" title="Write a royal decree" onPress={() => router.push('/decree')} />
@@ -104,79 +105,7 @@ function Choice({ metal, title, body, note, onPress }: { metal: 'steel' | 'cloth
 
 // ─── Arena ───────────────────────────────────────────────────────────────────
 
-// Everything that moves is packed into one array per frame:
-// blocks [x, y, angle, state] · ball [x, y, angle, visible] · shake · rubble [x, y, size, tone]
-const RUBBLE = 26, FULL_PULL = 120, BAND = 66
-type Chip = { x: number; y: number; vx: number; vy: number; size: number; tone: number }
-const STONE = ['#8D9A94', '#93ABC8', '#8FB79F', '#CDA0AB', '#D3A982', '#ABA0CE']
-const DUST = ['#6B7D70', '#93ABC8', '#8FB79F', '#CDA0AB', '#D3A982', '#ABA0CE', '#8A5A30', '#DDAF45']
-
-function pack(g: Game, chips: Chip[], shake: number): number[] {
-  const f: number[] = []
-  for (const b of g.bodies) f.push(b.x, b.y, Math.atan2(b.s, b.c), !b.alive ? 0 : b.hp <= b.full * 0.6 ? 2 : 1)
-  const p = g.ball
-  f.push(p?.x ?? 0, p?.y ?? 0, p ? Math.atan2(p.s, p.c) : 0, p ? 1 : 0, shake)
-  for (let i = 0; i < RUBBLE; i++) { const k = chips[i]; f.push(k?.x ?? 0, k?.y ?? 0, k?.size ?? 0, k?.tone ?? 0) }
-  return f
-}
-
-const Stone = memo(function Stone({ i, block, k, f }: { i: number; block: Block; k: number; f: SharedValue<number[]> }) {
-  const at = i * 4, w = block.w * k, h = block.h * k
-  const move = useAnimatedStyle(() => {
-    const v = f.get()
-    return { opacity: v[at + 3] ? 1 : 0, transform: [{ translateX: v[at] * k - w / 2 }, { translateY: v[at + 1] * k - h / 2 }, { rotate: `${v[at + 2]}rad` }] }
-  })
-  const cracked = useAnimatedStyle(() => ({ opacity: f.get()[at + 3] === 2 ? 1 : 0 }))
-  const base = { position: 'absolute' as const, left: 0, top: 0, width: w, height: h }
-  if (block.kind === 'bell') return <Animated.View style={[base, move]}><Image source={require('@/assets/event/bell.png')} style={{ width: w, height: h }} accessible={false} /></Animated.View>
-  const wood = block.kind === 'plank'
-  // Sized to the longest word, so a course name never snaps in half mid-word.
-  const longest = Math.max(...block.label.split(' ').map(x => x.length), 1)
-  const font = Math.max(7, Math.min(13, (w - 8) / (longest * 0.7)))
-  return (
-    <Animated.View style={[base, { backgroundColor: wood ? '#8A5A30' : STONE[block.color] ?? STONE[0], borderWidth: 2, borderColor: INK.black }, move]}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: wood ? 2 : 4, backgroundColor: 'rgba(0,0,0,0.25)' }} />
-      {!wood && (
-        <>
-          <Animated.View style={[{ position: 'absolute', inset: 0 }, cracked]}><Image source={require('@/assets/event/crack.png')} style={{ width: '100%', height: '100%' }} contentFit="fill" accessible={false} /></Animated.View>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }}>
-            <T center allowFontScaling={false} color={INK.dark} numberOfLines={2} style={{ fontSize: font, lineHeight: font * 1.16, fontWeight: '800' }}>{block.label}</T>
-          </View>
-        </>
-      )}
-    </Animated.View>
-  )
-})
-
-function Pebble({ at, k, f }: { at: number; k: number; f: SharedValue<number[]> }) {
-  const s = useAnimatedStyle(() => {
-    const v = f.get()
-    return { opacity: v[at + 2] > 0 ? 1 : 0, backgroundColor: DUST[v[at + 3]], transform: [{ translateX: v[at] * k }, { translateY: v[at + 1] * k }, { scale: v[at + 2] / 16 }] }
-  })
-  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 16 * k, height: 16 * k, transformOrigin: 'top left' }, s]} />
-}
-
-function Dot({ i, k, aim }: { i: number; k: number; aim: SharedValue<{ x: number; y: number }> }) {
-  const s = useAnimatedStyle(() => {
-    const { x, y } = aim.get(), pull = Math.sqrt(x * x + y * y), t = (i + 1) * 0.055
-    const vx = -x * WORLD.maxPull, vy = -y * WORLD.maxPull
-    return { opacity: pull > 0.2 ? 1 - i * 0.1 : 0, transform: [{ translateX: (WORLD.sling.x + vx * t) * k - 4 }, { translateY: (WORLD.sling.y + vy * t + 450 * t * t) * k - 4 }] }
-  })
-  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 8, height: 8, backgroundColor: INK.ivory, borderWidth: 1.5, borderColor: INK.black }, s]} />
-}
-
-/** One rubber band from a prong to wherever the ball is. */
-function Band({ from, k, aim, held }: { from: { x: number; y: number }; k: number; aim: SharedValue<{ x: number; y: number }>; held: SharedValue<number> }) {
-  const s = useAnimatedStyle(() => {
-    const { x, y } = aim.get()
-    const tx = held.get() ? WORLD.sling.x + x * BAND - 10 : WORLD.sling.x, ty = held.get() ? WORLD.sling.y + y * BAND : WORLD.sling.y + 6
-    const dx = (tx - from.x) * k, dy = (ty - from.y) * k, len = Math.sqrt(dx * dx + dy * dy)
-    return { width: len, transform: [{ translateX: from.x * k }, { translateY: from.y * k - 3 }, { rotate: `${Math.atan2(dy, dx)}rad` }] }
-  })
-  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, height: 6, backgroundColor: '#2B7449', borderWidth: 1.5, borderColor: INK.black, transformOrigin: 'left' }, s]} />
-}
-
+const FULL_PULL = 120, BAND = 66
 type Done = ReturnType<typeof score> & { boast: string }
 
 function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string; level: Block[]; onAgain: () => void; onLeave: () => void }) {
@@ -184,8 +113,9 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
   const reduce = useReducedMotion()
   const { saved, update, claim, throne } = useSeason()
   const [box, setBox] = useState({ w: 0, h: 0 })
+  const [assist, setAssist] = useState(false)
   // Tall phones lift the ground, so the fight sits near the middle and thumbs get room to pull.
-  const floor = insets.bottom + 104 + Math.max(0, box.h - 640) * 0.3
+  const floor = insets.bottom + 128 + Math.max(0, box.h - 640) * 0.2 + (assist ? 52 : 0)
   const k = box.w ? Math.min(box.w / WORLD.w, Math.max(0.5, (box.h - floor - insets.top - 96) / 440)) : 0
   const left = (box.w - WORLD.w * k) / 2
 
@@ -195,12 +125,18 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
   const [flying, setFlying] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [claimed, setClaimed] = useState<{ busy: boolean; text: string }>({ busy: false, text: '' })
-  const [assist, setAssist] = useState(false)
+  const [power, setPower] = useState(0)
+  const [cry, setCry] = useState<{ n: number; text: string } | null>(null)
+  const [spentNow, setSpentNow] = useState(false)
+  const [popups, setPopups] = useState<Popup[]>([])
+  const [ending, setEnding] = useState<'won' | 'lost' | null>(null)
   const [aimed, setAimed] = useState({ angle: 30, power: 85 })
-  const run = useRef({ raf: 0, last: 0, acc: 0, chips: [] as Chip[], shake: 0, shots: [] as Shot[], offset: { x: 0, y: 0 }, boast: '', alive: true, timer: 0 as unknown as ReturnType<typeof setTimeout> })
+  const run = useRef({ raf: 0, last: 0, acc: 0, chips: [] as Chip[], fx: [] as Effect[], bolts: [] as Bolted[], shake: 0, flash: 0, tint: 0, zoom: 0, stop: 0, slow: 0, n: 0, shots: [] as Shot[], offset: { x: 0, y: 0 }, boast: '', alive: true, timer: 0 as unknown as ReturnType<typeof setTimeout> })
 
-  const [first] = useState(() => pack(game, [], 0))
+  const [first] = useState(() => pack(game, [], [], [], 0, 0, 0, 0))
   const f = useSharedValue(first)
+  // How damaged each block is. Kept apart from the frame because it changes a few times a shot, not sixty times a second.
+  const wear = useSharedValue(level.map(() => 1))
   const aim = useSharedValue({ x: 0, y: 0 })
   const held = useSharedValue(0)
   const inAir = useSharedValue(false)
@@ -238,69 +174,151 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
     if (now?.[0]?.me) haptic.success()
   }, [claim, day, game, mode, saved.week, throne, update])
 
+  /** Turns what the physics reports into light, noise and rubble. */
+  const show = useCallback(() => {
+    const r = run.current
+    const fx = (row: number, x: number, y: number, size: number, life: number, wait = 0) => { r.fx.push({ row, x, y, size, life, age: -wait }); if (r.fx.length > FXS) r.fx.shift() }
+    const jolt = (shake: number, flash: number, tint: number, stop: number, zoom: number) => {
+      r.shake = Math.max(r.shake, shake); r.stop = Math.max(r.stop, reduce ? 0 : stop); r.zoom = Math.max(r.zoom, zoom)
+      if (flash >= r.flash) { r.flash = reduce ? flash * 0.3 : flash; r.tint = tint }
+    }
+    const spray = (mat: number, x: number, y: number, w: number, h: number, count: number, speed: number) => {
+      for (let n = 0; n < (reduce ? 2 : count); n++) {
+        const a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.75)
+        r.chips.unshift({ x: x + (Math.random() - 0.5) * w, y: y + (Math.random() - 0.5) * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.5, size: mat === 3 ? 7 + Math.random() * 6 : 8 + Math.random() * 11, cell: mat * 4 + Math.floor(Math.random() * 4), rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.5 })
+      }
+      r.chips.length = Math.min(r.chips.length, CHIPS)
+    }
+    const shout = (i: number) => { setSpentNow(true); setCry(c => ({ n: (c?.n ?? 0) + 1, text: POWER[i].cry })) }
+    if (game.hits.some(h => h.type === 'crack' || h.type === 'hit')) {
+      const next = game.bodies.map(b => (b.hp > b.full * 0.6 ? 1 : b.hp > b.full * 0.3 ? 2 : 3)), was = wear.get()
+      if (next.some((x, i) => x !== was[i])) wear.set(next)
+    }
+    for (const h of game.hits) {
+      if (h.type === 'boom') {
+        if (h.power === 3) { jolt(3, 0.85, 1, 10, 1); fx(2, h.x, h.y, 560, 34); fx(2, h.x, h.y, 380, 26, 5); spray(3, h.x, h.y, 60, 60, 20, 620); haptic.warn() }
+        else {
+          const big = h.power === 2
+          if (big) shout(0)
+          jolt(big ? 2.2 : 1.4, big ? 0.6 : 0.35, 0, big ? 7 : 3, big ? 0.7 : 0.3)
+          fx(0, h.x, h.y, big ? 330 : 240, big ? 38 : 32); fx(2, h.x, h.y, big ? 400 : 270, big ? 26 : 22)
+          spray(3, h.x, h.y, 30, 30, big ? 14 : 8, 460)
+          play('blast', big ? 1 : 0.7); haptic.warn()
+        }
+      } else if (h.type === 'bolt') {
+        r.bolts.push({ x: h.x, y: h.y, age: 0, look: r.n++ % 4 }); if (r.bolts.length > BOLTS) r.bolts.shift()
+        jolt(1.7, r.bolts.length > 1 ? 0.12 : 0.4, 1, 4, 0.4); fx(0, h.x, h.y, 190, 26); fx(2, h.x, h.y, 230, 20); spray(3, h.x, h.y, 20, 20, 6, 380)
+        play('thunder'); haptic.warn()
+      } else if (h.type === 'pull') {
+        if (h.power) { shout(3); fx(4, h.x, h.y, 340, 54); fx(5, h.x, h.y, 440, 46, 31); play('incursion'); jolt(0.6, 0.25, 2, 4, 0.5) }
+        else { shout(1); fx(4, h.x, h.y, 130, 30); fx(2, h.x, h.y, 220, 22); jolt(0.4, 0.2, 0, 3, 0.2) }
+      } else if (h.type === 'portal') {
+        if (h.power) { jolt(0.5, 0.2, 0, 0, 0.3); fx(2, h.x, h.y, 200, 18) }
+        else {
+          shout(2); play('portal'); fx(3, h.x, h.y, 180, 30); jolt(0.4, 0.25, 0, 5, 0.2)
+          const out = game.soon.find(e => e.type === 'exit')
+          if (out) fx(3, out.x, out.y, 230, 46)
+        }
+      } else if (h.type === 'quake') {
+        jolt(2.4, 0.5, 0, 7, 0.8); fx(2, h.x, h.y, 420, 26); fx(0, h.x, h.y, 220, 28); fx(1, h.x - 50, h.y, 130, 30); fx(1, h.x + 50, h.y, 130, 30); spray(3, h.x, h.y, 40, 10, 8, 420)
+        play('blast'); haptic.warn()
+      } else {
+        const b = level[h.id]
+        if (h.type !== 'break') { if (h.power !== 600) play('thud', Math.min(0.7, h.power / 1500)); if (h.type === 'crack') spray(b.mat, h.x, h.y, 8, 8, 2, 180); continue }
+        const main = b.kind === 'class'
+        if (b.kind === 'bell') play('bell'); else if (b.kind !== 'core') play(b.mat === 0 ? 'glass' : b.mat === 1 ? 'wood' : 'stone', main ? 1 : 0.55)
+        if (main) { haptic.tap(); jolt(0.9, 0, 0, 2, 0.1); fx(1, h.x, h.y, 120, 26) }
+        spray(b.mat, h.x, h.y, b.w * 0.8, b.h * 0.8, main ? 9 : 4, main ? 300 : 210)
+        if (main || b.kind === 'bell' || b.kind === 'core') {
+          const n = ++r.n
+          setPopups(p => [...p.slice(-7), { n, x: h.x, y: h.y, text: `+${b.points}`, big: b.points >= 400 }])
+        }
+        const biggest = level.reduce((a, x) => (x.kind === 'class' && x.points > a.points ? x : a), { points: 0, label: '' } as { points: number; label: string })
+        if (b.label && b.label === biggest.label && !r.boast) r.boast = `I destroyed ${b.label} in ${game.shotsUsed} ${game.shotsUsed === 1 ? 'shot' : 'shots'}.`
+        const now = score(game)
+        setPoints(now.points)
+        if (main && now.cleared) { r.slow = reduce ? 0 : 70; jolt(2, 0.7, 1, 12, 1) }
+      }
+    }
+  }, [game, level, reduce, wear])
+
   const tick = useCallback(function loop(t: number) {
     const r = run.current
     if (!r.alive) return
-    r.acc = Math.min(r.acc + (t - (r.last || t)) / 1000, 0.05)
+    // The last class falls in slow motion.
+    const pace = r.slow > 0 ? 0.35 : 1
+    r.acc = Math.min(r.acc + (t - (r.last || t)) / 1000 * pace, 0.05)
     r.last = t
     while (r.acc >= 1 / 60) {
       r.acc -= 1 / 60
-      step(game)
-      for (const h of game.hits) {
-        const b = level[h.id]
-        if (h.type === 'break') {
-          if (b.kind === 'bell') play('bell'); else play('smash', b.kind === 'plank' ? 0.5 : 1)
-          if (b.kind === 'class') { haptic.tap(); r.shake = 1 }
-          const biggest = level.reduce((a, x) => (x.kind === 'class' && x.points > a.points ? x : a), { points: 0, label: '' } as { points: number; label: string })
-          if (b.label && b.label === biggest.label && !r.boast) r.boast = `I destroyed ${b.label} in ${game.shotsUsed} ${game.shotsUsed === 1 ? 'shot' : 'shots'}.`
-          for (let n = 0; n < (reduce ? 2 : b.kind === 'class' ? 8 : 4); n++) r.chips.unshift({
-            x: h.x + (Math.random() - 0.5) * b.w, y: h.y + (Math.random() - 0.5) * b.h, vx: (Math.random() - 0.4) * 320, vy: -Math.random() * 320 - 40,
-            size: 6 + Math.random() * 10, tone: b.kind === 'plank' ? 6 : b.kind === 'bell' ? 7 : b.color,
-          })
-          r.chips.length = Math.min(r.chips.length, RUBBLE)
-          setPoints(score(game).points)
-        } else play('thud', Math.min(0.8, h.power / 1500))
+      if (r.slow > 0) r.slow--
+      // A big hit holds the world still for a few frames, which is most of what makes it feel big.
+      if (r.stop > 0) r.stop--
+      else {
+        step(game)
+        show()
+        const p = game.ball
+        if (p && !reduce && game.tick % 2 === 0) {
+          r.chips.unshift({ x: p.x + (Math.random() - 0.5) * 16, y: p.y + (Math.random() - 0.5) * 16, vx: -p.vx * 0.05, vy: -40, size: game.diving ? 15 : 10, cell: 12 + Math.floor(Math.random() * 4), rot: 0, spin: 0.1 })
+          r.chips.length = Math.min(r.chips.length, CHIPS)
+        }
+        for (const c of r.chips) {
+          const ember = c.cell >= 12
+          c.vy += ember ? 4 : 15; c.x += c.vx / 60; c.y += c.vy / 60; c.rot += c.spin
+          if (ember) { c.size -= 0.3; c.vx *= 0.97 }
+          else if (c.y > -c.size * 0.4) { c.y = -c.size * 0.4; c.vx *= 0.8; c.vy *= -0.3; c.spin *= 0.6; c.size -= 0.3 }
+        }
+        r.chips = r.chips.filter(c => c.size > 1.5)
       }
-      for (const c of r.chips) { c.vy += 15; c.x += c.vx / 60; c.y += c.vy / 60; if (c.y > -c.size) { c.y = -c.size; c.vx *= 0.8; c.vy = 0; c.size -= 0.35 } }
-      r.chips = r.chips.filter(c => c.size > 1)
-      r.shake *= 0.86
+      for (const e of r.fx) e.age += r.stop > 0 ? 0.4 : 1
+      r.fx = r.fx.filter(e => e.age < e.life)
+      for (const b of r.bolts) b.age += 1
+      r.bolts = r.bolts.filter(b => b.age < 16)
+      r.shake *= 0.89; r.flash *= 0.86; r.zoom *= 0.93
     }
-    const frame = pack(game, r.chips, reduce ? 0 : r.shake * (game.tick % 4 < 2 ? 5 : -5))
+    if (r.flash < 0.02) r.flash = 0
+    const frame = pack(game, r.chips, r.fx, r.bolts, reduce ? 0 : r.shake * 5 * Math.sin(t * 0.09), r.flash, r.tint, reduce ? 0 : r.zoom)
     // The physics starts at the fork; ease the picture there from where the finger let go.
     const ease = Math.max(0, 1 - game.tick / 5), b = level.length * 4
-    frame[b] += r.offset.x * ease; frame[b + 1] += r.offset.y * ease
+    if (!game.used) { frame[b] += r.offset.x * ease; frame[b + 1] += r.offset.y * ease }
     f.set(frame)
-    if (game.flying || r.chips.length) { r.raf = requestAnimationFrame(loop); if (game.flying) return }
+    if (game.flying || r.chips.length || r.fx.length || r.flash) { r.raf = requestAnimationFrame(loop); if (game.flying) return }
     if (!inAir.get()) return
     inAir.set(false)
     setFlying(false)
-    if (score(game).cleared || game.shotsUsed >= WORLD.shots) r.timer = setTimeout(finish, 650)
-  }, [f, finish, game, inAir, level, reduce])
+    const over = score(game).cleared || game.shotsUsed >= WORLD.shots
+    if (!over) { setPower(p => (game.spent.includes(p) ? POWERS.findIndex((_, i) => !game.spent.includes(i)) : p)); return }
+    const won = score(game).cleared
+    setEnding(won ? 'won' : 'lost')
+    if (!won) r.timer = setTimeout(() => play('blast', 0.8), 700)
+    r.timer = setTimeout(finish, won ? 900 : 1900)
+  }, [f, finish, game, inAir, level, reduce, show])
 
   const launch = useCallback((x: number, y: number) => {
     const r = run.current
-    const shot = { vx: Math.round(-x * WORLD.maxPull), vy: Math.round(-y * WORLD.maxPull), slam: -1 }
+    const shot = { vx: Math.round(-x * WORLD.maxPull), vy: Math.round(-y * WORLD.maxPull), tap: -1, power }
     if (!fire(game, shot)) return
     r.shots.push(shot)
     r.offset = { x: x * BAND, y: y * BAND }
     r.last = 0; r.acc = 0
     inAir.set(true)
     setFlying(true)
+    setSpentNow(false)
     setLeft3(WORLD.shots - game.shotsUsed)
     play('launch'); haptic.tap()
     cancelAnimationFrame(r.raf)
     r.raf = requestAnimationFrame(tick)
-  }, [game, inAir, tick])
+  }, [game, inAir, power, tick])
 
-  const slam = useCallback(() => {
-    if (!game.flying || game.slam >= 0 || game.tick < 6 || !game.ball) return
-    game.slam = game.tick + 1
-    run.current.shots[run.current.shots.length - 1].slam = game.slam
+  const unleash = useCallback(() => {
+    if (!game.flying || game.used || game.tap >= 0 || game.tick < 4 || !game.ball) return
+    game.tap = game.tick + 1
+    run.current.shots[run.current.shots.length - 1].tap = game.tap
     haptic.select()
   }, [game])
 
   const pan = useMemo(() => Gesture.Pan().minDistance(0).maxPointers(1)
-    .onBegin(() => { if (inAir.get()) runOnJS(slam)(); else held.set(1) })
+    .onBegin(() => { if (inAir.get()) runOnJS(unleash)(); else held.set(1) })
     .onUpdate(e => {
       if (inAir.get()) return
       const len = Math.sqrt(e.translationX ** 2 + e.translationY ** 2), cap = Math.min(1, len / FULL_PULL)
@@ -313,7 +331,7 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
       aim.set({ x: 0, y: 0 })
       // A short pull is a change of mind, not a shot.
       if (Math.sqrt(x * x + y * y) > 0.2 && !inAir.get()) runOnJS(launch)(x, y)
-    }), [aim, held, inAir, launch, slam])
+    }), [aim, held, inAir, launch, unleash])
 
   // Buttons and keyboard aim, for anyone who can't or doesn't want to drag.
   const showAim = useCallback((a: { angle: number; power: number }) => {
@@ -325,91 +343,112 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
     setAimed(next); showAim(next)
   }, [aimed, showAim])
   const shoot = useCallback(() => {
-    if (flying) { slam(); return }
+    if (flying) { unleash(); return }
     const rad = aimed.angle * Math.PI / 180, p = aimed.power / 100
     held.set(0); aim.set({ x: 0, y: 0 })
     launch(-Math.cos(rad) * p, Math.sin(rad) * p)
-  }, [aim, aimed, flying, held, launch, slam])
+  }, [aim, aimed, flying, held, launch, unleash])
   useEffect(() => {
     if (Platform.OS !== 'web' || done) return
     const key = (e: KeyboardEvent) => {
       const move = { ArrowUp: [3, 0], ArrowDown: [-3, 0], ArrowRight: [0, 5], ArrowLeft: [0, -5] }[e.key]
+      const pick = Number(e.key) - 1
+      if (pick >= 0 && pick < 4 && !flying && !game.spent.includes(pick)) { setPower(pick); return }
       if (move) { e.preventDefault(); nudge(move[0], move[1]) } else if (e.key === ' ' && (e.target as HTMLElement)?.tagName !== 'BUTTON') { e.preventDefault(); shoot() }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [done, nudge, shoot])
+  }, [done, flying, game, nudge, shoot])
 
   const at = level.length * 4
-  const ball = useAnimatedStyle(() => {
-    const v = f.get(), size = WORLD.r * 2.3 * k
-    const { x, y } = aim.get()
-    const fly = v[at + 3] > 0
-    return {
-      transform: [
-        { translateX: (fly ? v[at] : WORLD.sling.x + (held.get() ? x * BAND : 0)) * k - size / 2 },
-        { translateY: (fly ? v[at + 1] : WORLD.sling.y + (held.get() ? y * BAND : 0)) * k - size / 2 },
-        { rotate: `${fly ? v[at + 2] : 0}rad` },
-      ],
-    }
-  })
-  const quake = useAnimatedStyle(() => ({ transform: [{ translateX: f.get()[at + 4] }, { translateY: f.get()[at + 4] * 0.6 }] }))
+  const quake = useAnimatedStyle(() => { const v = f.get(); return { transform: [{ translateX: v[at + 4] }, { translateY: v[at + 4] * 0.6 }, { scale: 1 + v[at + 7] * 0.05 }] } })
   const loaded = !flying && left3 > 0 && !done
-  const hint = flying ? 'Tap to slam down' : left3 === WORLD.shots ? 'Pull back, then let go' : ''
+  const used = WORLD.shots - left3
+  const hint = done || ending || (flying && spentNow) ? '' : flying ? `Tap to unleash ${POWER[power].cry}` : left3 === WORLD.shots && power === 0 ? 'Pick a power, pull back, let go' : POWER[power].hint
 
   return (
     <View style={{ flex: 1, overflow: 'hidden' }} onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      <Sky bottom={floor} />
+      <Stage floor={floor} near={ending ? 3 : used} ending={ending} />
+      <Rampart floor={floor} />
       <GestureDetector gesture={pan}>
         <View style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none', userSelect: 'none', cursor: 'grab' } as object)]}
           accessible accessibilityLabel={`${mode === 'week' ? 'Your week' : 'Today’s siege'}. ${left3} shots left. ${points} points.`}>
           {k > 0 && (
             <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, bottom: floor, width: 0, height: 0 }, quake]}>
               <Image source={require('@/assets/event/sling-back.png')} style={{ position: 'absolute', left: (WORLD.sling.x - 35) * k, top: -110 * k, width: 69 * k, height: 110 * k }} accessible={false} />
-              <Band from={{ x: 98, y: -95 }} k={k} aim={aim} held={held} />
-              {level.map((b, i) => <Stone key={i} i={i} block={b} k={k} f={f} />)}
+              <Band from={{ x: 97, y: -91 }} k={k} aim={aim} held={held} />
+              <Bricks level={level} k={k} f={f} wear={wear} held={held} inAir={inAir} />
               {loaded && [0, 1, 2, 3, 4, 5, 6, 7].map(i => <Dot key={i} i={i} k={k} aim={aim} />)}
-              <Animated.View style={[{ position: 'absolute', left: 0, top: 0, opacity: loaded || flying ? 1 : 0 }, ball]}>
-                <Image source={ART.ball} style={{ width: WORLD.r * 2.3 * k, height: WORLD.r * 2.3 * k }} accessible={false} />
-              </Animated.View>
-              <Band from={{ x: 60, y: -94 }} k={k} aim={aim} held={held} />
+              <Ball at={at} k={k} f={f} aim={aim} held={held} shown={loaded || flying} />
+              <Band from={{ x: 59, y: -91 }} k={k} aim={aim} held={held} />
               <Image source={require('@/assets/event/sling-front.png')} style={{ position: 'absolute', left: (WORLD.sling.x - 35) * k, top: -110 * k, width: 69 * k, height: 110 * k }} accessible={false} />
-              {Array.from({ length: RUBBLE }, (_, i) => <Pebble key={i} at={at + 5 + i * 4} k={k} f={f} />)}
+              {Array.from({ length: CHIPS }, (_, i) => <Pebble key={i} i={i} at={at} k={k} f={f} />)}
+              {Array.from({ length: FXS }, (_, i) => <Fx key={i} i={i} at={at} k={k} f={f} />)}
+              {Array.from({ length: BOLTS }, (_, i) => <Bolt key={i} i={i} at={at} k={k} f={f} />)}
+              <Popups list={popups} k={k} />
             </Animated.View>
           )}
         </View>
       </GestureDetector>
+      <Flash at={at} f={f} />
+      {cry && <Cry key={cry.n} text={cry.text} top={insets.top + 64} />}
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Tool icon={X} label="Leave the battle" onPress={onLeave} />
         <View pointerEvents="none" style={{ flex: 1, alignItems: 'center' }}>
-          <T color={INK.ivory} maxFontSizeMultiplier={1.1} style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{points.toLocaleString('en-US')}</T>
+          <T color={INK.ivory} maxFontSizeMultiplier={1.1} style={{ fontSize: 34, lineHeight: 40, fontWeight: '900', fontVariant: ['tabular-nums'], textShadowColor: INK.black, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 4 }}>{points.toLocaleString('en-US')}</T>
         </View>
         <Tool icon={Accessibility} label={assist ? 'Hide aim buttons' : 'Aim with buttons'} onPress={() => setAssist(!assist)} />
       </View>
 
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 14, minHeight: 60, justifyContent: 'center' }}>
-        {assist && !done ? (
-          <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
-            {([['Lower', -4, 0], ['Higher', 4, 0], ['Softer', 0, -6], ['Harder', 0, 6]] as const).map(([t, a, p]) => (
-              <Press key={t} onPress={() => nudge(a, p)} disabled={flying} accessibilityLabel={`${t}. Angle ${aimed.angle}, power ${aimed.power}`}>
-                <Plate metal="iron" style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}><T v="footnote" color={INK.ivory} style={{ fontWeight: '700' }}>{t}</T></Plate>
+      {!done && (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 10, gap: 8 }}>
+          {assist && (
+            <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
+              {([['Lower', -4, 0], ['Higher', 4, 0], ['Softer', 0, -6], ['Harder', 0, 6]] as const).map(([t, a, p]) => (
+                <Press key={t} onPress={() => nudge(a, p)} disabled={flying} accessibilityLabel={`${t}. Angle ${aimed.angle}, power ${aimed.power}`}>
+                  <Plate metal="iron" style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}><T v="footnote" color={INK.ivory} style={{ fontWeight: '700' }}>{t}</T></Plate>
+                </Press>
+              ))}
+              <Press onPress={shoot} accessibilityLabel={flying ? `Unleash ${POWER[power].cry}` : 'Launch'}>
+                <Plate metal="gold" style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T v="footnote" color={INK.dark} style={{ fontWeight: '800' }}>{flying ? 'Unleash' : 'Launch'}</T></Plate>
               </Press>
-            ))}
-            <Press onPress={shoot} accessibilityLabel={flying ? 'Slam down' : 'Launch'}>
-              <Plate metal="gold" style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T v="footnote" color={INK.dark} style={{ fontWeight: '800' }}>{flying ? 'Slam' : 'Launch'}</T></Plate>
-            </Press>
+            </View>
+          )}
+          <View pointerEvents="none" style={{ alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 3, backgroundColor: 'rgba(5,12,9,0.78)', opacity: hint ? 1 : 0 }}><T center v="footnote" color={INK.ivory} numberOfLines={1} style={{ fontWeight: '700' }}>{hint || ' '}</T></View>
+          <View pointerEvents="box-none" style={{ flexDirection: 'row', gap: 6, alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 440 }}>
+            <View pointerEvents="none" accessible accessibilityLabel={`${left3} shots left`} style={{ width: 40, height: 66 }}>
+              {Array.from({ length: WORLD.shots }, (_, i) => <Image key={i} source={ART.ball} style={{ position: 'absolute', left: i === 1 ? 14 : 0, top: i * 20, width: 26, height: 26, opacity: i < left3 ? 1 : 0.2 }} accessible={false} />)}
+            </View>
+            {POWER.map((p, i) => {
+              const spent = used > 0 && game.spent.includes(i), on = i === power && !spent
+              return (
+                <Press key={p.name} onPress={() => { haptic.select(); setPower(i) }} disabled={spent || flying || !!ending} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: spent }} accessibilityLabel={`${p.cry}. ${p.hint}.${spent ? ' Used.' : ''}`} style={{ flex: 1, opacity: spent ? 0.35 : 1 }}>
+                  <Plate metal={on ? 'cloth' : 'iron'} style={{ height: 62, alignItems: 'center', justifyContent: 'center', gap: 1, paddingBottom: 3 }}>
+                    <Image source={p.icon} style={{ width: 34, height: 34 }} accessible={false} />
+                    <T maxFontSizeMultiplier={1} numberOfLines={1} color={on ? '#FBE08A' : INK.ivory} style={{ fontSize: 12, lineHeight: 15, fontWeight: '700' }}>{p.name}</T>
+                  </Plate>
+                </Press>
+              )
+            })}
           </View>
-        ) : (
-          <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {Array.from({ length: WORLD.shots }, (_, i) => <Image key={i} source={ART.ball} style={{ width: 32, height: 32, opacity: i < left3 ? 1 : 0.25 }} accessible={false} />)}
-            <T v="subhead" color={INK.ivory} style={{ flex: 1, textAlign: 'right', fontWeight: '600' }}>{hint}</T>
-          </View>
-        )}
-      </View>
+        </View>
+      )}
 
       {done && <Result mode={mode} done={done} claimed={claimed} onAgain={onAgain} onLeave={onLeave} />}
     </View>
+  )
+}
+
+/** The name of the power, shouted once. */
+function Cry({ text, top }: { text: string; top: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => { t.set(withSequence(withTiming(1, { duration: 130, easing: Easing.out(Easing.back(2)) }), withDelay(520, withTiming(2, { duration: 260 })))) }, [t])
+  const s = useAnimatedStyle(() => { const v = t.get(); return { opacity: v > 1 ? 2 - v : v, transform: [{ scale: v > 1 ? 1 + (v - 1) * 0.15 : 1.7 - v * 0.7 }] } })
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top }, s]}>
+      <T center color="#E9FFB0" maxFontSizeMultiplier={1} style={[blackletter(58), { textShadowColor: '#0B4A30', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 1 }]}>{text}</T>
+    </Animated.View>
   )
 }
 
@@ -420,7 +459,7 @@ function Result({ mode, done, claimed, onAgain, onLeave }: { mode: Mode; done: D
   const enter = useAnimatedStyle(() => ({ opacity: Math.min(1, rise.get() * 1.4), transform: [{ translateY: (1 - rise.get()) * 90 }] }))
   const title = done.cleared ? (mode === 'week' ? 'Your week has fallen' : 'The siege is won') : done.percent >= 60 ? 'Nearly rubble' : done.percent ? 'It still stands' : 'Not a scratch'
   return (
-    <View accessibilityViewIsModal style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(5,12,9,0.5)' }}>
+    <View accessibilityViewIsModal style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(5,12,9,0.42)' }}>
       <Animated.View style={[{ paddingHorizontal: 12, paddingBottom: insets.bottom + 12 }, enter]}>
         <Image source={done.percent >= 25 ? ART.roar : ART.royal} style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: -13, zIndex: 1 }} accessible={false} />
         <Plate metal="iron" style={{ padding: 18, paddingBottom: 22, gap: 12 }}>

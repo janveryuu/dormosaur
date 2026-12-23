@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     if (typeof body.day !== 'string' || !/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(body.day) || !validShots(body.shots)) {
       throw new InputError('That round could not be read. Please play it again.')
     }
-    const shots = body.shots.map(({ vx, vy, slam }) => ({ vx, vy, slam }))
+    const shots = body.shots.map(({ vx, vy, tap, power }) => ({ vx, vy, tap, power }))
     const result = replay(siegeLevel(body.day), shots)
     const { data, error } = await getSupabaseAdminClient().rpc('doomosaur_submit', {
       who: user.id, siege: body.day, points: result.points, won: result.masks, played: shots,
