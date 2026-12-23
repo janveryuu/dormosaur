@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import * as S from '../lib/doomosaur/sim.ts'
+import { LEVELS, conquestLevel, masksFor } from '../mobile/src/event/conquest.ts'
+import { CELL } from '../mobile/src/event/sprites.ts'
 
 // ── One game, two copies ──
 assert.equal(readFileSync('lib/doomosaur/sim.ts', 'utf8').replace(/\r/g, ''), readFileSync('mobile/src/event/sim.ts', 'utf8').replace(/\r/g, ''), 'sim.ts copies drifted')
@@ -18,6 +20,7 @@ const stands = (level, name) => {
   g.used = true; g.awake = true
   while (g.flying) S.step(g)
   g.bodies.forEach((b, i) => {
+    if (level[i].slide) return
     assert.ok(b.alive && b.hp > b.full * 0.85, `${name}: block ${i} damaged at rest`)
     assert.ok(Math.abs(b.x - level[i].x) < 6 && Math.abs(b.y - level[i].y) < 6, `${name}: block ${i} drifted`)
   })
@@ -48,6 +51,47 @@ const shots = [{ ...aim(), power: 0 }, { ...aim(), power: 3 }, { ...aim(), tap: 
 assert.deepEqual(S.replay(S.siegeLevel('2027-01-02'), shots), S.replay(S.siegeLevel('2027-01-02'), shots))
 for (const bad of [null, [], [{ vx: 1.5, vy: 0, tap: -1, power: 0 }], [{ vx: 9000, vy: 0, tap: -1, power: 0 }], [{ vx: NaN, vy: 0, tap: -1, power: 0 }], [1], Array(4).fill(shots[0]), [{ vx: 1, vy: 1, tap: 1e9, power: 0 }], [{ vx: 1, vy: 1, tap: 1, power: 4 }], [{ vx: 1, vy: 1, tap: 1 }], [shots[0], { ...shots[1], power: 0 }]])
   assert.equal(S.validShots(bad), false)
+
+// ── Conquest: every level stands, can be won, and gets harder on the way up ──
+const copy = g => ({ ...g, bodies: g.bodies.map(b => ({ ...b })), spent: [...g.spent], contacts: new Map(), hits: [], soon: [] })
+const attempt = (n, looks) => {
+  const L = LEVELS[n]
+  let g = S.newGame(conquestLevel(n, []), L.shots)
+  while (g.shotsUsed < L.shots && !S.score(g).cleared) {
+    const left = L.powers.filter(p => !g.spent.includes(p))
+    g = [...Array(looks)].map(() => {
+      const c = copy(g)
+      for (let i = Math.floor(rnd() * 90); i--;) S.idle(c)
+      S.fire(c, { ...aim(), tap: rnd() < 0.35 ? 14 + Math.floor(rnd() * 30) : -1, power: left[Math.floor(rnd() * left.length)] })
+      while (c.flying) S.step(c)
+      return { c, worth: S.score(c).smashed * 1000 + S.score(c).points }
+    }).sort((a, b) => b.worth - a.worth)[0].c
+  }
+  return g
+}
+const drawn = b => b.kind === 'class' ? `h${b.hero}m0` : b.kind === 'pillar' ? `p${b.mat}${b.h}0` : b.kind === 'beam' ? `b${b.mat}${b.w}0` : b.kind === 'gate' ? `sg${b.h}` : b.kind === 'wall' ? (b.w > b.h ? `sl${b.w}` : `sw${b.h}`) : 'k0'
+const ease = LEVELS.map((L, n) => {
+  const level = conquestLevel(n, [{ label: 'MATH 101', color: 1 }, { label: 'MATH 101', color: 1 }])
+  stands(level, `level ${n + 1}`)
+  assert.ok(L.powers.length >= L.shots && L.gold <= L.shots, L.title + ' runs out of powers')
+  for (const b of [...level, ...S.siegeLevel(days[n])]) assert.ok(CELL[drawn(b)], `no drawing ${drawn(b)}`)
+  let won = false
+  for (let i = 0; i < 12 && !won; i++) won = S.score(attempt(n, 16)).cleared
+  assert.ok(won, `level ${n + 1} cannot be won`)
+  return [...Array(10)].reduce(a => a + S.score(attempt(n, 2)).percent / 10, 0)
+})
+const third = i => ease.slice(i * 5, i * 5 + 5).reduce((a, b) => a + b / 5, 0)
+assert.ok(third(0) > third(2) + 8 && third(1) > third(2), `difficulty should climb: ${ease.map(Math.round)}`)
+assert.deepEqual([masksFor(0, false, 1), masksFor(0, true, 1), masksFor(0, true, 2), masksFor(14, true, 4)], [0, 3, 2, 3])
+{ // iron never moves or breaks, gates keep sliding between shots, and a shield swallows exactly one blow
+  const g = S.newGame(conquestLevel(12, []), 4), wall = g.level.findIndex(b => b.kind === 'wall'), was = g.bodies[wall].x, ward = g.level.findIndex(b => b.ward)
+  S.fire(g, { vx: 1000, vy: -40, tap: -1, power: 0 }); while (g.flying) S.step(g)
+  assert.ok(g.bodies[wall].alive && g.bodies[wall].x === was)
+  assert.equal(S.newGame(g.level).bodies[ward].ward, true)
+  const h = S.newGame(conquestLevel(7, [])), gate = h.level.findIndex(b => b.slide), y = h.bodies[gate].y
+  for (let i = 0; i < 60; i++) S.idle(h)
+  assert.ok(Math.abs(h.bodies[gate].y - y) > 40)
+}
 
 // Every block has a drawing, and every power does something on its own.
 for (const day of days) for (const b of S.siegeLevel(day)) {
@@ -99,4 +143,4 @@ assert.equal((await submit(0, 5)).error, 'closed', 'stop switch')
 await db.query('delete from auth.users where id=$1', [ids[2]])
 assert.equal(await as(null, null, 'select count(*)::int r from public.event_scores where owner=$1', [ids[2]]), 0, 'account deletion')
 await db.close()
-console.log(`Doomosaur passed: ${days.length} sieges stable and winnable, 90 schedules stable, replay, tamper, throne, limits, stop switch`)
+console.log(`Doomosaur passed: ${days.length} sieges stable and winnable, 90 schedules stable, ${LEVELS.length} Conquest levels stable and winnable (${ease.map(x => Math.round(x)).join(' ')}% smashed by an average player), replay, tamper, throne, limits, stop switch`)

@@ -25,11 +25,13 @@ type Saved = {
   farewell: boolean
   costume: boolean
   week: Best | null
+  /** Masks won on each Conquest level so far, 0 for one that was skipped, and losses on the level being fought. */
+  conquest: { masks: number[]; losses: number }
   /** A siege the server has not confirmed yet. Survives closing the app. */
   pending: { day: string; shots: Shot[]; points: number } | null
   gate: { enabled: boolean; starts: number; ends: number; skew: number } | null
 }
-const FRESH: Saved = { met: false, theme: false, sound: true, farewell: false, costume: false, week: null, pending: null, gate: null }
+const FRESH: Saved = { met: false, theme: false, sound: true, farewell: false, costume: false, week: null, conquest: { masks: [], losses: 0 }, pending: null, gate: null }
 /** Preview mode has no server to ask, so it carries the planned last day. */
 const DEMO_ENDS = Date.UTC(2027, 0, 10, 16)
 const DEMO_COURT: Courtier[] = [{ id: 'b', name: 'Bea', score: 4300, masks: 3, me: false }, { id: 'k', name: 'Kiko', score: 2100, masks: 1, me: false }]

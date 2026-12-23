@@ -6,43 +6,53 @@
  * fails if they drift. It must stay deterministic across JS engines, so only + - * / and
  * Math.sqrt touch the physics: no sin, cos, random or clocks.
  *
- * Units: 480 wide, y grows downward, ground at y = 0 (so everything stands at negative y).
+ * Units: 610 wide, y grows downward, ground at y = 0 (so everything stands at negative y).
  */
-export const RULES = 2
-export const WORLD = { w: 480, sling: { x: 78, y: -92 }, r: 22, maxPull: 1080, shots: 3 }
-const G = 900, DT = 1 / 60, ITER = 18, MAX_TICKS = 480
+export const RULES = 3
+export const WORLD = { w: 610, sling: { x: 84, y: -92 }, r: 22, maxPull: 1080, shots: 3 }
+const EDGE = 730, G = 900, DT = 1 / 60, ITER = 22, MAX_TICKS = 480
 
 /** What a block is made of: 0 glass, 1 wood, 2 stone, 3 iron. */
 export type Mat = 0 | 1 | 2 | 3
-export type Kind = 'class' | 'beam' | 'pillar' | 'core' | 'bell'
-export type Block = { kind: Kind; mat: Mat; x: number; y: number; w: number; h: number; label: string; color: number; points: number }
+export type Kind = 'class' | 'beam' | 'pillar' | 'core' | 'bell' | 'wall' | 'gate'
+export type Block = { kind: Kind; mat: Mat; x: number; y: number; w: number; h: number; label: string; color: number; points: number
+  /** Which champion guards this class. */
+  hero: number
+  /** An energy shield that swallows the first blow. */
+  ward?: boolean
+  /** Gates slide from where they stand by (dx, dy) and back, once every `every` steps. */
+  slide?: { dx: number; dy: number; every: number; from: number } }
 /** Doom's powers. Each one works once a round: tap mid-flight, or it goes off on the first thing he hits. */
 export const POWERS = ['blast', 'storm', 'rift', 'incursion'] as const
 export type Shot = { vx: number; vy: number; tap: number; power: number }
-export type Hit = { id: number; type: 'hit' | 'crack' | 'break' | 'boom' | 'bolt' | 'portal' | 'pull' | 'quake'; x: number; y: number; power: number }
+export type Hit = { id: number; type: 'hit' | 'crack' | 'break' | 'boom' | 'bolt' | 'portal' | 'pull' | 'quake' | 'ward' | 'clang'; x: number; y: number; power: number }
 export type ClassLike = { code: string; subject: string; days: string[]; start: string; end: string; color: number }
 
-type Body = {
+export type Body = {
   x: number; y: number; c: number; s: number; vx: number; vy: number; w: number
   hx: number; hy: number; im: number; ii: number; mu: number; hp: number; full: number; alive: boolean
+  ward: boolean; safe: number
 }
-type Contact = { a: number; b: number; f: number; px: number; py: number; nx: number; ny: number; d: number; pn: number; pt: number; mn: number; mt: number; bias: number }
+type Contact = { a: number; b: number; A: Body; B: Body; ax: number; ay: number; bx: number; by: number; px: number; py: number; nx: number; ny: number; d: number; pn: number; pt: number; mn: number; mt: number; bias: number; mu: number; an: number; bn: number; at: number; bt: number }
 type Soon = { at: number; type: 'core' | 'bolt' | 'exit'; x: number; y: number; id: number }
-export type Game = { level: Block[]; bodies: Body[]; ball: Body | null; contacts: Map<number, Contact>; tick: number; calm: number; shotsUsed: number; flying: boolean; hits: Hit[]
+export type Game = { level: Block[]; bodies: Body[]; ball: Body | null; contacts: Map<number, Contact>; tick: number; calm: number; shots: number; shotsUsed: number; flying: boolean; hits: Hit[]
   /** The power loaded in this shot, whether it has gone off, and the ones already spent. */
   power: number; tap: number; used: boolean; spent: number[]
   /** Things about to happen: a bolt landing, a core going up, Doom stepping out of a rift. */
   soon: Soon[]; pull: { x: number; y: number; until: number } | null; diving: boolean
   /** Masonry stands perfectly still until something touches it. */
-  awake: boolean }
+  awake: boolean
+  /** Keeps counting between shots, so gates never stop sliding. */
+  time: number }
 
 // ─── Levels ──────────────────────────────────────────────────────────────────
 
-// Three bays, 84 apart. In a room the pillars carry the floor above and the class just sits inside;
+// Bays are 84 apart. In a room the pillars carry the floor above and the class just sits inside;
 // in a stack the classes carry it themselves.
-const COLS = [240, 324, 408], BAY = 84, CRATE = 66, POST = 12, SLAB = 12
+const COLS = [360, 444, 528], BAY = 84, CRATE = 66, POST = 12, SLAB = 12, ROOM = 75
 /** Every size a block can be, so each has its own drawing. */
-export const SIZES = { crate: [42, 51, 60, 66], pillar: [18, 42, 51, 60, 69, 75], beam: [84, 90, 96, 132, 180] }
+export const SIZES = { crate: [66], pillar: [18, 42, 75], beam: [84, 90, 96, 132, 180], wall: [90, 120, 150, 180, 210, 240], ledge: [96, 132, 180, 264], gate: [90, 120] }
+export const HEROES = 12
 const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0) }
 
 function dice(text: string) {
@@ -51,21 +61,81 @@ function dice(text: string) {
   return (n: number) => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x6d2b79f5 | 0; return ((seed ^ (seed >>> 13)) >>> 0) % n }
 }
 
+/** What stands in a room: a class of some material, the same behind a shield, a power core, or nothing. */
+export type Item = Mat | [Mat] | 'core' | null
+/** Lays blocks. Every method takes the ground it builds on and returns the height it reached. */
+export function mason() {
+  const out: Block[] = []
+  const add = (kind: Kind, mat: Mat, x: number, y: number, w: number, h: number, points: number, more?: Partial<Block>) => { out.push({ kind, mat, x, y, w, h, label: '', color: 0, points, hero: 0, ...more }) }
+  const m = {
+    out, add,
+    item(x: number, base: number, it: Item) {
+      if (it === null) return base
+      if (it === 'core') { add('core', 3, x, base - 22.5, 40, 45, 150); return base - 45 }
+      const shut = Array.isArray(it), mat = shut ? it[0] : it
+      add('class', mat, x, base - CRATE / 2, CRATE, CRATE, 200 + mat * 100 + (shut ? 100 : 0), shut ? { ward: true } : undefined)
+      return base - CRATE
+    },
+    /** A row of rooms, the first one centred on x. */
+    hall(x: number, base: number, inside: Item[], post: Mat, slab: Mat) {
+      const n = inside.length, x0 = x - BAY / 2, y = base - ROOM - SLAB / 2
+      inside.forEach((it, j) => m.item(x + j * BAY, base, it))
+      for (let j = 0; j <= n; j++) add('pillar', post, x0 + j * BAY, base - ROOM / 2, POST, ROOM, 30)
+      for (let j = 0; j < n; j++) {
+        const l = x0 + j * BAY - (j ? 0 : POST / 2), rr = x0 + (j + 1) * BAY + (j === n - 1 ? POST / 2 : 0)
+        add('beam', slab, (l + rr) / 2, y, rr - l, SLAB, 20)
+      }
+      return base - ROOM - SLAB
+    },
+    /** Classes shoulder to shoulder with one floor across their heads. */
+    row(x: number, base: number, mats: (Mat | [Mat])[], slab: Mat) {
+      const n = mats.length, x0 = x - BAY / 2, y = base - CRATE - SLAB / 2
+      mats.forEach((it, j) => m.item(x + j * BAY, base, it))
+      if (n === 1) add('beam', slab, x, y, 84, SLAB, 20)
+      else if (n === 2) add('beam', slab, x0 + BAY, y, 180, SLAB, 20)
+      else { add('beam', slab, x0 + 60, y, 132, SLAB, 20); add('beam', slab, x0 + 192, y, 132, SLAB, 20) }
+      return base - CRATE - SLAB
+    },
+    belfry(x: number, base: number, post: Mat) {
+      add('pillar', post, x - 27, base - 21, POST, 42, 30); add('pillar', post, x + 27, base - 21, POST, 42, 30)
+      add('beam', 1, x, base - 48, 84, SLAB, 20); add('bell', 3, x, base - 17, 34, 34, 500)
+      return base - 54
+    },
+    teeth(x: number, base: number) { for (const side of [-1, 1]) add('pillar', 2, x + side * 27, base - 9, 18, 18, 10); return base - 18 },
+    /** Doomsteel. Nothing breaks or moves it. */
+    wall(x: number, base: number, h: number) { add('wall', 3, x, base - h / 2, 18, h, 0); return base - h },
+    ledge(x: number, top: number, w: number) { add('wall', 3, x, top + 7.5, w, 15, 0); return top },
+    gate(x: number, base: number, h: number, slide: NonNullable<Block['slide']>) { add('gate', 3, x, base - h / 2, 18, h, 0, { slide }); return base - h },
+  }
+  return m
+}
+
 type Piece = { label: string; color: number; mins: number }
-const crateHeight = (mins: number) => SIZES.crate[mins <= 50 ? 0 : mins <= 80 ? 1 : mins <= 120 ? 2 : 3]
 const crateMat = (mins: number): Mat => mins <= 60 ? 0 : mins <= 100 ? 1 : 2
+const worth = (mins: number) => 100 * Math.max(1, Math.round(mins / 30))
 const SHAPES: Record<number, number[]> = { 5: [1, 2, 2], 6: [1, 2, 3], 7: [2, 2, 3], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4], 11: [3, 4, 4] }
 
+/** Gives every class its name, colour and champion. The same subject always gets the same one. */
+export function name(blocks: Block[], pieces: { label: string; color: number }[]): Block[] {
+  const seen: string[] = []
+  let i = 0
+  for (const b of blocks) if (b.kind === 'class') {
+    const p = pieces[i++ % pieces.length]
+    if (!seen.includes(p.label)) seen.push(p.label)
+    b.label = p.label; b.color = p.color; b.hero = seen.indexOf(p.label) % HEROES
+  }
+  return blocks
+}
+
 function build(pieces: Piece[], next: (n: number) => number): Block[] {
-  const out: Block[] = []
-  const add = (kind: Kind, mat: Mat, x: number, y: number, w: number, h: number, label = '', color = 0, points = 0) => { out.push({ kind, mat, x, y, w, h, label, color, points }) }
+  const m = mason()
   // Power cores hide on the ground floor, and on the second floor of a big week.
   const slots: (Piece | null)[] = [...pieces]
   slots.splice(next(2) ? 1 : 2, 0, null)
   if (pieces.length >= 8) slots.splice(3 + next(3), 0, null)
   const heights = [...SHAPES[slots.length]]
   if (next(2)) { const t = heights[0]; heights[0] = heights[1]; heights[1] = t }
-  const top = [0, 0, 0]
+  const top = [0, 0, 0], laid: Piece[] = []
   let i = 0
   for (let r = 0; r < Math.max(...heights); r++) {
     const cols = [0, 1, 2].filter(k => heights[k] > r)
@@ -75,35 +145,21 @@ function build(pieces: Piece[], next: (n: number) => number): Block[] {
       while (b + 1 < cols.length && cols[b + 1] === cols[b] + 1) b++
       const run = cols.slice(a, b + 1), here = run.map(() => slots[i++]), base = top[run[0]]
       a = b + 1
-      const tall = Math.max(...here.map(p => p ? crateHeight(p.mins) : 45))
+      const from = m.out.length
+      const mats = here.map(p => p ? crateMat(p.mins) : 'core' as const)
       const room = here.includes(null) || r % 2 === 0 || run.length === 1
-      const rise = room ? SIZES.pillar.find(h => h >= tall + 6)! : tall
-      run.forEach((k, j) => {
-        const p = here[j]
-        if (!p) { add('core', 3, COLS[k], base - 22.5, 40, 45, '', 0, 150); return }
-        const h = room ? crateHeight(p.mins) : tall
-        add('class', crateMat(p.mins), COLS[k], base - h / 2, CRATE, h, p.label, p.color, 100 * Math.max(1, Math.round(p.mins / 30)))
-      })
-      const x0 = COLS[run[0]] - BAY / 2, y = base - rise - SLAB / 2, n = run.length
-      if (room) {
-        for (let j = 0; j <= n; j++) add('pillar', post, x0 + j * BAY, base - rise / 2, POST, rise, '', 0, 30)
-        for (let j = 0; j < n; j++) {
-          const l = x0 + j * BAY - (j ? 0 : POST / 2), rr = x0 + (j + 1) * BAY + (j === n - 1 ? POST / 2 : 0)
-          add('beam', slab, (l + rr) / 2, y, rr - l, SLAB, '', 0, 20)
-        }
-      } else if (n === 3) { add('beam', slab, x0 + 60, y, 132, SLAB, '', 0, 20); add('beam', slab, x0 + 192, y, 132, SLAB, '', 0, 20) }
-      else add('beam', slab, x0 + BAY, y, 180, SLAB, '', 0, 20)
-      run.forEach(k => { top[k] = base - rise - SLAB })
+      const y = room ? m.hall(COLS[run[0]], base, mats, post, slab) : m.row(COLS[run[0]], base, mats as Mat[], slab)
+      const mine = here.filter((p): p is Piece => !!p)
+      m.out.slice(from).filter(x => x.kind === 'class').forEach((x, n) => { x.points = worth(mine[n].mins) })
+      laid.push(...mine)
+      run.forEach(k => { top[k] = y })
     }
   }
   // A bell tower on the highest bay, battlements on the rest.
-  const peak = top.indexOf(Math.min(...top)), glass = next(2) as Mat
-  add('pillar', glass, COLS[peak] - 27, top[peak] - 21, POST, 42, '', 0, 30)
-  add('pillar', glass, COLS[peak] + 27, top[peak] - 21, POST, 42, '', 0, 30)
-  add('beam', 1, COLS[peak], top[peak] - 48, 84, SLAB, '', 0, 20)
-  add('bell', 3, COLS[peak], top[peak] - 17, 34, 34, '', 0, 500)
-  top.forEach((y, k) => { if (k !== peak) for (const side of [-1, 1]) add('pillar', 2, COLS[k] + side * 27, y - 9, 18, 18, '', 0, 10) })
-  return out
+  const peak = top.indexOf(Math.min(...top))
+  m.belfry(COLS[peak], top[peak], next(2) as Mat)
+  top.forEach((y, k) => { if (k !== peak) m.teeth(COLS[k], y) })
+  return name(m.out, laid)
 }
 
 /** The student's own week. Every class gets a tower; a light week is filled with its repeat meetings. */
@@ -129,22 +185,40 @@ export function siegeLevel(day: string): Block[] {
   const pieces: Piece[] = []
   for (let i = 0; i < count; i++) pieces.push({ label: names.splice(next(names.length), 1)[0], color: 1 + next(5), mins: 60 + 30 * next(5) })
   pieces.sort((a, b) => b.mins - a.mins || (a.label < b.label ? -1 : 1))
-  return build(pieces, next)
+  const level = build(pieces, next)
+  // Some days the gate is walled, some days two classes are shielded.
+  const guard = next(3)
+  if (guard === 1) { const m = mason(); m.wall(COLS[0] - 84, 0, 90); level.push(...m.out) }
+  if (guard === 2) level.filter(b => b.kind === 'class').slice(-2).forEach(b => { b.ward = true })
+  return level
 }
 
 // ─── Physics (sequential impulses, after Box2D Lite) ─────────────────────────
 
-const HP: Record<Kind, number[]> = { class: [90, 160, 250, 0], beam: [40, 84, 160, 0], pillar: [36, 80, 160, 0], core: [0, 0, 0, 26], bell: [0, 0, 0, 30] }
+const HP: Record<Kind, number[]> = { class: [90, 160, 250, 0], beam: [40, 84, 160, 0], pillar: [36, 80, 160, 0], core: [0, 0, 0, 26], bell: [0, 0, 0, 30], wall: [1, 1, 1, 1], gate: [1, 1, 1, 1] }
 const DENSITY = [0.7, 0.75, 1.2, 0.9]
 
 function box(x: number, y: number, w: number, h: number, m: number, hp: number): Body {
-  return { x, y, c: 1, s: 0, vx: 0, vy: 0, w: 0, hx: w / 2, hy: h / 2, im: m ? 1 / m : 0, ii: m ? 12 / (m * (w * w + h * h)) : 0, mu: 0.6, hp, full: hp, alive: true }
+  return { x, y, c: 1, s: 0, vx: 0, vy: 0, w: 0, hx: w / 2, hy: h / 2, im: m ? 1 / m : 0, ii: m ? 12 / (m * (w * w + h * h)) : 0, mu: 0.6, hp, full: hp, alive: true, ward: false, safe: 0 }
 }
-export function newGame(level: Block[]): Game {
+export function newGame(level: Block[], shots = WORLD.shots): Game {
   // A hair narrower than drawn, so neighbours never rub.
-  const bodies = level.map(b => box(b.x, b.y, b.w - 1, b.h, b.w * b.h / 1000 * DENSITY[b.mat], HP[b.kind][b.mat]))
-  return { level, bodies, ball: null, contacts: new Map(), tick: 0, calm: 0, shotsUsed: 0, flying: false, hits: [], power: 0, tap: -1, used: true, spent: [], soon: [], pull: null, diving: false, awake: false }
+  const bodies = level.map(b => ({ ...box(b.x, b.y, b.w - 1, b.h, b.kind === 'wall' || b.kind === 'gate' ? 0 : b.w * b.h / 1000 * DENSITY[b.mat], HP[b.kind][b.mat]), ward: !!b.ward }))
+  return { level, bodies, ball: null, contacts: new Map(), tick: 0, calm: 0, shots, shotsUsed: 0, flying: false, hits: [], power: 0, tap: -1, used: true, spent: [], soon: [], pull: null, diving: false, awake: false, time: 0 }
 }
+
+/** Aims every gate at where it should be one step from now. */
+function drive(g: Game) {
+  g.time += 1
+  g.level.forEach((b, i) => {
+    if (!b.slide) return
+    const p = ((g.time + b.slide.from) % b.slide.every) / b.slide.every, u = p < 0.5 ? p * 2 : 2 - p * 2
+    g.bodies[i].vx = (b.x + b.slide.dx * u - g.bodies[i].x) / DT; g.bodies[i].vy = (b.y + b.slide.dy * u - g.bodies[i].y) / DT
+  })
+}
+const slideOn = (g: Game) => { for (let i = 0; i < g.level.length; i++) if (g.level[i].slide) { const b = g.bodies[i]; b.x += b.vx * DT; b.y += b.vy * DT } }
+/** Between shots only the gates move. */
+export function idle(g: Game) { if (!g.flying && g.level.some(b => b.slide)) { drive(g); slideOn(g) } }
 
 const GROUND = box(240, 200, 4000, 400, 0, 1)
 const BALL = 98, FLOOR = 99
@@ -153,7 +227,8 @@ const get = (g: Game, i: number) => i === FLOOR ? GROUND : i === BALL ? g.ball! 
 function touch(g: Game, next: Map<number, Contact>, a: number, b: number, f: number, px: number, py: number, nx: number, ny: number, d: number) {
   const key = (a * 100 + b) * 16 + f
   const old = g.contacts.get(key)
-  next.set(key, { a, b, f, px, py, nx, ny, d, pn: old ? old.pn : 0, pt: old ? old.pt : 0, mn: 0, mt: 0, bias: 0 })
+  const A = get(g, a), B = get(g, b)
+  next.set(key, { a, b, A, B, ax: px - A.x, ay: py - A.y, bx: px - B.x, by: py - B.y, px, py, nx, ny, d, pn: old ? old.pn : 0, pt: old ? old.pt : 0, mn: 0, mt: 0, bias: 0, mu: 0, an: 0, bn: 0, at: 0, bt: 0 })
 }
 
 function ballBox(g: Game, next: Map<number, Contact>, i: number) {
@@ -223,7 +298,8 @@ function push(b: Body, rx: number, ry: number, jx: number, jy: number) {
 
 function hurt(g: Game, id: number, amount: number, x: number, y: number, power: number) {
   const b = g.bodies[id]
-  if (!b.alive || amount <= 0) return
+  if (!b.alive || !b.im || amount <= 0 || g.tick < b.safe) return
+  if (b.ward) { b.ward = false; b.safe = g.tick + 12; g.hits.push({ id, type: 'ward', x: b.x, y: b.y, power }); return }
   const was = b.hp
   b.hp -= amount
   g.hits.push({ id, type: b.hp <= 0 ? 'break' : was > b.full * 0.6 && b.hp <= b.full * 0.6 ? 'crack' : 'hit', x, y, power })
@@ -237,7 +313,7 @@ function blast(g: Game, x: number, y: number, reach: number, force: number, dama
   g.awake = true
   for (let i = 0; i < g.bodies.length; i++) {
     const b = g.bodies[i]
-    if (!b.alive) continue
+    if (!b.alive || !b.im) continue
     const dx = x - b.x, dy = y - b.y
     const lx = dx * b.c + dy * b.s, ly = -dx * b.s + dy * b.c
     const ox = Math.max(0, Math.abs(lx) - b.hx), oy = Math.max(0, Math.abs(ly) - b.hy)
@@ -264,8 +340,8 @@ function unleash(g: Game) {
     marks.slice(0, 3).forEach((id, n) => { g.soon.push({ at: g.tick + 8 + n * 9, type: 'bolt', x: g.bodies[id].x, y: g.bodies[id].y, id }) })
     say(g, 'pull', p.x, p.y, 0)
   } else if (g.power === 2) {
-    let x = 324, y = -120
-    g.bodies.forEach((b, i) => { if (b.alive && g.level[i].kind !== 'pillar' && b.y < y) { x = b.x; y = b.y } })
+    let x = COLS[1], y = -120
+    g.bodies.forEach((b, i) => { if (b.alive && b.im && g.level[i].kind !== 'pillar' && b.y < y) { x = b.x; y = b.y } })
     say(g, 'portal', p.x, p.y, 0)
     g.soon.push({ at: g.tick + 16, type: 'exit', x, y: y - 190, id: -1 })
     g.ball = null
@@ -295,7 +371,7 @@ function events(g: Game) {
   const p = g.pull
   if (!p) return
   if (g.tick >= p.until) { g.pull = null; say(g, 'boom', p.x, p.y, 3); blast(g, p.x, p.y, 155, 500, 105); return }
-  for (const b of g.bodies) if (b.alive) {
+  for (const b of g.bodies) if (b.alive && b.im) {
     const dx = p.x - b.x, dy = p.y - b.y, d = Math.sqrt(dx * dx + dy * dy)
     if (d > 190) continue
     const a = 2900 * (1 - d / 190) * DT / (d + 12)
@@ -305,10 +381,11 @@ function events(g: Game) {
 
 /** Pull back and let go. Values are whole numbers so a replay can never round differently. */
 export function fire(g: Game, shot: Shot) {
-  if (g.flying || g.shotsUsed >= WORLD.shots || g.spent.includes(shot.power)) return false
+  if (g.flying || g.shotsUsed >= g.shots || g.spent.includes(shot.power)) return false
   g.ball = { ...box(WORLD.sling.x, WORLD.sling.y, WORLD.r * 2, WORLD.r * 2, 12, 1), vx: shot.vx, vy: shot.vy, mu: 0.45 }
   g.flying = true; g.tick = 0; g.calm = 0; g.shotsUsed += 1
   g.power = shot.power; g.tap = shot.tap; g.used = false; g.spent.push(shot.power); g.soon = []; g.pull = null; g.diving = false; g.awake = false
+  for (const b of g.bodies) b.safe = 0
   return true
 }
 
@@ -317,12 +394,13 @@ export function step(g: Game) {
   g.hits = []
   if (!g.flying) return
   g.tick += 1
+  drive(g)
   if (g.ball && !g.used && g.tick === g.tap) unleash(g)
   events(g)
   const ball = g.ball
 
   const live: number[] = []
-  for (let i = 0; i < g.bodies.length; i++) if (g.bodies[i].alive) { live.push(i); if (g.awake) g.bodies[i].vy += G * DT }
+  for (let i = 0; i < g.bodies.length; i++) if (g.bodies[i].alive) { live.push(i); if (g.awake && g.bodies[i].im) g.bodies[i].vy += G * DT }
   if (ball) ball.vy += G * DT
 
   const next = new Map<number, Contact>()
@@ -330,40 +408,44 @@ export function step(g: Game) {
     const a = g.bodies[live[i]], ra = a.hx + a.hy
     if (g.awake) for (let j = i + 1; j < live.length; j++) {
       const b = g.bodies[live[j]], r = ra + b.hx + b.hy
+      if (!a.im && !b.im) continue
       if (Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r) boxBox(g, next, live[i], live[j])
     }
-    if (g.awake && a.y + ra > 0) boxBox(g, next, live[i], FLOOR)
+    if (g.awake && a.im && a.y + ra > 0) boxBox(g, next, live[i], FLOOR)
     if (ball) ballBox(g, next, live[i])
   }
   if (ball) ballBox(g, next, FLOOR)
-  if (!g.awake && [...next.values()].some(k => k.a !== FLOOR)) g.awake = true
+  if (!g.awake && [...next.values()].some(k => k.A.im > 0)) g.awake = true
   g.contacts = next
 
   const list = [...next.values()]
   for (const k of list) {
-    const A = get(g, k.a), B = get(g, k.b)
-    const ax = k.px - A.x, ay = k.py - A.y, bx = k.px - B.x, by = k.py - B.y
+    const { A, B, ax, ay, bx, by } = k
     const an = ax * k.ny - ay * k.nx, bn = bx * k.ny - by * k.nx
     const at = ax * k.nx + ay * k.ny, bt = bx * k.nx + by * k.ny // tangent is (-ny, nx)
     k.mn = 1 / (A.im + B.im + an * an * A.ii + bn * bn * B.ii)
     k.mt = 1 / (A.im + B.im + at * at * A.ii + bt * bt * B.ii)
     k.bias = -0.2 / DT * Math.min(0, k.d + 0.4)
+    k.mu = Math.sqrt(A.mu * B.mu)
+    k.an = an; k.bn = bn; k.at = at; k.bt = bt
     const jx = k.nx * k.pn - k.ny * k.pt, jy = k.ny * k.pn + k.nx * k.pt
     push(A, ax, ay, -jx, -jy); push(B, bx, by, jx, jy)
   }
-  for (let it = 0; it < ITER; it++) for (const k of list) {
-    const A = get(g, k.a), B = get(g, k.b)
-    const ax = k.px - A.x, ay = k.py - A.y, bx = k.px - B.x, by = k.py - B.y
-    let vx = B.vx - B.w * by - A.vx + A.w * ay, vy = B.vy + B.w * bx - A.vy - A.w * ax
-    const p0 = k.pn
-    k.pn = Math.max(0, p0 + k.mn * (k.bias - (vx * k.nx + vy * k.ny)))
-    let j = k.pn - p0
-    push(A, ax, ay, -k.nx * j, -k.ny * j); push(B, bx, by, k.nx * j, k.ny * j)
-    vx = B.vx - B.w * by - A.vx + A.w * ay; vy = B.vy + B.w * bx - A.vy - A.w * ax
-    const max = Math.sqrt(A.mu * B.mu) * k.pn, t0 = k.pt
-    k.pt = Math.max(-max, Math.min(max, t0 - k.mt * (vy * k.nx - vx * k.ny)))
-    j = k.pt - t0
-    push(A, ax, ay, k.ny * j, -k.nx * j); push(B, bx, by, -k.ny * j, k.nx * j)
+  // The hot loop: written flat, because it runs thousands of times a step.
+  for (let it = 0; it < ITER; it++) for (let i = 0; i < list.length; i++) {
+    const k = list[i], A = k.A, B = k.B, nx = k.nx, ny = k.ny, an = k.an, bn = k.bn, at = k.at, bt = k.bt, ia = A.im, ib = B.im
+    const p0 = k.pn, p1 = p0 + k.mn * (k.bias - (nx * (B.vx - A.vx) + ny * (B.vy - A.vy) + bn * B.w - an * A.w))
+    const pn = p1 > 0 ? p1 : 0
+    let j = pn - p0, jx = nx * j, jy = ny * j
+    k.pn = pn
+    A.vx -= ia * jx; A.vy -= ia * jy; A.w -= A.ii * an * j
+    B.vx += ib * jx; B.vy += ib * jy; B.w += B.ii * bn * j
+    const max = k.mu * pn, t0 = k.pt, t1 = t0 - k.mt * (nx * (B.vy - A.vy) - ny * (B.vx - A.vx) + bt * B.w - at * A.w)
+    const pt = t1 > max ? max : t1 < -max ? -max : t1
+    j = pt - t0; jx = -ny * j; jy = nx * j
+    k.pt = pt
+    A.vx -= ia * jx; A.vy -= ia * jy; A.w -= A.ii * at * j
+    B.vx += ib * jx; B.vy += ib * jy; B.w += B.ii * bt * j
   }
 
   // Damage: only blows well above what a resting stack carries.
@@ -372,6 +454,7 @@ export function step(g: Game) {
     const b = g.bodies[id], byBall = k.b === BALL
     const over = k.pn - (byBall ? 200 : 700)
     if (!b.alive || over <= 0) continue
+    if (!b.im) { if (byBall) g.hits.push({ id, type: 'clang', x: k.px, y: k.py, power: over }); continue }
     hurt(g, id, over * (byBall ? 0.25 : 0.3), k.px, k.py, over)
   }
 
@@ -381,6 +464,7 @@ export function step(g: Game) {
     else { g.diving = false; say(g, 'quake', ball.x, ball.y + WORLD.r, 1); blast(g, ball.x, ball.y + WORLD.r, 84, 214, 43) }
   }
 
+  slideOn(g)
   let fastest = 0
   const move = (b: Body) => {
     b.x += b.vx * DT; b.y += b.vy * DT
@@ -390,20 +474,20 @@ export function step(g: Game) {
   }
   if (g.awake) for (const i of live) {
     const b = g.bodies[i]
-    if (!b.alive) continue
+    if (!b.alive || !b.im) continue
     move(b)
     // Knocked clean off the field counts.
-    if (b.x > 560 || b.x < -60) { b.alive = false; g.hits.push({ id: i, type: 'break', x: b.x, y: b.y, power: 0 }) }
+    if (b.x > EDGE || b.x < -80) { b.alive = false; g.hits.push({ id: i, type: 'break', x: b.x, y: b.y, power: 0 }) }
   }
   if (ball && g.ball) {
     move(ball)
     if (ball.y > -WORLD.r - 2) { ball.vx *= 0.97; ball.w *= 0.95 }
-    if (ball.x > 560 || ball.x < -60) g.ball = null
+    if (ball.x > EDGE || ball.x < -80) g.ball = null
   }
   g.calm = fastest < 14 && !g.soon.length && !g.pull ? g.calm + 1 : 0
   if (g.calm >= 24 || g.tick >= MAX_TICKS) {
     g.flying = false; g.ball = null; g.soon = []; g.pull = null; g.contacts = new Map()
-    for (const b of g.bodies) { b.vx = 0; b.vy = 0; b.w = 0 }
+    for (const b of g.bodies) if (b.im) { b.vx = 0; b.vy = 0; b.w = 0 }
   }
 }
 
@@ -417,7 +501,7 @@ export function score(g: Game) {
     if (b.kind === 'class') { classes += 1; if (down) smashed += 1 }
   })
   const cleared = smashed === classes
-  if (cleared) points += 1000 * (WORLD.shots - g.shotsUsed)
+  if (cleared) points += 1000 * (g.shots - g.shotsUsed)
   const percent = Math.round(smashed / classes * 100)
   return { points, smashed, classes, percent, cleared, masks: cleared ? 3 : percent >= 60 ? 2 : percent >= 25 ? 1 : 0 }
 }

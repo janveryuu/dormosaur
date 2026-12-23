@@ -1,22 +1,25 @@
 import { Image } from 'expo-image'
-import { router, useLocalSearchParams } from 'expo-router'
-import { Accessibility, Volume2, VolumeX, X } from 'lucide-react-native'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { Accessibility, Lock, Volume2, VolumeX, X } from 'lucide-react-native'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, Platform, ScrollView, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Ball, Band, Bolt, Bricks, Dot, Flash, Fx, Pebble, Popups, type Popup } from '@/event/battle'
+import { useTheme } from '@/design/theme'
+import { Battle } from '@/event/battle'
+import { LEVELS, conquestLevel, masksFor } from '@/event/conquest'
+import type { SurfaceProps } from '@/event/paint'
 import { ART, GoldButton, INK, Masks, Plate, ThroneCard } from '@/event/pieces'
+import { drawGround, drawSky } from '@/event/scenery'
 import { useSeason } from '@/event/season'
-import { BOLTS, CHIPS, FXS, pack, type Bolted, type Chip, type Effect } from '@/event/frame'
-import { POWERS, WORLD, fire, newGame, scheduleLevel, score, siegeLevel, step, type Block, type Shot } from '@/event/sim'
+import { WORLD, scheduleLevel, score, siegeLevel, type Block } from '@/event/sim'
 import { play, readySounds } from '@/event/sound'
-import { Rampart, Stage } from '@/event/stage'
+import { Surface, readyArt } from '@/event/surface'
 import { useApp } from '@/state/app'
 import { IconButton, Press, T, blackletter, haptic } from '@/ui'
 
-type Mode = 'week' | 'siege'
+type Mode = 'week' | 'siege' | 'conquest'
 const POWER = [
   { name: 'Blast', cry: 'Doom Blast', hint: 'A green explosion where he hits', icon: require('@/assets/event/power-blast.png') },
   { name: 'Storm', cry: 'Hex Storm', hint: 'Lightning on the three highest classes', icon: require('@/assets/event/power-storm.png') },
@@ -24,24 +27,42 @@ const POWER = [
   { name: 'Incursion', cry: 'Incursion', hint: 'Drags everything in, then two worlds collide', icon: require('@/assets/event/power-incursion.png') },
 ]
 
+/** The power names, in the order the game counts them. */
+const ANY = [0, 1, 2, 3]
+
 export default function Smash() {
-  const params = useLocalSearchParams<{ mode?: string }>()
-  const [mode, setMode] = useState<Mode | null>(params.mode === 'week' || params.mode === 'siege' ? params.mode : null)
+  const params = useLocalSearchParams<{ mode?: string; level?: string }>()
+  const [mode, setMode] = useState<Mode | null>(params.mode === 'week' || params.mode === 'siege' || params.mode === 'conquest' ? params.mode : null)
+  const [stop, setStop] = useState<number | null>(params.level ? Number(params.level) - 1 : null)
   const [round, setRound] = useState(0)
-  const { phase, day } = useSeason()
+  const { phase, day, saved } = useSeason()
   const { classes } = useApp()
-  const level = useMemo(() => (mode === 'siege' ? siegeLevel(day) : scheduleLevel(classes)), [mode, day, classes])
+  const open = Math.min(saved.conquest.masks.length, LEVELS.length - 1)
+  // A link can name a level, but never one that is still locked.
+  const at = stop === null || !(stop >= 0 && stop <= open) ? null : stop
+  const level = useMemo(() => mode === 'conquest' ? (at === null ? [] : conquestLevel(at, classes.map(c => ({ label: (c.code || c.subject).trim() || 'Class', color: c.color })))) : mode === 'siege' ? siegeLevel(day) : scheduleLevel(classes), [mode, at, day, classes])
   if (phase !== 'live') return <Closed />
   if (!mode) return <Hub empty={!classes.length} onPick={setMode} />
+  if (mode === 'conquest' && at === null) return <Conquest open={open} onPick={setStop} onLeave={() => setMode(null)} />
+  const again = () => setRound(r => r + 1)
   // A fresh key is a fresh fortress.
-  return <Arena key={`${mode}-${day}-${round}`} mode={mode} day={day} level={level} onAgain={() => setRound(r => r + 1)} onLeave={() => setMode(null)} />
+  return <Arena key={`${mode}-${day}-${at}-${round}`} mode={mode} day={day} at={at ?? 0} level={level} onAgain={again}
+    onNext={at !== null && at < LEVELS.length - 1 ? () => { setStop(at + 1); again() } : null}
+    onLeave={() => (mode === 'conquest' ? setStop(null) : setMode(null))} />
 }
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/today'))
 
+/** Castle Doom behind the menus. */
 function Sky({ bottom }: { bottom: number }) {
-  return <View style={{ position: 'absolute', inset: 0 }}><Stage floor={bottom} near={0} ending={null} /><Rampart floor={bottom} /><View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(5,12,9,0.45)' }} /></View>
+  const still = useReducedMotion(), focused = useIsFocused()
+  const draw = useCallback<SurfaceProps['draw']>((p, w, h, now) => {
+    drawSky(p, w, h - bottom, now, { near: 0, bang: 0 }, { pan: 0, zoom: 1 }, still)
+    drawGround(p, w, h, h - bottom, 0, w / WORLD.w)
+  }, [bottom, still])
+  return <View style={{ position: 'absolute', inset: 0 }}><Surface draw={draw} calm={always} paused={!focused} /><View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(5,12,9,0.45)' }} /></View>
 }
+const always = () => true
 
 function Closed() {
   return (
@@ -64,6 +85,8 @@ function Hub({ empty, onPick }: { empty: boolean; onPick: (m: Mode) => void }) {
   const insets = useSafeAreaInsets()
   const { saved, update, throne } = useSeason()
   const mine = throne.find(x => x.me)
+  const won = saved.conquest.masks.length, masks = saved.conquest.masks.reduce((n, x) => n + x, 0)
+  useEffect(() => { readyArt(); readySounds() }, [])
   return (
     <View style={{ flex: 1 }}>
       <Sky bottom={110} />
@@ -73,7 +96,9 @@ function Hub({ empty, onPick }: { empty: boolean; onPick: (m: Mode) => void }) {
           <Tool icon={saved.sound ? Volume2 : VolumeX} label={saved.sound ? 'Turn sound off' : 'Turn sound on'} onPress={() => update({ sound: !saved.sound })} />
         </View>
         <T accessibilityRole="header" center color={INK.ivory} maxFontSizeMultiplier={1.1} style={[blackletter(60), { marginBottom: 6 }]}>Smash{'\n'}your sched</T>
-        <Choice metal="steel" title="Your week" body={empty ? 'Add your classes to build your own fortress. For now, a free day.' : 'Your real classes. The longer the class, the tougher the crate. Your schedule itself stays safe.'}
+        <Choice metal="gold" title="Conquest" body={won >= LEVELS.length ? 'Castle Doom is yours. Go back for every mask.' : won ? `Level ${won + 1} of ${LEVELS.length}: ${LEVELS[won].title}. ${LEVELS[won].tip}.` : 'Fifteen fortresses, easiest to hardest. Heroes guard every class.'}
+          note={masks ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Image source={ART.mask} style={{ width: 27, height: 23 }} contentFit="contain" accessible={false} /><T v="subhead" color={INK.dark} style={{ fontWeight: '800', fontVariant: ['tabular-nums'] }}>{masks}/{LEVELS.length * 3}</T></View> : undefined} onPress={() => onPick('conquest')} />
+        <Choice metal="steel" title="Your week" body={empty ? 'Add your classes to build your own fortress. For now, a free day.' : 'Your real classes. The longer the class, the tougher its hero. Your schedule itself stays safe.'}
           note={saved.week ? <Masks won={saved.week.masks} size={24} /> : undefined} onPress={() => onPick('week')} />
         <Choice metal="cloth" title="Today’s siege" body="Same fortress for everyone. Three shots, four powers. Best score in your Circle takes the throne."
           note={mine ? <T v="subhead" color={INK.ivory} style={{ fontWeight: '700' }}>Best {mine.score.toLocaleString('en-US')}</T> : undefined} onPress={() => onPick('siege')} />
@@ -88,8 +113,8 @@ const Tool = ({ icon, label, onPress }: { icon: typeof X; label: string; onPress
   <Plate metal="iron" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><IconButton icon={icon} label={label} tone="clear" size={42} onPress={onPress} /></Plate>
 )
 
-function Choice({ metal, title, body, note, onPress }: { metal: 'steel' | 'cloth'; title: string; body: string; note?: React.ReactNode; onPress: () => void }) {
-  const ink = metal === 'steel' ? INK.dark : INK.ivory
+function Choice({ metal, title, body, note, onPress }: { metal: 'gold' | 'steel' | 'cloth'; title: string; body: string; note?: React.ReactNode; onPress: () => void }) {
+  const ink = metal === 'cloth' ? INK.ivory : INK.dark
   return (
     <Press onPress={onPress} scale={0.98} accessibilityLabel={`${title}. ${body}`}>
       <Plate metal={metal} style={{ padding: 16, paddingBottom: 20, gap: 6 }}>
@@ -97,74 +122,131 @@ function Choice({ metal, title, body, note, onPress }: { metal: 'steel' | 'cloth
           <T color={ink} style={[blackletter(34), { flex: 1 }]}>{title}</T>
           {note}
         </View>
-        <T v="subhead" color={metal === 'steel' ? '#2C3A35' : '#DCE9DB'}>{body}</T>
+        <T v="subhead" color={metal === 'steel' ? '#2C3A35' : metal === 'gold' ? '#3B2A08' : '#DCE9DB'}>{body}</T>
       </Plate>
     </Press>
   )
 }
 
+// ─── Conquest ────────────────────────────────────────────────────────────────
+
+const STEP = 128
+/** The road up to Castle Doom. Level one is at the bottom; the screen opens on the one to fight next. */
+function Conquest({ open, onPick, onLeave }: { open: number; onPick: (n: number) => void; onLeave: () => void }) {
+  const insets = useSafeAreaInsets()
+  const { saved } = useSeason()
+  const { masks } = saved.conquest
+  const road = useRef<ComponentRef<typeof ScrollView>>(null)
+  const [view, setView] = useState({ w: 0, h: 0 })
+  const total = LEVELS.length * STEP, w = Math.min(view.w, 460)
+  const spot = (n: number) => ({ x: (view.w - w) / 2 + w * [0.2, 0.36, 0.2, 0.62, 0.78, 0.6][n % 6], y: total - n * STEP - STEP / 2 })
+  return (
+    <View style={{ flex: 1 }} onLayout={e => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <Sky bottom={110} />
+      {view.w > 0 && (
+        <ScrollView ref={road} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 130, paddingBottom: insets.bottom + 70 }}
+          onContentSizeChange={() => road.current?.scrollTo({ y: insets.top + 130 + spot(open).y - view.h * 0.55, animated: false })}>
+          <View style={{ height: total }}>
+            {LEVELS.slice(1).flatMap((_, n) => [0.3, 0.45, 0.6, 0.75].map(t => {
+              const a = spot(n), b = spot(n + 1)
+              return <View key={`${n}-${t}`} pointerEvents="none" style={{ position: 'absolute', left: a.x + (b.x - a.x) * t - 4, top: a.y + (b.y - a.y) * t - 4, width: 8, height: 8, backgroundColor: n < masks.length ? '#DDAF45' : '#4F665D', borderWidth: 1.5, borderColor: INK.black }} />
+            }))}
+            {LEVELS.map((l, n) => {
+              const { x, y } = spot(n), won = n < masks.length, now = n === open && !won, shut = n > open, right = n % 6 < 3
+              return (
+                <View key={n} style={{ position: 'absolute', left: (view.w - w) / 2, width: w, top: y - STEP / 2, height: STEP }}>
+                  <View pointerEvents="none" style={[{ position: 'absolute', top: 30, height: 70, justifyContent: 'center', gap: 2 }, right ? { left: x - (view.w - w) / 2 + 48, right: 10 } : { right: w - (x - (view.w - w) / 2) + 48, left: 10, alignItems: 'flex-end' }]}>
+                    <T color={shut ? '#8FA39A' : INK.ivory} numberOfLines={1} maxFontSizeMultiplier={1.1} style={blackletter(29)}>{l.title}</T>
+                    {won ? <Masks won={masks[n]} size={18} /> : <T v="footnote" color={shut ? '#8FA39A' : '#E4EEDD'} style={{ textAlign: right ? 'left' : 'right' }}>{l.tip}</T>}
+                  </View>
+                  <Press onPress={() => { haptic.select(); onPick(n) }} disabled={shut} accessibilityLabel={`Level ${n + 1}. ${l.title}. ${shut ? 'Locked' : won ? `${masks[n]} of 3 masks` : l.tip}`} style={{ position: 'absolute', left: x - (view.w - w) / 2 - 34, top: STEP / 2 - 34 }}>
+                    <Plate metal={won ? 'gold' : now ? 'cloth' : 'iron'} style={{ width: 62, height: 62, alignItems: 'center', justifyContent: 'center', paddingBottom: 4 }}>
+                      {shut ? <Lock size={20} color="#7D9187" /> : <T maxFontSizeMultiplier={1} color={won ? INK.dark : '#FBE08A'} style={{ fontSize: 26, lineHeight: 32, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{n + 1}</T>}
+                    </Plate>
+                  </Press>
+                  {now && <Image source={ART.battle} pointerEvents="none" style={{ position: 'absolute', width: 74, height: 74, left: x - (view.w - w) / 2 - 37, top: STEP / 2 - 98 }} accessible={false} />}
+                </View>
+              )
+            })}
+          </View>
+        </ScrollView>
+      )}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#0B1613', borderBottomWidth: 3, borderColor: INK.black }}>
+        <Tool icon={X} label="Back to the war room" onPress={onLeave} />
+        <View pointerEvents="none" style={{ flex: 1, alignItems: 'center', marginRight: 58 }}>
+          <T accessibilityRole="header" color={INK.ivory} maxFontSizeMultiplier={1.1} style={[blackletter(44), { textShadowColor: INK.black, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 4 }]}>Conquest</T>
+        </View>
+      </View>
+    </View>
+  )
+}
+
 // ─── Arena ───────────────────────────────────────────────────────────────────
 
-const FULL_PULL = 120, BAND = 66
-type Done = ReturnType<typeof score> & { boast: string }
+const FULL_PULL = 120
+type Done = ReturnType<typeof score> & { boast: string; masks: number }
 
-function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string; level: Block[]; onAgain: () => void; onLeave: () => void }) {
+function Arena({ mode, day, at, level, onAgain, onNext, onLeave }: { mode: Mode; day: string; at: number; level: Block[]; onAgain: () => void; onNext: (() => void) | null; onLeave: () => void }) {
   const insets = useSafeAreaInsets()
-  const reduce = useReducedMotion()
+  const still = useReducedMotion()
+  const focused = useIsFocused()
+  const { subject } = useTheme()
   const { saved, update, claim, throne } = useSeason()
-  const [box, setBox] = useState({ w: 0, h: 0 })
+  const rules = mode === 'conquest' ? LEVELS[at] : null
+  const shots = rules?.shots ?? WORLD.shots, powers = rules?.powers ?? ANY
+  const [tall, setTall] = useState(0)
   const [assist, setAssist] = useState(false)
   // Tall phones lift the ground, so the fight sits near the middle and thumbs get room to pull.
-  const floor = insets.bottom + 128 + Math.max(0, box.h - 640) * 0.2 + (assist ? 52 : 0)
-  const k = box.w ? Math.min(box.w / WORLD.w, Math.max(0.5, (box.h - floor - insets.top - 96) / 440)) : 0
-  const left = (box.w - WORLD.w * k) / 2
+  const floor = insets.bottom + 128 + Math.max(0, tall - 640) * 0.2 + (assist ? 52 : 0)
+  const head = insets.top + 96
 
-  const [game] = useState(() => newGame(level))
-  const [left3, setLeft3] = useState(WORLD.shots)
+  const [left, setLeft] = useState(shots)
   const [points, setPoints] = useState(0)
   const [flying, setFlying] = useState(false)
+  const [over, setOver] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [claimed, setClaimed] = useState<{ busy: boolean; text: string }>({ busy: false, text: '' })
-  const [power, setPower] = useState(0)
-  const [cry, setCry] = useState<{ n: number; text: string } | null>(null)
+  const [power, setPower] = useState(powers[0])
+  const [spent, setSpent] = useState<number[]>([])
+  const [cry, setCry] = useState<{ n: number; text: string; tip?: string } | null>(rules ? { n: 0, text: rules.title, tip: rules.tip } : null)
   const [spentNow, setSpentNow] = useState(false)
-  const [popups, setPopups] = useState<Popup[]>([])
-  const [ending, setEnding] = useState<'won' | 'lost' | null>(null)
   const [aimed, setAimed] = useState({ angle: 30, power: 85 })
-  const run = useRef({ raf: 0, last: 0, acc: 0, chips: [] as Chip[], fx: [] as Effect[], bolts: [] as Bolted[], shake: 0, flash: 0, tint: 0, zoom: 0, stop: 0, slow: 0, n: 0, shots: [] as Shot[], offset: { x: 0, y: 0 }, boast: '', alive: true, timer: 0 as unknown as ReturnType<typeof setTimeout> })
+  const alive = useRef(true)
 
-  const [first] = useState(() => pack(game, [], [], [], 0, 0, 0, 0))
-  const f = useSharedValue(first)
-  // How damaged each block is. Kept apart from the frame because it changes a few times a shot, not sixty times a second.
-  const wear = useSharedValue(level.map(() => 1))
-  const aim = useSharedValue({ x: 0, y: 0 })
-  const held = useSharedValue(0)
-  const inAir = useSharedValue(false)
+  // The battle lives outside React, so a moving brick never costs a render.
+  const [battle] = useState(() => new Battle(level, shots, color => subject(color).bar, still))
 
   useEffect(() => {
     readySounds()
+    alive.current = true
     // Browsers can't tell, and answer yes.
     if (Platform.OS !== 'web') AccessibilityInfo.isScreenReaderEnabled().then(on => { if (on) setAssist(true) }).catch(() => {})
-    const r = run.current
-    r.alive = true
-    return () => { r.alive = false; cancelAnimationFrame(r.raf); clearTimeout(r.timer) }
+    return () => { alive.current = false }
   }, [])
 
   const finish = useCallback(async () => {
-    const r = run.current, s = score(game)
-    const boast = r.boast || (s.cleared ? (mode === 'week' ? 'My whole week lies in ruins.' : 'Today’s siege lies in ruins.') : mode === 'week' ? `${s.percent}% of my week has fallen.` : `I smashed ${s.percent}% of today’s siege.`)
-    setDone({ ...s, boast })
+    const s = score(battle.game), used = battle.game.shotsUsed
+    const place = mode === 'week' ? 'my week' : mode === 'siege' ? 'today’s siege' : `level ${at + 1}`
+    const masks = mode === 'conquest' ? masksFor(at, s.cleared, used) : s.masks
+    const boast = battle.boast || (s.cleared ? (mode === 'week' ? 'My whole week lies in ruins.' : mode === 'siege' ? 'Today’s siege lies in ruins.' : `I conquered level ${at + 1}, ${LEVELS[at].title}.`) : `I smashed ${s.percent}% of ${place}.`)
+    setDone({ ...s, masks, boast })
     if (s.cleared) { play('win'); haptic.success() }
     AccessibilityInfo.announceForAccessibility(`${s.percent} percent destroyed. ${s.points} points.`)
     if (mode === 'week') {
       if (!saved.week || s.points > saved.week.points) update({ week: { points: s.points, masks: s.masks, percent: s.percent } })
       return
     }
+    if (mode === 'conquest') {
+      const kept = [...saved.conquest.masks]
+      if (s.cleared) kept[at] = Math.max(kept[at] ?? 0, masks)
+      update({ conquest: { masks: kept, losses: s.cleared ? 0 : at === kept.length ? saved.conquest.losses + 1 : saved.conquest.losses } })
+      return
+    }
     if (!s.points) return
     const before = throne[0]
     setClaimed({ busy: true, text: 'Taking your score to the throne room...' })
-    const { throne: now, error } = await claim(r.shots, s.points, day)
-    if (!r.alive) return
+    const { throne: now, error } = await claim(battle.shots, s.points, day)
+    if (!alive.current) return
     const me = now?.find(x => x.me)
     const text = error ? error
       : !now ? 'You’re offline. Your score is saved and will be sent when you reconnect.'
@@ -172,226 +254,78 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
       : `${now[0]?.name} still rules. ${((now[0]?.score ?? 0) - (me?.score ?? 0)).toLocaleString('en-US')} points to go.`
     setClaimed({ busy: false, text })
     if (now?.[0]?.me) haptic.success()
-  }, [claim, day, game, mode, saved.week, throne, update])
+  }, [at, battle, claim, day, mode, saved.conquest, saved.week, throne, update])
 
-  /** Turns what the physics reports into light, noise and rubble. */
-  const show = useCallback(() => {
-    const r = run.current
-    const fx = (row: number, x: number, y: number, size: number, life: number, wait = 0) => { r.fx.push({ row, x, y, size, life, age: -wait }); if (r.fx.length > FXS) r.fx.shift() }
-    const jolt = (shake: number, flash: number, tint: number, stop: number, zoom: number) => {
-      r.shake = Math.max(r.shake, shake); r.stop = Math.max(r.stop, reduce ? 0 : stop); r.zoom = Math.max(r.zoom, zoom)
-      if (flash >= r.flash) { r.flash = reduce ? flash * 0.3 : flash; r.tint = tint }
-    }
-    const spray = (mat: number, x: number, y: number, w: number, h: number, count: number, speed: number) => {
-      for (let n = 0; n < (reduce ? 2 : count); n++) {
-        const a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.75)
-        r.chips.unshift({ x: x + (Math.random() - 0.5) * w, y: y + (Math.random() - 0.5) * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.5, size: mat === 3 ? 7 + Math.random() * 6 : 8 + Math.random() * 11, cell: mat * 4 + Math.floor(Math.random() * 4), rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.5 })
-      }
-      r.chips.length = Math.min(r.chips.length, CHIPS)
-    }
-    const shout = (i: number) => { setSpentNow(true); setCry(c => ({ n: (c?.n ?? 0) + 1, text: POWER[i].cry })) }
-    if (game.hits.some(h => h.type === 'crack' || h.type === 'hit')) {
-      const next = game.bodies.map(b => (b.hp > b.full * 0.6 ? 1 : b.hp > b.full * 0.3 ? 2 : 3)), was = wear.get()
-      if (next.some((x, i) => x !== was[i])) wear.set(next)
-    }
-    for (const h of game.hits) {
-      if (h.type === 'boom') {
-        if (h.power === 3) { jolt(3, 0.85, 1, 10, 1); fx(2, h.x, h.y, 560, 34); fx(2, h.x, h.y, 380, 26, 5); spray(3, h.x, h.y, 60, 60, 20, 620); haptic.warn() }
-        else {
-          const big = h.power === 2
-          if (big) shout(0)
-          jolt(big ? 2.2 : 1.4, big ? 0.6 : 0.35, 0, big ? 7 : 3, big ? 0.7 : 0.3)
-          fx(0, h.x, h.y, big ? 330 : 240, big ? 38 : 32); fx(2, h.x, h.y, big ? 400 : 270, big ? 26 : 22)
-          spray(3, h.x, h.y, 30, 30, big ? 14 : 8, 460)
-          play('blast', big ? 1 : 0.7); haptic.warn()
-        }
-      } else if (h.type === 'bolt') {
-        r.bolts.push({ x: h.x, y: h.y, age: 0, look: r.n++ % 4 }); if (r.bolts.length > BOLTS) r.bolts.shift()
-        jolt(1.7, r.bolts.length > 1 ? 0.12 : 0.4, 1, 4, 0.4); fx(0, h.x, h.y, 190, 26); fx(2, h.x, h.y, 230, 20); spray(3, h.x, h.y, 20, 20, 6, 380)
-        play('thunder'); haptic.warn()
-      } else if (h.type === 'pull') {
-        if (h.power) { shout(3); fx(4, h.x, h.y, 340, 54); fx(5, h.x, h.y, 440, 46, 31); play('incursion'); jolt(0.6, 0.25, 2, 4, 0.5) }
-        else { shout(1); fx(4, h.x, h.y, 130, 30); fx(2, h.x, h.y, 220, 22); jolt(0.4, 0.2, 0, 3, 0.2) }
-      } else if (h.type === 'portal') {
-        if (h.power) { jolt(0.5, 0.2, 0, 0, 0.3); fx(2, h.x, h.y, 200, 18) }
-        else {
-          shout(2); play('portal'); fx(3, h.x, h.y, 180, 30); jolt(0.4, 0.25, 0, 5, 0.2)
-          const out = game.soon.find(e => e.type === 'exit')
-          if (out) fx(3, out.x, out.y, 230, 46)
-        }
-      } else if (h.type === 'quake') {
-        jolt(2.4, 0.5, 0, 7, 0.8); fx(2, h.x, h.y, 420, 26); fx(0, h.x, h.y, 220, 28); fx(1, h.x - 50, h.y, 130, 30); fx(1, h.x + 50, h.y, 130, 30); spray(3, h.x, h.y, 40, 10, 8, 420)
-        play('blast'); haptic.warn()
-      } else {
-        const b = level[h.id]
-        if (h.type !== 'break') { if (h.power !== 600) play('thud', Math.min(0.7, h.power / 1500)); if (h.type === 'crack') spray(b.mat, h.x, h.y, 8, 8, 2, 180); continue }
-        const main = b.kind === 'class'
-        if (b.kind === 'bell') play('bell'); else if (b.kind !== 'core') play(b.mat === 0 ? 'glass' : b.mat === 1 ? 'wood' : 'stone', main ? 1 : 0.55)
-        if (main) { haptic.tap(); jolt(0.9, 0, 0, 2, 0.1); fx(1, h.x, h.y, 120, 26) }
-        spray(b.mat, h.x, h.y, b.w * 0.8, b.h * 0.8, main ? 9 : 4, main ? 300 : 210)
-        if (main || b.kind === 'bell' || b.kind === 'core') {
-          const n = ++r.n
-          setPopups(p => [...p.slice(-7), { n, x: h.x, y: h.y, text: `+${b.points}`, big: b.points >= 400 }])
-        }
-        const biggest = level.reduce((a, x) => (x.kind === 'class' && x.points > a.points ? x : a), { points: 0, label: '' } as { points: number; label: string })
-        if (b.label && b.label === biggest.label && !r.boast) r.boast = `I destroyed ${b.label} in ${game.shotsUsed} ${game.shotsUsed === 1 ? 'shot' : 'shots'}.`
-        const now = score(game)
-        setPoints(now.points)
-        if (main && now.cleared) { r.slow = reduce ? 0 : 70; jolt(2, 0.7, 1, 12, 1) }
-      }
-    }
-  }, [game, level, reduce, wear])
-
-  const tick = useCallback(function loop(t: number) {
-    const r = run.current
-    if (!r.alive) return
-    // The last class falls in slow motion.
-    const pace = r.slow > 0 ? 0.35 : 1
-    r.acc = Math.min(r.acc + (t - (r.last || t)) / 1000 * pace, 0.05)
-    r.last = t
-    while (r.acc >= 1 / 60) {
-      r.acc -= 1 / 60
-      if (r.slow > 0) r.slow--
-      // A big hit holds the world still for a few frames, which is most of what makes it feel big.
-      if (r.stop > 0) r.stop--
-      else {
-        step(game)
-        show()
-        const p = game.ball
-        if (p && !reduce && game.tick % 2 === 0) {
-          r.chips.unshift({ x: p.x + (Math.random() - 0.5) * 16, y: p.y + (Math.random() - 0.5) * 16, vx: -p.vx * 0.05, vy: -40, size: game.diving ? 15 : 10, cell: 12 + Math.floor(Math.random() * 4), rot: 0, spin: 0.1 })
-          r.chips.length = Math.min(r.chips.length, CHIPS)
-        }
-        for (const c of r.chips) {
-          const ember = c.cell >= 12
-          c.vy += ember ? 4 : 15; c.x += c.vx / 60; c.y += c.vy / 60; c.rot += c.spin
-          if (ember) { c.size -= 0.3; c.vx *= 0.97 }
-          else if (c.y > -c.size * 0.4) { c.y = -c.size * 0.4; c.vx *= 0.8; c.vy *= -0.3; c.spin *= 0.6; c.size -= 0.3 }
-        }
-        r.chips = r.chips.filter(c => c.size > 1.5)
-      }
-      for (const e of r.fx) e.age += r.stop > 0 ? 0.4 : 1
-      r.fx = r.fx.filter(e => e.age < e.life)
-      for (const b of r.bolts) b.age += 1
-      r.bolts = r.bolts.filter(b => b.age < 16)
-      r.shake *= 0.89; r.flash *= 0.86; r.zoom *= 0.93
-    }
-    if (r.flash < 0.02) r.flash = 0
-    const frame = pack(game, r.chips, r.fx, r.bolts, reduce ? 0 : r.shake * 5 * Math.sin(t * 0.09), r.flash, r.tint, reduce ? 0 : r.zoom)
-    // The physics starts at the fork; ease the picture there from where the finger let go.
-    const ease = Math.max(0, 1 - game.tick / 5), b = level.length * 4
-    if (!game.used) { frame[b] += r.offset.x * ease; frame[b + 1] += r.offset.y * ease }
-    f.set(frame)
-    if (game.flying || r.chips.length || r.fx.length || r.flash) { r.raf = requestAnimationFrame(loop); if (game.flying) return }
-    if (!inAir.get()) return
-    inAir.set(false)
-    setFlying(false)
-    const over = score(game).cleared || game.shotsUsed >= WORLD.shots
-    if (!over) { setPower(p => (game.spent.includes(p) ? POWERS.findIndex((_, i) => !game.spent.includes(i)) : p)); return }
-    const won = score(game).cleared
-    setEnding(won ? 'won' : 'lost')
-    if (!won) r.timer = setTimeout(() => play('blast', 0.8), 700)
-    r.timer = setTimeout(finish, won ? 900 : 1900)
-  }, [f, finish, game, inAir, level, reduce, show])
+  useEffect(() => {
+    battle.listen({
+      points: setPoints,
+      power: i => { setSpentNow(true); setCry(c => ({ n: (c?.n ?? 0) + 1, text: POWER[i].cry })) },
+      settled: o => { setFlying(false); setOver(o); if (!o) setPower(p => (battle.game.spent.includes(p) ? powers.find(i => !battle.game.spent.includes(i)) ?? p : p)) },
+      ended: finish, sound: play, buzz: k => haptic[k](),
+    })
+  }, [battle, finish, powers])
+  useEffect(() => { battle.load(power) }, [battle, power])
 
   const launch = useCallback((x: number, y: number) => {
-    const r = run.current
-    const shot = { vx: Math.round(-x * WORLD.maxPull), vy: Math.round(-y * WORLD.maxPull), tap: -1, power }
-    if (!fire(game, shot)) return
-    r.shots.push(shot)
-    r.offset = { x: x * BAND, y: y * BAND }
-    r.last = 0; r.acc = 0
-    inAir.set(true)
+    if (!battle.launch(x, y)) return
     setFlying(true)
     setSpentNow(false)
-    setLeft3(WORLD.shots - game.shotsUsed)
-    play('launch'); haptic.tap()
-    cancelAnimationFrame(r.raf)
-    r.raf = requestAnimationFrame(tick)
-  }, [game, inAir, power, tick])
+    setSpent([...battle.game.spent])
+    setLeft(battle.game.shots - battle.game.shotsUsed)
+  }, [battle])
 
-  const unleash = useCallback(() => {
-    if (!game.flying || game.used || game.tap >= 0 || game.tick < 4 || !game.ball) return
-    game.tap = game.tick + 1
-    run.current.shots[run.current.shots.length - 1].tap = game.tap
-    haptic.select()
-  }, [game])
-
-  const pan = useMemo(() => Gesture.Pan().minDistance(0).maxPointers(1)
-    .onBegin(() => { if (inAir.get()) runOnJS(unleash)(); else held.set(1) })
+  // On the JS thread, next to the physics: the finger moves him directly, with no hop between threads.
+  const pan = useMemo(() => Gesture.Pan().runOnJS(true).minDistance(0).maxPointers(1)
+    .onBegin(() => { battle.skipIntro(); if (battle.game.flying) battle.unleash(); else battle.pull(0, 0) })
     .onUpdate(e => {
-      if (inAir.get()) return
+      if (!battle.held) return
       const len = Math.sqrt(e.translationX ** 2 + e.translationY ** 2), cap = Math.min(1, len / FULL_PULL)
-      aim.set(len ? { x: e.translationX / len * cap, y: e.translationY / len * cap } : { x: 0, y: 0 })
+      battle.pull(len ? e.translationX / len * cap : 0, len ? e.translationY / len * cap : 0)
     })
     .onFinalize(() => {
-      if (!held.get()) return
-      const { x, y } = aim.get()
-      held.set(0)
-      aim.set({ x: 0, y: 0 })
+      if (!battle.held) return
+      const { x, y } = battle.letGo()
       // A short pull is a change of mind, not a shot.
-      if (Math.sqrt(x * x + y * y) > 0.2 && !inAir.get()) runOnJS(launch)(x, y)
-    }), [aim, held, inAir, launch, unleash])
+      if (Math.sqrt(x * x + y * y) > 0.2) launch(x, y)
+    }), [battle, launch])
 
   // Buttons and keyboard aim, for anyone who can't or doesn't want to drag.
-  const showAim = useCallback((a: { angle: number; power: number }) => {
-    const rad = a.angle * Math.PI / 180, p = a.power / 100
-    held.set(1); aim.set({ x: -Math.cos(rad) * p, y: Math.sin(rad) * p })
-  }, [aim, held])
   const nudge = useCallback((da: number, dp: number) => {
+    if (battle.game.flying) return
     const next = { angle: Math.max(-10, Math.min(80, aimed.angle + da)), power: Math.max(30, Math.min(100, aimed.power + dp)) }
-    setAimed(next); showAim(next)
-  }, [aimed, showAim])
+    const rad = next.angle * Math.PI / 180, p = next.power / 100
+    setAimed(next); battle.skipIntro(); battle.pull(-Math.cos(rad) * p, Math.sin(rad) * p)
+  }, [aimed, battle])
   const shoot = useCallback(() => {
-    if (flying) { unleash(); return }
+    if (battle.game.flying) { battle.unleash(); return }
     const rad = aimed.angle * Math.PI / 180, p = aimed.power / 100
-    held.set(0); aim.set({ x: 0, y: 0 })
     launch(-Math.cos(rad) * p, Math.sin(rad) * p)
-  }, [aim, aimed, flying, held, launch, unleash])
+  }, [aimed, battle, launch])
   useEffect(() => {
     if (Platform.OS !== 'web' || done) return
     const key = (e: KeyboardEvent) => {
       const move = { ArrowUp: [3, 0], ArrowDown: [-3, 0], ArrowRight: [0, 5], ArrowLeft: [0, -5] }[e.key]
       const pick = Number(e.key) - 1
-      if (pick >= 0 && pick < 4 && !flying && !game.spent.includes(pick)) { setPower(pick); return }
+      if (powers.includes(pick) && !flying && !battle.game.spent.includes(pick)) { setPower(pick); return }
       if (move) { e.preventDefault(); nudge(move[0], move[1]) } else if (e.key === ' ' && (e.target as HTMLElement)?.tagName !== 'BUTTON') { e.preventDefault(); shoot() }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [done, flying, game, nudge, shoot])
+  }, [battle, done, flying, nudge, powers, shoot])
 
-  const at = level.length * 4
-  const quake = useAnimatedStyle(() => { const v = f.get(); return { transform: [{ translateX: v[at + 4] }, { translateY: v[at + 4] * 0.6 }, { scale: 1 + v[at + 7] * 0.05 }] } })
-  const loaded = !flying && left3 > 0 && !done
-  const used = WORLD.shots - left3
-  const hint = done || ending || (flying && spentNow) ? '' : flying ? `Tap to unleash ${POWER[power].cry}` : left3 === WORLD.shots && power === 0 ? 'Pick a power, pull back, let go' : POWER[power].hint
+  const draw = useCallback<SurfaceProps['draw']>((p, w, h, now) => battle.draw(p, w, h, now, floor, head), [battle, floor, head])
+  const hint = done || over || (flying && spentNow) ? '' : flying ? `Tap to unleash ${POWER[power].cry}` : left === shots && !rules && power === 0 ? 'Pick a power, pull back, let go' : POWER[power].hint
+  const skip = mode === 'conquest' && onNext && at === saved.conquest.masks.length && saved.conquest.losses >= 3
+    ? () => { update({ conquest: { masks: [...saved.conquest.masks, 0], losses: 0 } }); onNext() } : null
 
   return (
-    <View style={{ flex: 1, overflow: 'hidden' }} onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      <Stage floor={floor} near={ending ? 3 : used} ending={ending} />
-      <Rampart floor={floor} />
+    <View style={{ flex: 1, overflow: 'hidden' }} onLayout={e => setTall(e.nativeEvent.layout.height)}>
+      {tall > 0 && <Surface draw={draw} calm={battle.calm} paused={!focused} />}
       <GestureDetector gesture={pan}>
         <View style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none', userSelect: 'none', cursor: 'grab' } as object)]}
-          accessible accessibilityLabel={`${mode === 'week' ? 'Your week' : 'Today’s siege'}. ${left3} shots left. ${points} points.`}>
-          {k > 0 && (
-            <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, bottom: floor, width: 0, height: 0 }, quake]}>
-              <Image source={require('@/assets/event/sling-back.png')} style={{ position: 'absolute', left: (WORLD.sling.x - 35) * k, top: -110 * k, width: 69 * k, height: 110 * k }} accessible={false} />
-              <Band from={{ x: 97, y: -91 }} k={k} aim={aim} held={held} />
-              <Bricks level={level} k={k} f={f} wear={wear} held={held} inAir={inAir} />
-              {loaded && [0, 1, 2, 3, 4, 5, 6, 7].map(i => <Dot key={i} i={i} k={k} aim={aim} />)}
-              <Ball at={at} k={k} f={f} aim={aim} held={held} shown={loaded || flying} />
-              <Band from={{ x: 59, y: -91 }} k={k} aim={aim} held={held} />
-              <Image source={require('@/assets/event/sling-front.png')} style={{ position: 'absolute', left: (WORLD.sling.x - 35) * k, top: -110 * k, width: 69 * k, height: 110 * k }} accessible={false} />
-              {Array.from({ length: CHIPS }, (_, i) => <Pebble key={i} i={i} at={at} k={k} f={f} />)}
-              {Array.from({ length: FXS }, (_, i) => <Fx key={i} i={i} at={at} k={k} f={f} />)}
-              {Array.from({ length: BOLTS }, (_, i) => <Bolt key={i} i={i} at={at} k={k} f={f} />)}
-              <Popups list={popups} k={k} />
-            </Animated.View>
-          )}
-        </View>
+          accessible accessibilityLabel={`${mode === 'week' ? 'Your week' : rules ? `Level ${at + 1}, ${rules.title}` : 'Today’s siege'}. ${left} shots left. ${points} points.`} />
       </GestureDetector>
-      <Flash at={at} f={f} />
-      {cry && <Cry key={cry.n} text={cry.text} top={insets.top + 64} />}
+      {cry && <Cry key={cry.n} text={cry.text} tip={cry.tip} top={insets.top + 64} />}
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Tool icon={X} label="Leave the battle" onPress={onLeave} />
@@ -417,15 +351,15 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
           )}
           <View pointerEvents="none" style={{ alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 3, backgroundColor: 'rgba(5,12,9,0.78)', opacity: hint ? 1 : 0 }}><T center v="footnote" color={INK.ivory} numberOfLines={1} style={{ fontWeight: '700' }}>{hint || ' '}</T></View>
           <View pointerEvents="box-none" style={{ flexDirection: 'row', gap: 6, alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 440 }}>
-            <View pointerEvents="none" accessible accessibilityLabel={`${left3} shots left`} style={{ width: 40, height: 66 }}>
-              {Array.from({ length: WORLD.shots }, (_, i) => <Image key={i} source={ART.ball} style={{ position: 'absolute', left: i === 1 ? 14 : 0, top: i * 20, width: 26, height: 26, opacity: i < left3 ? 1 : 0.2 }} accessible={false} />)}
+            <View pointerEvents="none" accessible accessibilityLabel={`${left} shots left`} style={{ width: 40, height: 66 }}>
+              {Array.from({ length: shots }, (_, i) => <Image key={i} source={ART.ball} style={{ position: 'absolute', left: i % 2 ? 14 : 0, top: i * (shots > 3 ? 13.5 : 20), width: 26, height: 26, opacity: i < left ? 1 : 0.2 }} accessible={false} />)}
             </View>
             {POWER.map((p, i) => {
-              const spent = used > 0 && game.spent.includes(i), on = i === power && !spent
+              const banned = !powers.includes(i), gone = banned || spent.includes(i), on = i === power && !gone
               return (
-                <Press key={p.name} onPress={() => { haptic.select(); setPower(i) }} disabled={spent || flying || !!ending} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: spent }} accessibilityLabel={`${p.cry}. ${p.hint}.${spent ? ' Used.' : ''}`} style={{ flex: 1, opacity: spent ? 0.35 : 1 }}>
+                <Press key={p.name} onPress={() => { haptic.select(); setPower(i) }} disabled={gone || flying || over} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: gone }} accessibilityLabel={`${p.cry}. ${p.hint}.${banned ? ' Not allowed on this level.' : gone ? ' Used.' : ''}`} style={{ flex: 1, opacity: gone ? 0.35 : 1 }}>
                   <Plate metal={on ? 'cloth' : 'iron'} style={{ height: 62, alignItems: 'center', justifyContent: 'center', gap: 1, paddingBottom: 3 }}>
-                    <Image source={p.icon} style={{ width: 34, height: 34 }} accessible={false} />
+                    {banned ? <View style={{ height: 34, justifyContent: 'center' }}><Lock size={18} color="#CBD3CD" /></View> : <Image source={p.icon} style={{ width: 34, height: 34 }} accessible={false} />}
                     <T maxFontSizeMultiplier={1} numberOfLines={1} color={on ? '#FBE08A' : INK.ivory} style={{ fontSize: 12, lineHeight: 15, fontWeight: '700' }}>{p.name}</T>
                   </Plate>
                 </Press>
@@ -435,29 +369,33 @@ function Arena({ mode, day, level, onAgain, onLeave }: { mode: Mode; day: string
         </View>
       )}
 
-      {done && <Result mode={mode} done={done} claimed={claimed} onAgain={onAgain} onLeave={onLeave} />}
+      {done && <Result mode={mode} at={at} done={done} claimed={claimed} onAgain={onAgain} onNext={done.cleared ? onNext : null} onSkip={skip} onLeave={onLeave} />}
     </View>
   )
 }
 
 /** The name of the power, shouted once. */
-function Cry({ text, top }: { text: string; top: number }) {
+function Cry({ text, tip, top }: { text: string; tip?: string; top: number }) {
   const t = useSharedValue(0)
-  useEffect(() => { t.set(withSequence(withTiming(1, { duration: 130, easing: Easing.out(Easing.back(2)) }), withDelay(520, withTiming(2, { duration: 260 })))) }, [t])
+  const hold = tip ? 1500 : 520
+  useEffect(() => { t.set(withSequence(withTiming(1, { duration: 130, easing: Easing.out(Easing.back(2)) }), withDelay(hold, withTiming(2, { duration: 260 })))) }, [hold, t])
   const s = useAnimatedStyle(() => { const v = t.get(); return { opacity: v > 1 ? 2 - v : v, transform: [{ scale: v > 1 ? 1 + (v - 1) * 0.15 : 1.7 - v * 0.7 }] } })
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top }, s]}>
       <T center color="#E9FFB0" maxFontSizeMultiplier={1} style={[blackletter(58), { textShadowColor: '#0B4A30', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 1 }]}>{text}</T>
+      {!!tip && <T center v="headline" color={INK.ivory} style={{ textShadowColor: INK.black, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 3 }}>{tip}</T>}
     </Animated.View>
   )
 }
 
-function Result({ mode, done, claimed, onAgain, onLeave }: { mode: Mode; done: Done; claimed: { busy: boolean; text: string }; onAgain: () => void; onLeave: () => void }) {
+function Result({ mode, at, done, claimed, onAgain, onNext, onSkip, onLeave }: { mode: Mode; at: number; done: Done; claimed: { busy: boolean; text: string }; onAgain: () => void; onNext: (() => void) | null; onSkip: (() => void) | null; onLeave: () => void }) {
   const insets = useSafeAreaInsets()
   const rise = useSharedValue(0)
   useEffect(() => { rise.set(withSpring(1, { damping: 18, stiffness: 190 })) }, [rise])
   const enter = useAnimatedStyle(() => ({ opacity: Math.min(1, rise.get() * 1.4), transform: [{ translateY: (1 - rise.get()) * 90 }] }))
-  const title = done.cleared ? (mode === 'week' ? 'Your week has fallen' : 'The siege is won') : done.percent >= 60 ? 'Nearly rubble' : done.percent ? 'It still stands' : 'Not a scratch'
+  const title = done.cleared ? (mode === 'week' ? 'Your week has fallen' : mode === 'siege' ? 'The siege is won' : at === LEVELS.length - 1 ? 'Castle Doom is yours' : 'Level conquered') : done.percent >= 60 ? 'Nearly rubble' : done.percent ? 'It still stands' : 'Not a scratch'
+  const gold = LEVELS[at].gold
+  const goal = mode !== 'conquest' || !done.cleared || done.masks === 3 ? '' : `Win in ${gold} ${gold === 1 ? 'shot' : 'shots'} for all three masks.`
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(5,12,9,0.42)' }}>
       <Animated.View style={[{ paddingHorizontal: 12, paddingBottom: insets.bottom + 12 }, enter]}>
@@ -465,13 +403,15 @@ function Result({ mode, done, claimed, onAgain, onLeave }: { mode: Mode; done: D
         <Plate metal="iron" style={{ padding: 18, paddingBottom: 22, gap: 12 }}>
           <T center accessibilityRole="header" color={INK.ivory} style={blackletter(40)}>{title}</T>
           <View style={{ alignItems: 'center' }}><Masks won={done.masks} size={40} /></View>
-          <T center color="#C3CEC7">{done.smashed} of {done.classes} classes destroyed, {done.points.toLocaleString('en-US')} points</T>
+          <T center color="#C3CEC7">{done.smashed} of {done.classes} classes destroyed, {done.points.toLocaleString('en-US')} points{goal ? `\n${goal}` : ''}</T>
           {!!claimed.text && <T center v="subhead" accessibilityLiveRegion="polite" color={claimed.busy ? '#9DABA3' : '#FBE08A'} style={{ fontWeight: '600' }}>{claimed.text}</T>}
           <View style={{ gap: 8, marginTop: 4 }}>
-            <GoldButton wide title="Attack again" onPress={onAgain} />
+            {onNext && <GoldButton wide title="Next level" onPress={onNext} />}
+            <GoldButton wide metal={onNext ? 'steel' : 'gold'} title="Attack again" onPress={onAgain} />
+            {onSkip && !onNext && <GoldButton wide metal="steel" title="Skip this level" onPress={onSkip} />}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><GoldButton metal="cloth" title="Boast" onPress={() => router.push({ pathname: '/decree', params: { text: done.boast } })} /></View>
-              <View style={{ flex: 1 }}><GoldButton metal="iron" title="Done" onPress={onLeave} /></View>
+              <View style={{ flex: 1 }}><GoldButton metal="iron" title={mode === 'conquest' ? 'Map' : 'Done'} onPress={onLeave} /></View>
             </View>
           </View>
         </Plate>

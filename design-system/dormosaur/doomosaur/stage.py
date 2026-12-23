@@ -2,6 +2,7 @@
 Everything is authored here at native pixel size. Land shapes: Natural Earth 1:110m (public domain)."""
 import sys, json, math, numpy as np
 from PIL import Image, ImageDraw
+import heroes
 OUT, TS = sys.argv[1], sys.argv[2]
 K = '#050C09'
 def rgb(c): return tuple(int(c[i:i+2], 16) for i in (1, 3, 5))
@@ -133,7 +134,7 @@ b = np.tile(BAY, (h//4+1, W//4+1))[:h, :W]
 a = new(W, h); lv = np.round(np.clip(halo+b*.25, 0, 1)*4)/4; a[..., :3] = rgb('#9BFF7A'); a[..., 3] = (lv*120).astype(np.uint8); save(a, 'castle-glow', 3)
 
 # ── Rampart ──
-gh = 72; x, y = grid(W, gh); a = new(W, gh); n = fbm(W, gh, 7, 41)
+gh = 72; x, y = grid(W, gh); a = new(W, gh); n = fbm(W, gh, 7, 41, 3, True)
 put(a, y >= 0, '#2B3A35')
 for row in range(5):
     y0 = 9+row*13; off = (row % 2)*15
@@ -146,7 +147,7 @@ for row in range(5):
     for k in range(-1, 6):
         x0 = k*30+(row % 2)*15; put(a, (x == x0) & (y > 9+row*13) & (y < 22+row*13), '#0B120F')
 put(a, y < 9, '#4F665D'); put(a, y < 1, K); put(a, (y >= 1) & (y < 3), '#8FA79B'); put(a, (y >= 7) & (y < 9), '#22302B'); put(a, (x % 25 == 0) & (y > 2) & (y < 8), '#33443E')
-moss = (y < 4+5*fbm(W, 1, 6, 77)[0][None, :]**1.5*1.6) & (y >= 1); put(a, moss, '#2B7449'); put(a, moss & (y < 3), '#5FB373'); put(a, moss & ~shift(moss, 0, -1) & (y > 3), '#174D33')
+moss = (y < 4+5*fbm(W, 1, 6, 77, 3, True)[0][None, :]**1.5*1.6) & (y >= 1); put(a, moss, '#2B7449'); put(a, moss & (y < 3), '#5FB373'); put(a, moss & ~shift(moss, 0, -1) & (y > 3), '#174D33')
 RUNES = ['x.x|.x.|.x.|x.x', 'xxx|x..|xx.|x..', '.x.|x.x|.x.|.x.', 'x..|xx.|x.x|x..', 'xxx|.x.|x.x|x.x', 'x.x|xxx|..x|..x']
 for k, s in enumerate(RUNES[:5]):
     for j, line in enumerate(s.split('|')):
@@ -250,10 +251,9 @@ def slab(w, h, mat, kind, stage, seed):
             gone = (np.abs(x+.5-qx)+np.abs(y+.5-qy)) < q; a[gone] = 0; put(a, grow(gone) & ~gone & (a[..., 3] > 0), c['o'])
     return a
 cells = {}
-CR, PI, BE = [42, 51, 60, 66], [18, 42, 51, 60, 69, 75], [84, 90, 96, 132, 180]
+PI, BE = [18, 42, 75], [84, 90, 96, 132, 180]
 for m in range(3):
     for s in range(3):
-        for h0 in CR: cells[f'c{m}{h0}{s}'] = slab(44, round(h0/1.5), m, 'crate', s, 100+m*50+h0+s)
         for h0 in PI: cells[f'p{m}{h0}{s}'] = slab(12 if h0 == 18 else 8, round(h0/1.5), m, 'pillar', s, 300+m*50+h0+s)
         for w0 in BE: cells[f'b{m}{w0}{s}'] = slab(round(w0/1.5), 8, m, 'beam', s, 500+m*50+w0+s)
 # power core: iron cage round a living green cell
@@ -266,34 +266,54 @@ def core(s):
     for q in ((3, 3), (23, 3), (3, 26), (23, 26)): put(a, np.hypot(x-q[0], y-q[1]) < 1.5, '#CBD3CD')
     put(a, (y == 1) & body, '#98A5A0'); put(a, (y == 28) & body, '#222B29'); return a
 for s in range(3): cells[f'k{s}'] = core(s)
-# faces: calm, blink, scared, hurt
-def face(k):
-    a = new(30, 13); x, y = grid(30, 13)
-    for sgn, ex in ((-1, 8), (1, 21)):
-        e = np.hypot((x-ex)/(4.6 if k == 2 else 4.2), (y-5.5)/(5.6 if k == 2 else 4.6)) <= 1
-        if k == 1: put(a, (y == 6) & (np.abs(x-ex) <= 4), K); put(a, (y == 7) & (np.abs(x-ex) <= 2), K); continue
-        if k == 3:
-            for d in range(-3, 4): a[5+d, ex+d] = (*rgb(K), 255); a[5+d, ex-d] = (*rgb(K), 255); a[5+d, min(ex+d+1, 29)] = (*rgb(K), 255); a[5+d, ex-d+1] = (*rgb(K), 255)
-            continue
-        put(a, grow(e), K); put(a, e, '#FFFFFF'); p = (np.abs(x-ex+(1 if k == 0 else 2)) <= (1 if k == 0 else .6)) & (np.abs(y-6) <= (1.6 if k == 0 else .6)); put(a, p, K)
-        if k == 0: put(a, e & (y <= 3), K)
-    m = {0: (y == 11) & (np.abs(x-14.5) <= 2), 1: (y == 11) & (np.abs(x-14.5) <= 2), 2: np.hypot((x-14.5)/2.6, (y-10)/2.4) <= 1, 3: ((y == 10+((x.astype(int)) % 2))) & (np.abs(x-14.5) <= 3)}[k]
-    put(a, m, K); return a
-for k in range(4): cells[f'f{k}'] = face(k)
+# champions, and the cracks that spread over them
+cells.update(heroes.cells())
+for s0 in (1, 2):
+    a = new(44, 44); m = np.zeros((44, 44), bool); r = np.random.default_rng(6+s0)
+    for q in range(3 if s0 == 1 else 7):
+        an = q*2.4+s0; sx, sy = 22+21*math.cos(an), 22+21*math.sin(an); pts = walk(m, sx, sy, 15 if s0 == 1 else 20, an+math.pi+(r.random()-.5), r)
+        if len(pts) > 5: px, py, d0 = pts[len(pts)//2]; walk(m, px, py, 8, d0+(1 if q % 2 else -1), r)
+    put(a, shift(m, 1, 1), '#FFFFFF', 110); put(a, m, K); a[~((np.abs(grid(44, 44)[0]-21.5) < 21) & (np.abs(grid(44, 44)[1]-21.5) < 21))] = 0; cells[f'x{s0}'] = a
+# doomsteel: nothing breaks it. Upright walls, floating ledges and sliding gates
+def steel(w, h, kind):
+    a = new(w, h); x, y = grid(w, h); n = fbm(w, h, 6, w*7+h); up = h > w
+    put(a, x >= 0, '#2B3632'); put(a, n > .56, '#34423D'); put(a, n < .36, '#222B28')
+    t, s, L = (y, x, h) if up else (x, y, w); W0 = w if up else h
+    put(a, s <= 2, '#6E807A'); put(a, s == 1, '#A9B8B1'); put(a, s >= W0-3, '#161D1B')
+    for q in range(10, L-6, 20): put(a, t == q, '#0B120F'); put(a, t == q+1, '#55645F')
+    for q in range(5, L-2, 10): put(a, (np.abs(t-q) < 1) & ((s == 3) | (s == W0-4)), '#CBD3CD')
+    c0 = W0//2
+    if kind == 'gate':
+        for q in range(0, L, 9): put(a, (np.abs(s-c0+.5) <= 2.6) & (((t+np.abs(s-c0+.5)) % 9) < 3), '#DDAF45')
+        put(a, (t < 5) | (t >= L-5), '#A67522'); put(a, (t == 1) | (t == L-4), '#FBE08A')
+    else:
+        for q in range(16, L-6, 20): put(a, np.abs(t-q)+np.abs(s-c0+.5) < 3.6, '#0B120F'); put(a, np.abs(t-q)+np.abs(s-c0+.5) < 2.6, '#1B9A4C'); put(a, np.abs(t-q)+np.abs(s-c0+.5) < 1.3, '#D9FF8A')
+    if kind == 'wall': put(a, y < 4, '#4F665D'); put(a, y == 1, '#A9B8B1'); put(a, y == 4, '#0B120F')
+    put(a, (x == 0) | (y == 0) | (x == w-1) | (y == h-1), K)
+    for qx, qy in ((0, 0), (w-1, 0), (0, h-1), (w-1, h-1)): a[qy, qx] = 0
+    return a
+for h0 in (90, 120, 150, 180, 210, 240): cells[f'sw{h0}'] = steel(12, round(h0/1.5), 'wall')
+for w0 in (96, 132, 180, 264): cells[f'sl{w0}'] = steel(round(w0/1.5), 10, 'ledge')
+for h0 in (90, 120): cells[f'sg{h0}'] = steel(12, round(h0/1.5), 'gate')
+# an energy shield, three frames of shimmer
+for k in range(3):
+    S = 60; a = new(S, S); x, y = grid(S, S); X, Y = x-29.5, y-29.5; e = (np.abs(X)**3.2+np.abs(Y)**3.2)**(1/3.2); hexa = np.abs(((x+(np.floor(y/6) % 2)*4) % 8)-3.5)+np.abs((y % 6)-2.5)*.9
+    b = np.tile(BAY, (15, 15)); ins = e < 28; put(a, ins, '#4EE07A', 46); put(a, ins & (hexa > 4.1), '#B8FF6A', 105); put(a, ins & (e > 24), '#7BEB6E', 130); put(a, (e >= 26.4) & ins, '#E9FFB0', 235); put(a, (e >= 28) & (e < 29.2), '#0E5A36', 220)
+    band = ((X+Y+k*22) % 66); put(a, ins & (band < 5), '#F6FFE0', 130); cells[f'w{k}'] = a
 # rubble: four pieces of each material, plus green embers
 r = np.random.default_rng(8)
 for m in range(4):
     for k in range(4):
         a = new(9, 9); an = np.sort(r.random(3 if m == 0 else 5)*2*np.pi); q = poly(9, 9, [(4.5+math.cos(t)*4.2, 4.5+math.sin(t)*4.2*(1 if m != 1 else .5)) for t in an]) | ((np.hypot(*(v-4 for v in grid(9, 9)))) < 1.6)
         c = MAT[m] if m < 3 else dict(b='#7BEB6E', l='#F6FFE0', o='#158A4B'); put(a, grow(q), c['o']); put(a, q, c['b']); put(a, q & ~shift(q, 0, 1), c['l']); cells[f'r{m}{k}'] = a
-order = sorted(cells, key=lambda k: -cells[k].shape[0]); AW = 420; px = py = row = 0; rects = {}; rows = []
+order = sorted(cells, key=lambda k: -cells[k].shape[0]); AW = 500; px = py = row = 0; rects = {}; rows = []
 for k in order:
     h0, w0 = cells[k].shape[:2]
     if px+w0+2 > AW: px = 0; py += row+2; row = 0
     rects[k] = [px+1, py+1, w0, h0]; px += w0+2; row = max(row, h0)
 AH = py+row+3; at = new(AW, AH)
 for k, (X, Y, w0, h0) in rects.items(): at[Y:Y+h0, X:X+w0] = cells[k]
-save(at, 'blocks', 4, 128)
+save(at, 'blocks', 4)
 
 # ── Effects: rows of ten 80 px frames ──
 F, N = 80, 10; x, y = grid(F, F); X, Y = x-39.5, y-39.5; R = np.hypot(X, Y); T = np.arctan2(Y, X)
