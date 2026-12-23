@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
 import type { ClassEntry } from './repo'
+import { RULES, type Shot } from '@/event/sim'
+import type { SeasonView } from '@/event/season'
 
 /** A free-tier limit was reached; the app should open the Pro paywall. */
 export class UpgradeError extends Error {
@@ -46,7 +48,7 @@ async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?
   }
   const json = await res.json().catch(() => ({}))
   if (res.status === 402 && json.upgrade) throw new UpgradeError(json.error || 'This is a Pro feature.', json.feature ?? null)
-  if (!res.ok || json.success === false) throw new Error(json.error || 'Something went wrong. Try again.')
+  if (!res.ok || json.success === false) throw Object.assign(new Error(json.error || 'Something went wrong. Try again.'), { status: res.status })
   return json as T
 }
 
@@ -135,3 +137,7 @@ export const proApi = {
 
 export type Announcement={course:string,date:string,action:string,room:string,start:string,end:string,excerpt:string}
 export const readAnnouncement=(image:string)=>post<{changes:Announcement[]}>('/api/announcements/parse',{image},AI_TIMEOUT_MS)
+
+/** DOOMOSAUR: sends the shots of a siege. The server replays them and works out the score itself. */
+export const submitSiege = (day: string, shots: Shot[]) =>
+  post<{ view: SeasonView }>('/api/doomosaur/score', { rules: RULES, day, shots })

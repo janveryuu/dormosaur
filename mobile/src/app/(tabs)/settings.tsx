@@ -6,14 +6,15 @@ import {
   MessageSquareText, RefreshCw, ScanLine, Sparkles, type LucideIcon,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { Alert, Platform, ScrollView, Switch, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { rise } from '@/design/motion'
 import { elevation, radius, useTheme, type ThemePref } from '@/design/theme'
+import { useSeason } from '@/event/season'
 import { useApp } from '@/state/app'
 import { proApi } from '@/lib/api'
-import { LargeTitle, Press, Segmented, T } from '@/ui'
+import { LargeTitle, Press, Segmented, T, webThumb } from '@/ui'
 import { Avatar } from '@/ui/avatar'
 import { ProBadge } from '@/ui/pro-badge'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
@@ -26,12 +27,13 @@ const SITE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://dormosaur.xyz').replac
 
 /** The Settings tab: profile, Pro, schedule tools, appearance and account. */
 export default function Settings() {
-  const { c, pref, setPref } = useTheme()
+  const { c, pref, setPref, doom } = useTheme()
   const insets = useSafeAreaInsets()
   const { profile, session, signOut, demo } = useApp()
   const name = profile?.name || 'Student'
   const details = [profile?.year, profile?.school].filter(Boolean).join(' · ')
   const { isPro } = useMyPro()
+  const { phase, saved, update } = useSeason()
   const [restoring, setRestoring] = useState(false)
 
   const open = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Could not open link', 'Please try again in a moment.'))
@@ -106,8 +108,21 @@ export default function Settings() {
           </Section>
         </Animated.View>
 
-        <Animated.View entering={rise(5)} style={{ gap: 10 }}>
-          <Label>Appearance</Label>
+        {(phase === 'live' || saved.farewell) && (
+          <Animated.View entering={rise(5)}>
+            <Section title="Doomosaur">
+              {phase === 'live' ? (
+                <>
+                  <Toggle title="Villain theme" on={saved.theme} onChange={theme => update({ met: true, theme })} />
+                  <Toggle title="Event sounds" on={saved.sound} onChange={sound => update({ sound })} last />
+                </>
+              ) : <Toggle title="Dormo wears the costume" on={saved.costume} onChange={costume => update({ costume })} last />}
+            </Section>
+          </Animated.View>
+        )}
+
+        <Animated.View entering={rise(5)} style={{ gap: 10, opacity: doom ? 0.5 : 1 }} pointerEvents={doom ? 'none' : 'auto'}>
+          <Label>{doom ? 'Appearance (paused by the villain theme)' : 'Appearance'}</Label>
           <Segmented<ThemePref> value={pref} onChange={setPref} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
         </Animated.View>
 
@@ -173,6 +188,16 @@ function Section({ title, children }: { title?: string; children: React.ReactNod
     <View style={{ gap: 10 }}>
       {title && <Label>{title}</Label>}
       <View style={{ backgroundColor: c.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }}>{children}</View>
+    </View>
+  )
+}
+
+function Toggle({ title, on, onChange, last }: { title: string; on: boolean; onChange: (on: boolean) => void; last?: boolean }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginLeft: 16, paddingRight: 14, borderBottomWidth: last ? 0 : 0.5, borderColor: c.line }}>
+      <T v="body" style={{ flex: 1, fontWeight: '500' }}>{title}</T>
+      <Switch {...webThumb} value={on} onValueChange={onChange} accessibilityLabel={title} trackColor={{ true: c.green, false: c.fillStrong }} thumbColor="#fff" />
     </View>
   )
 }

@@ -140,7 +140,8 @@
           ]
         }
       ],
-      "./plugins/with-android-release"
+      "./plugins/with-android-release",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }]
     ],
     "experiments": {
       "typedRoutes": true,

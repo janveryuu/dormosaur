@@ -6,6 +6,8 @@ import Animated, {
   withDelay, withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated'
 import { useTheme } from '@/design/theme'
+import { ART } from '@/event/pieces'
+import { useSeason } from '@/event/season'
 import { T, haptic } from './index'
 
 /** The official Dormo artwork, one pose per mood. */
@@ -41,7 +43,10 @@ type Props = {
  * Rests completely when the system asks for reduced motion.
  */
 export function Dormo({ mood = 'hi', size = 120, lines, hops = true, shadow = true, style }: Props) {
-  const { c } = useTheme()
+  const { c, doom } = useTheme()
+  const { saved } = useSeason()
+  // In costume for the event, and afterwards for anyone who kept it. Cooking, sleeping and thinking stay as they are.
+  const dressed = (doom || (saved.farewell && saved.costume)) && ['hi', 'welcome', 'cheer', 'jump', 'student', 'comfy'].includes(mood)
   const reduce = useReducedMotion()
   const breathe = useSharedValue(0)
   const sway = useSharedValue(0)
@@ -120,7 +125,7 @@ export function Dormo({ mood = 'hi', size = 120, lines, hops = true, shadow = tr
       )}
       <Pressable onPress={onTap} accessibilityRole="button" accessibilityLabel="Dormo, the Dormosaur mascot. Tap to say hi." hitSlop={8}>
         <Animated.View style={body}>
-          <Image source={DORMO[mood]} style={{ width: size, height: size }} contentFit="contain" />
+          <Image source={dressed ? (mood === 'cheer' || mood === 'jump' ? ART.roar : ART.royal) : DORMO[mood]} style={{ width: size, height: size }} contentFit="contain" />
         </Animated.View>
       </Pressable>
       {shadow && <Animated.View pointerEvents="none" style={[{ width: size * 0.55, height: size * 0.07, marginTop: -size * 0.05, borderRadius: 99, backgroundColor: '#0A1710' }, shade]} />}

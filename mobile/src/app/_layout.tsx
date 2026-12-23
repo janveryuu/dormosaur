@@ -1,6 +1,7 @@
 import '@/lib/web-shims'
 import { Platform } from 'react-native'
 import { LifeProvider } from '@/state/life'
+import { useFonts } from 'expo-font'
 import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
@@ -8,6 +9,8 @@ import { useEffect, useState } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ThemeProvider, useTheme } from '@/design/theme'
+import { SeasonScenes } from '@/event/scenes'
+import { SeasonProvider } from '@/event/season'
 import { AppProvider, useApp } from '@/state/app'
 import { AnimatedSplash } from '@/ui/splash'
 import { UpdatePrompt } from '@/ui/update-prompt'
@@ -17,6 +20,8 @@ SplashScreen.preventAutoHideAsync()
 function Routes() {
   const { ready, demo, session, profile } = useApp()
   const { c, dark } = useTheme()
+  // Only event titles use it, and they fall back to the system font until it is in.
+  useFonts({ Jacquard24: require('@/assets/event/Jacquard24.ttf') })
   const signedIn = demo || !!session
   const onboarded = demo || !!profile?.onboarding_completed
 
@@ -90,10 +95,14 @@ function Routes() {
             <Stack.Screen name="copilot" />
             <Stack.Screen name="meal-pick" options={{ ...sheet, sheetAllowedDetents: [0.7, 1] }} />
             <Stack.Screen name="recipe/[slug]" />
+            {/* Swiping back would fight pulling the slingshot. */}
+            <Stack.Screen name="smash" options={{ gestureEnabled: false, animation: 'fade' }} />
+            <Stack.Screen name="decree" />
           </Stack.Protected>
         </Stack>
       </>
       {overlay}
+      {!splash && signedIn && onboarded && <SeasonScenes />}
       {!splash && <UpdatePrompt />}
     </>
   )
@@ -108,7 +117,9 @@ export default function RootLayout() {
         <ThemeProvider>
           <AppProvider>
             <LifeProvider>
-              <Routes />
+              <SeasonProvider>
+                <Routes />
+              </SeasonProvider>
             </LifeProvider>
           </AppProvider>
         </ThemeProvider>

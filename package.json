@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node tests/campus.mjs && tsx --test tests/live.test.ts && node scripts/test-copilot.mjs && node --test tests/hardening.test.mjs && node scripts/test-schedule-scanner.mjs && tsx --test tests/scanner.test.ts tests/sales-summary.test.ts && node scripts/test-template-registry.mjs",
+    "test": "node tests/campus.mjs && tsx tests/doomosaur.mjs && tsx --test tests/live.test.ts && node scripts/test-copilot.mjs && node --test tests/hardening.test.mjs && node scripts/test-schedule-scanner.mjs && tsx --test tests/scanner.test.ts tests/sales-summary.test.ts && node scripts/test-template-registry.mjs",
     "test:copilot:live": "node scripts/test-copilot.mjs --live",
     "typecheck": "tsc --noEmit",
     "android:build": "cd mobile && npx eas-cli@latest build -p android --profile preview",

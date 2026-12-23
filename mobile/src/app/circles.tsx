@@ -41,8 +41,10 @@ import {
 } from '@/lib/circle'
 import { commonSlots } from '@/lib/live'
 import { supabase } from '@/lib/supabase'
+import { ThroneCard } from '@/event/pieces'
+import { useSeason } from '@/event/season'
 import { useLife } from '@/state/life'
-import { Button, Press, T, haptic } from '@/ui'
+import { Button, Press, T, haptic, webThumb } from '@/ui'
 import { BottomSheet } from '@/ui/bottom-sheet'
 import { AvatarStack, FriendAvatar } from '@/ui/friend-avatar'
 import { notice } from '@/ui/notice'
@@ -58,6 +60,7 @@ const activity = (name: string) => ACTIVITIES.find((a) => a.name === name) ?? AC
 export default function Circles() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
+  const { phase } = useSeason()
   const params = useLocalSearchParams<{ code?: string; focus?: string }>()
   const { me, snap, status, refresh, run, mine, firstName, now } = useCircle()
   const [busy, setBusy] = useState('')
@@ -142,6 +145,12 @@ export default function Circles() {
           onToggle={toggleShare}
         />
       </Animated.View>
+
+      {phase === 'live' && (
+        <Press onPress={() => router.push('/smash')} scale={0.98} accessibilityLabel="Open the throne room">
+          <View pointerEvents="none"><ThroneCard compact /></View>
+        </Press>
+      )}
 
       {status === 'offline' && (
         <Press onPress={refresh} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.lg, backgroundColor: c.warnSoft }}>
@@ -320,7 +329,7 @@ function Hero({ shared, open, friendsFree, busy, disabled, onToggle }: { shared:
           <T v="headline" color="#0F3D2A">Share my free time</T>
           <T v="footnote" color="#2E5C45">{shared ? 'Friends can see it · turns off after 2 hours' : 'Hidden · only you can see it'}</T>
         </View>
-        <Switch
+        <Switch {...webThumb}
           accessibilityLabel="Share my free time"
           value={shared}
           disabled={busy || disabled}

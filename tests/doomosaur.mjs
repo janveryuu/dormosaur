@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import * as S from '../lib/doomosaur/sim.ts'
+
+// ── One game, two copies ──
+assert.equal(readFileSync('lib/doomosaur/sim.ts', 'utf8').replace(/\r/g, ''), readFileSync('mobile/src/event/sim.ts', 'utf8').replace(/\r/g, ''), 'sim.ts copies drifted')
+assert.ok(!/Math\.(sin|cos|tan|atan|pow|random|hypot|exp|log)|Date/.test(readFileSync('lib/doomosaur/sim.ts', 'utf8')), 'non-deterministic maths in sim.ts')
+
+// ── Fortresses stand still until hit, and every siege can be won ──
+let seed = 11
+const rnd = () => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x6d2b79f5 | 0; return ((seed ^ (seed >>> 13)) >>> 0) / 2 ** 32 }
+const aim = () => { const a = (6 + rnd() * 50) * Math.PI / 180, v = 780 + rnd() * 298; return { vx: Math.round(Math.cos(a) * v), vy: -Math.round(Math.sin(a) * v), slam: -1 } }
+const stands = (level, name) => {
+  const g = S.newGame(level)
+  S.fire(g, { vx: -300, vy: -100, slam: -1 })
+  while (g.flying) S.step(g)
+  g.bodies.forEach((b, i) => {
+    assert.ok(b.alive && b.hp === b.full, `${name}: block ${i} damaged at rest`)
+    assert.ok(Math.abs(b.x - level[i].x) < 4 && Math.abs(b.y - level[i].y) < 4, `${name}: block ${i} drifted`)
+  })
+}
+const days = [...Array(19)].map((_, i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10))
+for (const day of days) {
+  const level = S.siegeLevel(day)
+  stands(level, day)
+  // A player reads what is left standing before each shot, so the search does too.
+  let won = false
+  for (let run = 0; run < 6 && !won; run++) {
+    let shots = []
+    for (let n = 0; n < 3 && !won; n++) {
+      const tries = [...Array(40)].map(() => { const s = [...shots, { ...aim(), slam: rnd() < 0.4 ? 12 + Math.floor(rnd() * 25) : -1 }]; return { s, r: S.replay(level, s) } })
+      const top = tries.sort((x, y) => y.r.points - x.r.points)[0]
+      shots = top.s; won = top.r.cleared
+    }
+  }
+  assert.ok(won, day + ' cannot be cleared')
+}
+const cls = (n, d = 1, mins = 90) => [...Array(n)].map((_, i) => ({ code: 'C' + i, subject: 'S', days: ['Mon', 'Tue', 'Wed'].slice(0, d), start: '08:00', end: `${String(8 + Math.floor((mins + i * 17) / 60)).padStart(2, '0')}:${String((mins + i * 17) % 60).padStart(2, '0')}`, color: 1 }))
+for (let n = 0; n <= 14; n++) for (const d of [1, 3]) for (const mins of [30, 90, 240]) {
+  const level = S.scheduleLevel(cls(n, d, mins))
+  stands(level, `schedule ${n}x${d}x${mins}`)
+  assert.ok(Math.min(...level.map(b => b.y - b.h / 2)) > -480, 'taller than the screen')
+}
+const shots = [aim(), aim(), { ...aim(), slam: 14 }]
+assert.deepEqual(S.replay(S.siegeLevel('2027-01-02'), shots), S.replay(S.siegeLevel('2027-01-02'), shots))
+for (const bad of [null, [], [{ vx: 1.5, vy: 0, slam: -1 }], [{ vx: 9000, vy: 0, slam: -1 }], [{ vx: NaN, vy: 0, slam: -1 }], [1], Array(4).fill(shots[0]), [{ vx: 1, vy: 1, slam: 1e9 }]])
+  assert.equal(S.validShots(bad), false)
+
+// ── Database ──
+const db = new PGlite({ extensions: { pgcrypto } })
+await db.exec(`create schema extensions; create extension pgcrypto with schema extensions;
+  create role anon; create role authenticated; create role service_role; create schema auth;
+  create table auth.users(id uuid primary key);
+  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;`)
+for (const f of ['0004_study_invite', '0005_campus', '0007_doomosaur']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
+const ids = (await db.query('insert into auth.users select gen_random_uuid() from generate_series(1,3) returning id')).rows.map(r => r.id)
+const as = async (role, i, sql, args = []) => {
+  await db.exec('reset role'); await db.query("select set_config('test.uid',$1,false)", [i === null ? '' : ids[i]])
+  if (role) await db.exec('set role ' + role)
+  try { return (await db.query(sql, args)).rows[0]?.r } finally { await db.exec('reset role') }
+}
+const view = i => as('authenticated', i, 'select public.doomosaur() r')
+const today = async (off = 0) => as(null, null, `select ((now() at time zone 'Asia/Manila')::date + ${off})::text r`)
+const submit = async (i, points, day) => as('service_role', null, 'select public.doomosaur_submit($1,$2,$3,2,$4) r', [ids[i], day ?? await today(), points, JSON.stringify(shots)])
+
+assert.equal((await view(0)).enabled, false, 'must ship switched off')
+assert.equal((await submit(0, 500)).error, 'closed')
+await db.exec("update public.event_config set enabled = true, starts_at = now() - interval '1 day', ends_at = now() + interval '1 day'")
+await assert.rejects(as('authenticated', 0, 'select public.doomosaur_submit($1,current_date,99999,3,$2) r', [ids[0], '[]']), /permission denied/)
+await assert.rejects(as('authenticated', 0, 'select public.doomosaur_view($1) r', [ids[1]]), /permission denied/)
+await assert.rejects(as('anon', null, 'select public.doomosaur() r'), /permission denied/)
+await assert.rejects(as('authenticated', 0, 'select score r from public.event_scores'), /permission denied/)
+await assert.rejects(as('authenticated', 0, 'update public.event_config set enabled=true'), /permission denied/)
+
+const campus = (i, op, args = {}) => as('authenticated', i, 'select public.campus($1,$2) r', [op, JSON.stringify(args)])
+await campus(1, 'connect', { code: await campus(0, 'code', { name: 'Ana' }), name: 'Ben' })
+await submit(0, 900); await submit(1, 1200); await submit(2, 9000)
+assert.deepEqual((await view(0)).throne.map(x => [x.name, x.score, x.me]), [['Ben', 1200, false], ['Ana', 900, true]], 'only your Circle, best first')
+assert.equal((await submit(1, 300)).throne[0].score, 1200, 'a worse round never lowers a score')
+await submit(0, 1200)
+assert.equal((await view(0)).throne[0].name, 'Ben', 'a tie does not take the throne')
+assert.equal((await submit(0, 1, await today(-3))).error, 'day'); assert.equal((await submit(0, 1, await today(1))).error, 'day')
+await campus(0, 'block', { peer: ids[1] })
+assert.equal((await view(0)).throne.length, 1); assert.equal((await view(1)).throne.length, 1, 'blocking hides both ways')
+let last; for (let i = 0; i < 45; i++) last = await submit(2, 5)
+assert.equal(last.error, 'slow')
+await db.exec('update public.event_config set enabled = false')
+assert.equal((await submit(0, 5)).error, 'closed', 'stop switch')
+await db.query('delete from auth.users where id=$1', [ids[2]])
+assert.equal(await as(null, null, 'select count(*)::int r from public.event_scores where owner=$1', [ids[2]]), 0, 'account deletion')
+await db.close()
+console.log(`Doomosaur passed: ${days.length} sieges stable and winnable, 90 schedules stable, replay, tamper, throne, limits, stop switch`)

@@ -11,7 +11,7 @@ import { formatTime, minutesOf } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { openPaywall } from '@/lib/pro'
 import { ProPill, useMyPro } from '@/ui/pro-gate'
-import { Empty, NavHeader, Press, T, haptic } from '@/ui'
+import { Empty, NavHeader, Press, T, haptic, webThumb } from '@/ui'
 import { WebPushCard } from '@/ui/web-push-card'
 
 const LEADS: Alarm['lead'][] = [15, 30, 60]
@@ -41,7 +41,7 @@ export default function Alarms() {
             <T v="footnote" color={c.onGreen} style={{ opacity: 0.85 }}>{Platform.OS === 'web' ? 'Notifies you before every class.' : 'Rings before every class, even offline.'}</T>
           </View>
           {alarms.length > 0 && (
-            <Switch value={allOn} onValueChange={v => { haptic.select(); void saveAlarms(alarms.map(a => ({ ...a, enabled: v }))) }}
+            <Switch {...webThumb} value={allOn} onValueChange={v => { haptic.select(); void saveAlarms(alarms.map(a => ({ ...a, enabled: v }))) }}
               trackColor={{ true: 'rgba(255,255,255,0.4)', false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" accessibilityLabel="All alarms" />
           )}
         </Animated.View>
@@ -61,7 +61,7 @@ export default function Alarms() {
                   <T v="title1" color={a.enabled ? c.ink : c.ink3} style={{ fontVariant: ['tabular-nums'], fontWeight: '300', letterSpacing: -1 }}>{ringAt(a, start)}</T>
                   <T v="footnote" color={c.ink2} numberOfLines={1}>{a.code || a.subject} · {(cls?.days ?? [a.day]).join(' ')} · {a.lead} min before</T>
                 </View>
-                <Switch value={a.enabled} onValueChange={v => { haptic.select(); saveAlarm({ ...a, enabled: v }) }}
+                <Switch {...webThumb} value={a.enabled} onValueChange={v => { haptic.select(); saveAlarm({ ...a, enabled: v }) }}
                   trackColor={{ true: c.green, false: c.fillStrong }} thumbColor="#fff" accessibilityLabel={`Alarm for ${a.subject}`} />
               </Press>
               {expanded && (

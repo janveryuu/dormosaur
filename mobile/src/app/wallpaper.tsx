@@ -14,7 +14,7 @@ import { WALLPAPER_THEMES } from '@/lib/wallpapers'
 import { openPaywall } from '@/lib/pro'
 import { ProLock, useMyPro } from '@/ui/pro-gate'
 import { useApp } from '@/state/app'
-import { Button, Group, NavHeader, Press, Row, Segmented, T, haptic } from '@/ui'
+import { Button, Group, NavHeader, Press, Row, Segmented, T, haptic, webThumb } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { LockGuides, ScheduleCanvas, scheduleText, type CanvasLayout } from '@/ui/schedule-canvas'
 import { Sym } from '@/ui/symbol'
@@ -161,8 +161,8 @@ function WallpaperScreen() {
             <Segmented<CanvasLayout> value={layout} onChange={setLayout} options={[{ value: 'list', label: 'List' }, { value: 'grid', label: 'Timetable' }]} />
           </View>
           <Group footer="The schedule sits between the Lock Screen clock and the flashlight and camera buttons, and resizes to fit your week.">
-            <Row title="Show rooms" right={<Switch value={rooms} onValueChange={v => { haptic.select(); setRooms(v) }} trackColor={{ true: c.green }} accessibilityLabel="Show rooms" />} />
-            <Row title="Lock Screen preview" last right={<Switch value={guides} onValueChange={v => { haptic.select(); setGuides(v) }} trackColor={{ true: c.green }} accessibilityLabel="Lock Screen preview" />} />
+            <Row title="Show rooms" right={<Switch {...webThumb} value={rooms} onValueChange={v => { haptic.select(); setRooms(v) }} trackColor={{ true: c.green }} accessibilityLabel="Show rooms" />} />
+            <Row title="Lock Screen preview" last right={<Switch {...webThumb} value={guides} onValueChange={v => { haptic.select(); setGuides(v) }} trackColor={{ true: c.green }} accessibilityLabel="Lock Screen preview" />} />
           </Group>
           <Group>
             <Row title="Share as text" onPress={shareText} last right={<Sym name="text.alignleft" fallback={ShareIcon} size={17} color={c.ink3} />} />
