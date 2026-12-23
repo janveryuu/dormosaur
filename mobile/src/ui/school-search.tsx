@@ -1,4 +1,4 @@
-import { Plus, School as SchoolIcon, Search, X } from 'lucide-react-native'
+import { Plus, School as SchoolIcon, Search, X } from '@/ui/icons'
 import { useMemo } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'

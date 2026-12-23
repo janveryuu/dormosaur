@@ -1,20 +1,18 @@
-import { SymbolView, type SFSymbol, type SymbolWeight } from 'expo-symbols'
-import type { LucideIcon } from 'lucide-react-native'
-import { Platform } from 'react-native'
+import type { SFSymbol, SymbolWeight } from 'expo-symbols'
+import type { LucideIcon } from '@/ui/icons'
 
-/**
- * One icon system for the app: SF Symbols on iOS (native weight, optical
- * alignment), with a single-stroke Lucide fallback on Android and web.
- */
-export function Sym({ name, fallback: Fallback, size = 22, color, weight = 'medium' }: {
+export type SymProps = {
   name: SFSymbol
   fallback: LucideIcon
   size?: number
   color: string
   weight?: SymbolWeight
-}) {
-  const stroke = weight === 'semibold' || weight === 'bold' ? 2.2 : 1.9
-  const fb = <Fallback size={size} color={color} strokeWidth={stroke} />
-  if (Platform.OS !== 'ios') return fb
-  return <SymbolView name={name} size={size} tintColor={color} weight={weight} resizeMode="scaleAspectFit" fallback={fb} style={{ width: size, height: size }} />
+}
+
+/**
+ * One icon system for the app: a single-stroke Lucide icon on Android and web, an SF Symbol on
+ * iOS (symbol.ios.tsx). Kept apart because expo-symbols brings a 1 MB icon font to Android and web.
+ */
+export function Sym({ fallback: Icon, size = 22, color, weight = 'medium' }: SymProps) {
+  return <Icon size={size} color={color} strokeWidth={weight === 'semibold' || weight === 'bold' ? 2.2 : 1.9} />
 }

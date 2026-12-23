@@ -1,17 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { Session } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert } from 'react-native'
+import { Alert, AppState as Device } from 'react-native'
 import { avatar } from '@/lib/avatar'
 import { clearScheduledAlarms, registerForServerPush, unregisterServerPush } from '@/lib/notifications'
 import { pro } from '@/lib/pro'
 import * as repo from '@/lib/repo'
 import type { Alarm, ClassEntry, Deadline, GroceryItem, Meal, MealPlanEntry, Profile } from '@/lib/repo'
-import { isConfigured, supabase } from '@/lib/supabase'
+import { isConfigured, storedSession, supabase } from '@/lib/supabase'
 import { demoAlarms, demoClasses, demoDeadlines, demoGrocery, demoMealPlan, demoProfile } from './demo'
 
 type AppState = {
-  loadFailed:boolean
+  /** Nothing is known about this student yet: the load failed and no copy is saved on the device. */
+  loadFailed: boolean
   ready: boolean
   demo: boolean
   session: Session | null
@@ -57,7 +58,35 @@ type Data = {
 }
 
 const EMPTY: Data = { profile: null, classes: [], alarms: [], deadlines: [], mealPlan: [], grocery: [] }
+const SLICES = Object.keys(EMPTY) as (keyof Data)[]
 const DEMO: Data = { profile: demoProfile, classes: demoClasses, alarms: demoAlarms, deadlines: demoDeadlines, mealPlan: demoMealPlan, grocery: demoGrocery }
+
+/**
+ * The last data seen for each student, kept on the device so the app opens with it at once
+ * (and without a connection) while the fresh copy loads.
+ */
+const SAVED = 'dormosaur.data.v1.'
+const savedKey = (id: string) => SAVED + id
+async function readSaved(id: string): Promise<Data | null> {
+  try {
+    const saved = JSON.parse((await AsyncStorage.getItem(savedKey(id))) ?? 'null') as Data | null
+    // Only a finished profile: an unfinished one would send the student to onboarding on old information.
+    if (!saved?.profile?.onboarding_completed || saved.profile.id !== id) return null
+    return SLICES.every(k => k === 'profile' || Array.isArray(saved[k])) ? { ...EMPTY, ...saved } : null
+  } catch {
+    return null
+  }
+}
+/** Nobody is signed in: no student's data stays on the device. */
+const clearSaved = async () => {
+  try {
+    await AsyncStorage.multiRemove((await AsyncStorage.getAllKeys()).filter(k => k.startsWith(SAVED)))
+  } catch {}
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/** Coming back to the app after this long quietly checks for changes made on another device. */
+const STALE = 5 * 60000
 
 function emptyProfile(id: string): Profile {
   return {
@@ -66,7 +95,7 @@ function emptyProfile(id: string): Profile {
   }
 }
 
-function useKitchenSave<T>(owner: string | undefined, items: T[], apply: (items: T[]) => void, write: (owner: string, items: T[]) => Promise<void>) {
+function useKitchenSave<T>(owner: string | undefined, items: T[], apply: (items: T[]) => void, write: (owner: string, items: T[], before: T[]) => Promise<void>) {
   const current = useRef({ owner, shown: items, persisted: items, pending: 0, queue: Promise.resolve() })
   useEffect(() => {
     const store = current.current
@@ -92,7 +121,7 @@ function useKitchenSave<T>(owner: string | undefined, items: T[], apply: (items:
     active.pending += 1
     const save = active.queue.then(async () => {
       try {
-        await write(owner, next)
+        await write(owner, next, active.persisted)
         active.persisted = next
         return true
       } catch (error) {
@@ -118,7 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authChecked, setAuthChecked] = useState(demo)
   const [session, setSession] = useState<Session | null>(null)
   const [data, setData] = useState<Data>(demo ? DEMO : EMPTY)
-  const [loadFailed,setLoadFailed]=useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const dataRef = useRef<Data>(data)
   const userId = session?.user.id
@@ -142,49 +171,115 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const patchPlan = useCallback((mealPlan: MealPlanEntry[]) => patch({ mealPlan }), [patch])
   const patchGrocery = useCallback((grocery: GroceryItem[]) => patch({ grocery }), [patch])
-  const saveKitchenPlan = useKitchenSave(userId, data.mealPlan, patchPlan, repo.setMealPlan)
-  const saveKitchenGrocery = useKitchenSave(userId, data.grocery, patchGrocery, repo.setGrocery)
+  const queuePlan = useKitchenSave(userId, data.mealPlan, patchPlan, repo.setMealPlan)
+  const queueGrocery = useKitchenSave(userId, data.grocery, patchGrocery, repo.setGrocery)
 
-  const load = useCallback(async (id: string) => {
+  // Which slices are being saved, and when each last finished: a load that started earlier must not undo them.
+  const edits = useRef({ seq: 0, saving: new Map<keyof Data, number>(), saved: new Map<keyof Data, number>() })
+  const tracked = useCallback(async <T,>(keys: readonly (keyof Data)[], save: () => Promise<T>): Promise<T> => {
+    const { saving, saved } = edits.current
+    for (const k of keys) saving.set(k, (saving.get(k) ?? 0) + 1)
     try {
+      return await save()
+    } finally {
+      const seq = ++edits.current.seq
+      for (const k of keys) {
+        saving.set(k, (saving.get(k) ?? 1) - 1)
+        saved.set(k, seq)
+      }
+    }
+  }, [])
+  const saveKitchenPlan = useCallback((update: (items: MealPlanEntry[]) => MealPlanEntry[]) => tracked(['mealPlan'], () => queuePlan(update)), [tracked, queuePlan])
+  const saveKitchenGrocery = useCallback((update: (items: GroceryItem[]) => GroceryItem[]) => tracked(['grocery'], () => queueGrocery(update)), [tracked, queueGrocery])
+
+  /** Whose data is on screen (saved or fresh), when it was last fresh, and whether a load is running. */
+  const known = useRef<{ id: string | null; at: number; loading: string | null }>({ id: null, at: 0, loading: null })
+
+  const load = useCallback(async (id: string, quiet = false) => {
+    const started = edits.current.seq
+    known.current.loading = id
+    try {
+      // Without a valid session the database answers "no rows" instead of an error, which would look like an empty account.
+      const { data: { session: valid } } = await supabase.auth.getSession()
+      if (valid?.user.id !== id) throw new Error('Check your connection and try again.')
       const [profile, classes, alarms, deadlines, mealPlan, grocery] = await Promise.all([
         repo.getProfile(id), repo.getClasses(id), repo.getAlarms(id), repo.getDeadlines(id), repo.getMealPlan(id), repo.getGrocery(id),
       ])
       if (activeUserRef.current !== id) return
+      if (!profile && dataRef.current.profile) throw new Error('Check your connection and try again.')
+      const fresh: Data = { profile, classes, alarms, deadlines, mealPlan, grocery }
+      const { saving, saved } = edits.current
+      // Slices that did not change keep their identity, so nothing redraws or reschedules for them.
+      const changed = SLICES.filter(k => !saving.get(k) && (saved.get(k) ?? 0) <= started && !same(dataRef.current[k], fresh[k]))
+      if (changed.length) commit(d => ({ ...d, ...Object.fromEntries(changed.map(k => [k, fresh[k]])) }))
+      known.current.id = id
+      known.current.at = Date.now()
       setLoadFailed(false)
-      const loaded = { profile, classes, alarms, deadlines, mealPlan, grocery }
-      dataRef.current = loaded
-      setData(loaded)
     } catch (e) {
-      if(activeUserRef.current===id)setLoadFailed(true)
-      report(e)
+      if (activeUserRef.current !== id) return
+      const shown = known.current.id === id
+      if (!shown) setLoadFailed(true)
+      if (!shown || !quiet) Alert.alert('Could not refresh', e instanceof Error ? e.message : 'Try again.')
     } finally {
+      if (known.current.loading === id) known.current.loading = null
       if (activeUserRef.current === id) setLoadedFor(id)
     }
-  }, [])
+  }, [commit])
 
   // Data loads from the auth callbacks (not a render-driven effect) when the user changes.
   useEffect(() => {
     if (demo) return
+    let active = true
     let current: string | null = null
-    const apply = (next: Session | null) => {
-      setSession(next)
+    const apply = (next: Session | null, saved: Data | null = null) => {
+      // A routine token refresh is not a change anyone can see.
+      setSession(old => (old && next && same(old.user, next.user) ? old : next))
       const id = next?.user.id ?? null
       if (id === current) return
       current = id
       activeUserRef.current = id ?? undefined
-      if (id) load(id)
-      else {
-        dataRef.current = EMPTY
-        setData(EMPTY)
-        setLoadedFor(null)
-      }
+      known.current = { id: saved ? id : null, at: 0, loading: null }
+      if (!id) clearSaved()
+      commit(() => saved ?? EMPTY)
+      setLoadedFor(saved ? id : null)
+      if (id) load(id, true)
     }
-    supabase.auth.getSession().then(({ data: { session: s } }) => { apply(s); setAuthChecked(true) })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => apply(next))
-    return () => sub.subscription.unsubscribe()
-  }, [demo, load])
+    const catchUp = () => {
+      const { at, loading } = known.current
+      if (current && !loading && Date.now() - at > STALE) load(current, true)
+    }
+    const open = async () => {
+      const stored = await storedSession()
+      const saved = stored && (await readSaved(stored.user.id))
+      if (active && stored && saved && !current) {
+        apply(stored, saved)
+        setAuthChecked(true)
+      }
+      const { data: { session: s }, error } = await supabase.auth.getSession()
+      if (!active) return
+      // No connection to renew the session is not a sign-out: keep showing the saved data.
+      if (s || !current || !isAuthRetryableFetchError(error)) apply(s)
+      if (!s && !error) clearSaved()
+      setAuthChecked(true)
+    }
+    open()
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'INITIAL_SESSION') return // `open` handles the first one.
+      apply(next)
+      if (event === 'TOKEN_REFRESHED') catchUp()
+    })
+    const device = Device.addEventListener('change', s => { if (s === 'active') catchUp() })
+    return () => {
+      active = false
+      sub.subscription.unsubscribe()
+      device.remove()
+    }
+  }, [demo, load, commit])
 
+  useEffect(() => {
+    if (demo || !userId || loadedFor !== userId || known.current.id !== userId) return
+    AsyncStorage.setItem(savedKey(userId), JSON.stringify(data)).catch(() => {})
+  }, [demo, userId, loadedFor, data])
 
   useEffect(() => {
     if (!demo && userId && ready) registerForServerPush()
@@ -205,7 +300,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!userId) return false
       const ownerAtStart = userId
       try {
-        await fn(ownerAtStart)
+        await tracked(keys, () => fn(ownerAtStart))
         return true
       } catch (e) {
         if (activeUserRef.current === ownerAtStart) {
@@ -217,7 +312,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     return {
-      loadFailed,ready, demo, session, ...data,
+      loadFailed, ready, demo, session, ...data,
       refresh: async () => { if (!demo && userId) await load(userId) },
 
       saveProfile(p) {
@@ -349,6 +444,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...(uidBeforeOut ? [`dormosaur.onboarding.draft.${uidBeforeOut}`, `dormosaur.pay.draft.v1.${uidBeforeOut}`] : []),
         ]).catch(() => {})
         await supabase.auth.signOut()
+        known.current = { id: null, at: 0, loading: null }
+        await clearSaved()
         activeUserRef.current = undefined
         dataRef.current = EMPTY
         setData(EMPTY)
@@ -356,7 +453,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSession(null)
       },
     }
-  }, [loadFailed,ready, demo, session, data, userId, load, commit, patch, saveKitchenPlan, saveKitchenGrocery])
+  }, [loadFailed, ready, demo, session, data, userId, load, commit, patch, tracked, saveKitchenPlan, saveKitchenGrocery])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

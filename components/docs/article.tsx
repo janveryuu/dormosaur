@@ -131,6 +131,7 @@ export function Article({ page }: { page: DocPage }) {
           {page.title}
         </h1>
         <p className="mt-4 text-[19px] leading-relaxed text-[#56645B]">{page.description}</p>
+        {['','install','import','wallpaper-widgets','recipes'].includes(page.slug) && <Link className="mt-5 inline-flex rounded-xl bg-[#173A2C] px-5 py-3 font-semibold text-white" href={'/#'+(page.slug==='import'?'scanner':page.slug==='recipes'?'app-preview':page.slug==='wallpaper-widgets'?'features':'install')}>{page.slug==='install'||!page.slug?'Open setup guide':'See the app in action'} →</Link>}
 
         {headings.length > 0 && (
           <details className="mt-8 rounded-2xl border border-black/[0.07] bg-[#F8FAF7] px-4 py-3 xl:hidden">

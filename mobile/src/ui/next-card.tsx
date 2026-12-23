@@ -1,9 +1,10 @@
 import { router } from 'expo-router'
-import { Clock3, MapPin, User } from 'lucide-react-native'
+import { Clock3, MapPin, User } from '@/ui/icons'
 import { View } from 'react-native'
 import type { SFSymbol } from 'expo-symbols'
-import type { LucideIcon } from 'lucide-react-native'
+import type { LucideIcon } from '@/ui/icons'
 import { radius, useTheme, type SubjectTone } from '@/design/theme'
+import { Plate } from '@/event/pieces'
 import type { NextClass } from '@/lib/time'
 import { formatTime, splitDuration } from '@/lib/time'
 import { Press, T } from './index'
@@ -27,23 +28,24 @@ function countdown(ms: number) {
  * colour (the one the student picked for it in Schedule).
  */
 export function NextCard({ next, now }: { next: NextClass; now: Date }) {
-  const { subject } = useTheme()
-  const tone = subject(next.entry.color)
+  const { subject, doom } = useTheme()
+  // On event days the next class is the one bright steel plate on the screen.
+  const tone = doom ? { name: 'Steel', bg: '#CBD3CD', bar: '#2B7449', ink: '#0E1C15' } : subject(next.entry.color)
   const e = next.entry
   const startDay = new Date(next.startsAt); startDay.setHours(0, 0, 0, 0)
   const today = new Date(now); today.setHours(0, 0, 0, 0)
   const dayGap = Math.round((startDay.getTime() - today.getTime()) / 86400000)
 
-  const status = next.live ? 'Happening now' : dayGap === 0 ? 'Up next' : dayGap === 1 ? 'Tomorrow' : next.startsAt.toLocaleDateString(undefined, { weekday: 'long' })
+  const status = next.live ? (doom ? 'Under siege now' : 'Happening now') : dayGap === 0 ? (doom ? 'Next to fall' : 'Up next') : dayGap === 1 ? 'Tomorrow' : next.startsAt.toLocaleDateString(undefined, { weekday: 'long' })
   const trailing = next.live
     ? `${countdown(next.endsAt.getTime() - now.getTime())} left`
     : dayGap === 0 ? `in ${countdown(next.startsAt.getTime() - now.getTime())}` : formatTime(e.start)
   const progress = next.live ? Math.min(1, Math.max(0, (now.getTime() - next.startsAt.getTime()) / (next.endsAt.getTime() - next.startsAt.getTime()))) : 0
 
-  return (
+  const card = (
     <Press onPress={() => router.push({ pathname: '/class', params: { id: e.id } })} scale={0.98}
       accessibilityLabel={`${status}: ${e.code || e.subject}, ${trailing}`}
-      style={{ borderRadius: radius.lg, backgroundColor: tone.bg, borderWidth: 1, borderColor: tone.bar + '55', overflow: 'hidden' }}>
+      style={{ borderRadius: radius.lg, backgroundColor: doom ? undefined : tone.bg, borderWidth: doom ? 0 : 1, borderColor: tone.bar + '55', overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T v="footnote" color={tone.ink} style={{ fontWeight: '700', flex: 1, opacity: 0.8 }}>{status}</T>
@@ -69,6 +71,7 @@ export function NextCard({ next, now }: { next: NextClass; now: Date }) {
       </View>
     </Press>
   )
+  return doom ? <Plate metal="steel">{card}</Plate> : card
 }
 
 function Fact({ tone, sf, icon, text }: { tone: SubjectTone; sf: SFSymbol; icon: LucideIcon; text: string }) {

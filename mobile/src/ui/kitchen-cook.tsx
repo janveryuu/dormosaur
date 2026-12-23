@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useKeepAwake } from 'expo-keep-awake'
-import { Check, ChevronLeft, Timer, X } from 'lucide-react-native'
+import { Check, ChevronLeft, Timer, X } from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, AppState, Modal, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

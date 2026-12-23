@@ -21,7 +21,7 @@ import {
   WifiOff,
   X,
   type LucideIcon,
-} from 'lucide-react-native'
+} from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, Share, Switch, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -41,8 +41,10 @@ import {
 } from '@/lib/circle'
 import { commonSlots } from '@/lib/live'
 import { supabase } from '@/lib/supabase'
+import { ThroneCard } from '@/event/pieces'
+import { useSeason } from '@/event/season'
 import { useLife } from '@/state/life'
-import { Button, Press, T, haptic } from '@/ui'
+import { Button, Press, T, haptic, webThumb } from '@/ui'
 import { BottomSheet } from '@/ui/bottom-sheet'
 import { AvatarStack, FriendAvatar } from '@/ui/friend-avatar'
 import { notice } from '@/ui/notice'
@@ -58,6 +60,7 @@ const activity = (name: string) => ACTIVITIES.find((a) => a.name === name) ?? AC
 export default function Circles() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
+  const { phase } = useSeason()
   const params = useLocalSearchParams<{ code?: string; focus?: string }>()
   const { me, snap, status, refresh, run, mine, firstName, now } = useCircle()
   const [busy, setBusy] = useState('')
@@ -104,7 +107,7 @@ export default function Circles() {
   if (!me)
     return (
       <Shell top={insets.top}>
-        <EmptyCard image={require('@/assets/mascots/pawi-hi.png')} title="Sign in to use Circles" body="Circles connects you with classmates to find breaks you share." />
+        <EmptyCard image={require('@/assets/mascots/dormosaur-greeting.webp')} title="Sign in to use Circles" body="Circles connects you with classmates to find breaks you share." />
       </Shell>
     )
 
@@ -142,6 +145,12 @@ export default function Circles() {
           onToggle={toggleShare}
         />
       </Animated.View>
+
+      {phase === 'live' && (
+        <Press onPress={() => router.push('/smash')} scale={0.98} accessibilityLabel="Open the throne room">
+          <View pointerEvents="none"><ThroneCard compact /></View>
+        </Press>
+      )}
 
       {status === 'offline' && (
         <Press onPress={refresh} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.lg, backgroundColor: c.warnSoft }}>
@@ -189,7 +198,7 @@ export default function Circles() {
       ) : !friends.length ? (
         <Animated.View entering={rise(3)}>
           <EmptyCard
-            image={require('@/assets/mascots/pawi-hi.png')}
+            image={require('@/assets/mascots/dormosaur-greeting.webp')}
             title="Circles are better with friends"
             body="Add a classmate and Dormo will spot the breaks you both have free."
             steps={['Send your code privately', 'Your friend types it in', 'See shared breaks instantly']}
@@ -313,14 +322,14 @@ function Hero({ shared, open, friendsFree, busy, disabled, onToggle }: { shared:
           <T v="title1" color="#0F3D2A" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{open ? `${Math.floor(open / 2)}h${open % 2 ? ' 30m' : ''} free` : 'Fully booked'}</T>
           <T v="subhead" color="#2E5C45">{open ? 'Open time in your next 24 hours, 8 AM to 8 PM.' : 'No open half-hours left today.'}</T>
         </View>
-        <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 96, height: 96, marginTop: -2, marginRight: -6 }} contentFit="contain" accessible={false} />
+        <Image source={require('@/assets/mascots/dormosaur-greeting.webp')} style={{ width: 96, height: 96, marginTop: -2, marginRight: -6 }} contentFit="contain" accessible={false} />
       </View>
       <View style={{ margin: 8, marginTop: 0, padding: 14, paddingLeft: 16, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.6)', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <T v="headline" color="#0F3D2A">Share my free time</T>
           <T v="footnote" color="#2E5C45">{shared ? 'Friends can see it · turns off after 2 hours' : 'Hidden · only you can see it'}</T>
         </View>
-        <Switch
+        <Switch {...webThumb}
           accessibilityLabel="Share my free time"
           value={shared}
           disabled={busy || disabled}
@@ -639,7 +648,7 @@ function Focus({ initial }: { initial?: string }) {
           {running ? (
             <T style={{ fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.1}>{text}</T>
           ) : (
-            <Image source={require('@/assets/mascots/dormosaur-you-got-this.png')} style={{ width: 60, height: 60 }} contentFit="contain" accessible={false} />
+            <Image source={require('@/assets/mascots/dormosaur-you-got-this.webp')} style={{ width: 60, height: 60 }} contentFit="contain" accessible={false} />
           )}
         </View>
         <View style={{ flex: 1, gap: 4 }}>

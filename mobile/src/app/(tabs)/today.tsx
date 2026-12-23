@@ -1,12 +1,15 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import type { SFSymbol } from 'expo-symbols'
-import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react-native'
-import { Platform, ScrollView, View } from 'react-native'
-import Animated from 'react-native-reanimated'
+import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from '@/ui/icons'
+import { useState } from 'react'
+import { Platform, RefreshControl, View } from 'react-native'
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { rise } from '@/design/motion'
 import { elevation, radius, useTheme } from '@/design/theme'
+import { CapeHeader, SmashCard } from '@/event/pieces'
+import { useSeason } from '@/event/season'
 import type { ClassEntry } from '@/lib/repo'
 import { formatRecipeTime, recipeBySlug, recipes } from '@/lib/recipes'
 import { changeKind, dateKey, resolveDay, type Change } from '@/lib/live'
@@ -23,9 +26,20 @@ import { TAB_CLEARANCE } from '@/ui/tab-bar'
 import { InstallBanner } from '@/ui/install-banner'
 
 export default function Today() {
-  const { c, dark } = useTheme()
+  const { c, dark, doom } = useTheme()
   const insets = useSafeAreaInsets()
-  const { profile, classes, deadlines, mealPlan, saveDeadline } = useApp()
+  const { profile, classes, deadlines, mealPlan, saveDeadline, refresh } = useApp()
+  const { phase } = useSeason()
+  const [masked, setMasked] = useState(false)
+  const [pulling, setPulling] = useState(false)
+  const scroll = useSharedValue(0)
+  const onScroll = useAnimatedScrollHandler(e => { scroll.set(e.contentOffset.y) })
+  // Doomosaur lowers his mask while he fetches the latest from your account.
+  async function reload() {
+    setPulling(true); setMasked(true)
+    await Promise.all([refresh(), new Promise(r => setTimeout(r, 700))])
+    setPulling(false); setMasked(false)
+  }
   const now = useNow()
   const today = dayOf(now)
   const { life } = useLife()
@@ -61,9 +75,11 @@ export default function Today() {
   const dayLine = !todays.length ? 'No classes today' : left === 0 ? 'Classes done for today' : `${left} ${left === 1 ? 'class' : 'classes'} left today`
 
   return (
-    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_CLEARANCE + insets.bottom, paddingHorizontal: 20, gap: 32 }} showsVerticalScrollIndicator={false}>
+    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16}
+      refreshControl={doom && Platform.OS !== 'web' ? <RefreshControl refreshing={pulling} onRefresh={reload} tintColor={c.green} colors={[c.green]} progressBackgroundColor={c.card} progressViewOffset={insets.top} /> : undefined}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_CLEARANCE + insets.bottom, paddingHorizontal: 20, gap: 32 }} showsVerticalScrollIndicator={false}>
       {/* Header */}
-      <Animated.View entering={rise(0)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+      {doom ? <CapeHeader name={first} date={dateLabel} line={left ? `${left} ${left === 1 ? 'class' : 'classes'} left to conquer` : 'Nothing left to conquer'} scroll={scroll} masked={masked} onMask={() => setMasked(!masked)} /> : <Animated.View entering={rise(0)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="largeTitle" accessibilityRole="header">{greeting(now)}{first ? `,\n${first}` : ''}</T>
           <T v="subhead" color={c.ink2}>{dateLabel} · {dayLine}</T>
@@ -72,7 +88,7 @@ export default function Today() {
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: dark ? c.fill : c.card, alignItems: 'center', justifyContent: 'center', marginTop: 2, borderWidth: dark ? 0 : 0.5, borderColor: c.line }}>
           <Sym name="gearshape" fallback={Settings} size={21} color={c.ink} />
         </Press>
-      </Animated.View>
+      </Animated.View>}
 
       <InstallBanner />
 
@@ -91,6 +107,8 @@ export default function Today() {
           </Press>
         )}
       </Animated.View>
+
+      {phase === 'live' && <Animated.View entering={rise(2)} style={{ marginTop: -16 }}><SmashCard /></Animated.View>}
 
       {/* Shortcuts */}
       <Animated.View entering={rise(2)} style={{ flexDirection: 'row', gap: 10 }}>
@@ -146,7 +164,7 @@ export default function Today() {
           </Section>
         </Animated.View>
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   )
 }
 
@@ -238,7 +256,7 @@ function FriendsNow() {
         {friends.length ? (
           <AvatarStack people={(free.length ? free : friends)} size={40} />
         ) : (
-          <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
+          <Image source={require('@/assets/mascots/dormosaur-greeting.webp')} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
         )}
         <View style={{ flex: 1, gap: 2 }}>
           <T v="headline" numberOfLines={1}>{title}</T>

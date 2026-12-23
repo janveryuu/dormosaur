@@ -2,7 +2,7 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { ShieldCheck } from 'lucide-react-native'
+import { ShieldCheck } from '@/ui/icons'
 import { useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
@@ -28,7 +28,7 @@ export default function Welcome() {
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1A12' }}>
       <StatusBar style="light" />
-      <Image source={require('@/assets/images/welcome-bg.png')} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />
+      <Image source={require('@/assets/images/welcome-bg.webp')} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />
       <LinearGradient
         colors={['rgba(12,26,18,0.05)', 'rgba(12,26,18,0.2)', 'rgba(12,26,18,0.9)', '#0C1A12']}
         locations={[0, 0.42, 0.66, 1]}

@@ -26,7 +26,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
       <hr className="my-11 border-black/[0.08]" />
-      <section className="space-y-5">
+      <section id={title.toLowerCase().replaceAll(" ", "-")} className="space-y-5">
         <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#0A1710]">{title}</h2>
         {children}
       </section>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
     >
       <SiteNav apkUrl={APK_PATH} alwaysPill />
 
-      <main className="mx-auto max-w-[760px] px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
+      <main className="public-guide mx-auto max-w-[760px] px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
         <header>
           <h1
             className="text-[46px] leading-[1.02] tracking-[-0.02em] text-[#0A1710] sm:text-[60px]"
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             What Dormosaur collects, why it needs it, and how you stay in control. No ads, and we never sell your data.
           </p>
           <p className="mt-4 text-[14px] text-[#5A6B61]">Last updated {UPDATED}</p>
-        </header>
+        <nav className="mt-5 flex flex-wrap gap-4 underline underline-offset-4"><a href="#what-we-collect">Data collected</a><a href="#scans-and-ask-dormo">AI scans</a><a href="#on-your-phone">On your phone</a></nav></header>
 
         <Section title="Who we are">
           <p className={p}>

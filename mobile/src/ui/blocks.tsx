@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Check, MapPin } from 'lucide-react-native'
+import { Check, MapPin } from '@/ui/icons'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated'

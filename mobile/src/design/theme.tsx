@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Platform, useColorScheme } from 'react-native'
 
 /**
@@ -60,6 +60,34 @@ const dark: typeof light = {
   shadow: '#000000',
 }
 
+/** DOOMOSAUR event skin: worn steel on castle stone, old gold for anything you can press. */
+const doom: typeof light = {
+  scheme: 'dark',
+  bg: '#151C19',
+  grouped: '#151C19',
+  card: '#2B3632',
+  elevated: '#34413C',
+  fill: '#222C28',
+  fillStrong: '#3A4742',
+  line: 'rgba(243,239,223,0.12)',
+  ink: '#F3EFDF',
+  ink2: '#C3CEC7',
+  ink3: '#9DABA3',
+  green: '#DDAF45',
+  greenBright: '#FBE08A',
+  mint: '#FBE08A',
+  greenSoft: 'rgba(221,175,69,0.16)',
+  greenInk: '#FBE08A',
+  onGreen: '#1E1503',
+  danger: '#FF8279',
+  dangerSoft: 'rgba(255,130,121,0.16)',
+  warn: '#FFC53D',
+  warnSoft: 'rgba(255,197,61,0.14)',
+  glass: '#434F4C',
+  glassBorder: '#050C09',
+  shadow: '#000000',
+}
+
 export type Palette = typeof light
 
 /** Subject tones (1–5): soft fill, accent bar, readable ink. */
@@ -78,6 +106,13 @@ const subjectsDark: typeof subjectsLight = {
   4: { name: 'Apricot', bg: 'rgba(229,174,128,0.16)', bar: '#EDBB91', ink: '#F6E0CC' },
   5: { name: 'Lavender', bg: 'rgba(168,151,222,0.18)', bar: '#B6A7E6', ink: '#E2DBF7' },
 }
+const subjectsDoom: typeof subjectsLight = {
+  1: { name: 'Sky', bg: '#2A3A4A', bar: '#8FB2EA', ink: '#E3ECF8' },
+  2: { name: 'Sage', bg: '#2B4036', bar: '#8DC4A5', ink: '#E0F0E6' },
+  3: { name: 'Rose', bg: '#432F36', bar: '#E8A6B8', ink: '#F9E6EB' },
+  4: { name: 'Apricot', bg: '#443628', bar: '#EDBB91', ink: '#F9EBDD' },
+  5: { name: 'Lavender', bg: '#37334A', bar: '#B6A7E6', ink: '#EBE6FA' },
+}
 export type SubjectTone = (typeof subjectsLight)[1]
 
 /** Subject tone for a surface whose lightness is fixed (e.g. a wallpaper), independent of app appearance. */
@@ -86,7 +121,14 @@ export function subjectOn(surfaceDark: boolean, n: number): SubjectTone {
   return set[(([1, 2, 3, 4, 5].includes(n) ? n : 1)) as 1]
 }
 
-export const radius = { xs: 8, sm: 12, md: 16, lg: 22, xl: 28, pill: 999 }
+// While the event skin is on, every rounded card in the app becomes a hammered plate. Styles read these
+// during render, and switching the skin re-renders everything under ThemeProvider.
+let plated = false
+const soft = { xs: 8, sm: 12, md: 16, lg: 22, xl: 28, pill: 999 }
+const forged: typeof soft = { xs: 2, sm: 3, md: 4, lg: 4, xl: 6, pill: 4 }
+export const radius: typeof soft = Object.defineProperties({} as typeof soft, Object.fromEntries(
+  (Object.keys(soft) as (keyof typeof soft)[]).map(k => [k, { enumerable: true, get: () => (plated ? forged : soft)[k] }]),
+))
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, page: 20 }
 
 /** iOS-like type scale on the system font (SF Pro on iOS). */
@@ -107,7 +149,7 @@ export const type = {
 export type TypeName = keyof typeof type
 
 export type ThemePref = 'system' | 'light' | 'dark'
-type ThemeCtx = { c: Palette; subject: (n: number) => SubjectTone; dark: boolean; pref: ThemePref; setPref: (p: ThemePref) => void }
+type ThemeCtx = { c: Palette; subject: (n: number) => SubjectTone; dark: boolean; pref: ThemePref; setPref: (p: ThemePref) => void; doom: boolean; setDoom: (on: boolean) => void }
 
 const Ctx = createContext<ThemeCtx | null>(null)
 const KEY = 'dormosaur.theme'
@@ -115,22 +157,26 @@ const KEY = 'dormosaur.theme'
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme()
   const [pref, setPrefState] = useState<ThemePref>('system')
+  const [doomed, setDoomed] = useState(false)
+  const setDoom = useCallback((on: boolean) => { plated = on; setDoomed(on) }, [])
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then(v => { if (v === 'light' || v === 'dark' || v === 'system') setPrefState(v) }).catch(() => {})
   }, [])
 
   const value = useMemo<ThemeCtx>(() => {
-    const isDark = pref === 'system' ? system === 'dark' : pref === 'dark'
-    const subjects = isDark ? subjectsDark : subjectsLight
+    const isDark = doomed || (pref === 'system' ? system === 'dark' : pref === 'dark')
+    const subjects = doomed ? subjectsDoom : isDark ? subjectsDark : subjectsLight
     return {
-      c: isDark ? dark : light,
+      c: doomed ? doom : isDark ? dark : light,
+      doom: doomed,
+      setDoom,
       dark: isDark,
       subject: n => subjects[(([1, 2, 3, 4, 5].includes(n) ? n : 1)) as 1],
       pref,
       setPref: p => { setPrefState(p); AsyncStorage.setItem(KEY, p).catch(() => {}) },
     }
-  }, [pref, system])
+  }, [pref, system, doomed, setDoom])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -143,6 +189,7 @@ export function useTheme() {
 
 /** Soft, wide, low-opacity shadow, iOS style. */
 export function elevation(c: Palette, level: 1 | 2 | 3 = 1) {
+  if (c === doom) return { borderWidth: 2, borderTopColor: '#55645F', borderLeftColor: '#46544F', borderRightColor: '#1B2320', borderBottomColor: '#0B110E' }
   if (c.scheme === 'dark') return {}
   const o = [0, 0.05, 0.08, 0.12][level]
   const r = [0, 12, 20, 32][level]

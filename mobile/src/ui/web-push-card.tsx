@@ -1,4 +1,4 @@
-import { BellOff, BellRing, Share } from 'lucide-react-native'
+import { BellOff, BellRing, Share } from '@/ui/icons'
 import { useState } from 'react'
 import { Platform, View } from 'react-native'
 import { radius, useTheme } from '@/design/theme'

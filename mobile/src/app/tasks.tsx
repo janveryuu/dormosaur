@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Plus, ScanText } from 'lucide-react-native'
+import { Plus, ScanText } from '@/ui/icons'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -64,7 +64,7 @@ export default function Tasks() {
         <Segmented value={filter} onChange={setFilter} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'done', label: 'Done' }, { value: 'all', label: 'All' }]} />
 
         {!list.length ? (
-          <Empty image={require('@/assets/mascots/dormosaur-you-got-this.png')} title={filter === 'done' ? 'Nothing done yet' : 'All clear'}
+          <Empty image={require('@/assets/mascots/dormosaur-you-got-this.webp')} title={filter === 'done' ? 'Nothing done yet' : 'All clear'}
             body={filter === 'done' ? 'Tick off a task and it lands here.' : 'Add a task or scan a syllabus to track deadlines.'}
             action={filter === 'done' ? undefined : 'Add task'} onAction={() => router.push('/task')} />
         ) : groups.map(g => (

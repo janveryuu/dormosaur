@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur'
-import { Lock } from 'lucide-react-native'
+import { Lock } from '@/ui/icons'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { radius, useTheme } from '@/design/theme'
 import { handleUpgrade, openPaywall, usePro } from '@/lib/pro'

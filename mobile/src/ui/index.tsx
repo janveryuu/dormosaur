@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { ChevronLeft, type LucideIcon } from 'lucide-react-native'
+import { ChevronLeft, type LucideIcon } from '@/ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator, Platform, Pressable, Text as RNText, TextInput, View,
@@ -21,10 +21,13 @@ export const haptic = {
 
 // ─── Text ────────────────────────────────────────────────────────────────────
 
+/** The event's pixel blackletter. Titles only: times, rooms and body text stay in the system font. */
+export const blackletter = (size: number) => ({ fontFamily: 'Jacquard24', fontSize: size, lineHeight: Math.round(size * 0.98), letterSpacing: 0, fontWeight: '400' as const })
+
 type TProps = TextProps & { v?: TypeName; color?: string; center?: boolean }
 export function T({ v = 'body', color, center, style, ...rest }: TProps) {
-  const { c } = useTheme()
-  return <RNText allowFontScaling maxFontSizeMultiplier={1.4} {...rest} style={[type[v], { color: color ?? c.ink }, center && { textAlign: 'center' }, style]} />
+  const { c, doom } = useTheme()
+  return <RNText allowFontScaling maxFontSizeMultiplier={1.4} {...rest} style={[type[v], { color: color ?? c.ink }, center && { textAlign: 'center' }, style, doom && v === 'largeTitle' && blackletter(46)]} />
 }
 
 // ─── Press: spring-scale + haptic on every tap ───────────────────────────────
@@ -263,11 +266,11 @@ export function SheetHeader({ title, action, onAction, actionDisabled }: { title
 }
 
 export function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: ReactNode }) {
-  const { c } = useTheme()
+  const { c, doom } = useTheme()
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: 4 }}>
-        <T v="title3" style={{ flex: 1 }}>{title}</T>
+        <T v="title3" style={[{ flex: 1 }, doom && blackletter(29)]}>{title}</T>
         {action && <Pressable onPress={() => { haptic.select(); onAction?.() }} hitSlop={10} accessibilityRole="button"><T v="subhead" color={c.green} style={{ fontWeight: '600' }}>{action}</T></Pressable>}
       </View>
       {children}
@@ -292,3 +295,6 @@ export function Screen({ children, grouped, style }: { children: ReactNode; grou
   const { c } = useTheme()
   return <View style={[{ flex: 1, backgroundColor: grouped ? c.grouped : c.bg }, style]}>{children}</View>
 }
+
+/** Browsers paint a switched-on thumb teal unless told otherwise. Phones already follow the system. */
+export const webThumb = Platform.OS === 'web' ? ({ activeThumbColor: '#fff' } as object) : undefined

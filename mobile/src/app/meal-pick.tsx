@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, ChevronLeft } from 'lucide-react-native'
+import { Check, ChevronLeft } from '@/ui/icons'
 import { useMemo, useState } from 'react'
 import { FlatList, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

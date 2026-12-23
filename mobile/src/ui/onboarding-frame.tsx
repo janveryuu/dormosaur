@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react-native'
+import { ChevronLeft } from '@/ui/icons'
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated'

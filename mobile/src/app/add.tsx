@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { CalendarClock, Camera, ClipboardType, FileUp, ListPlus, PencilLine, ScanText, type LucideIcon } from 'lucide-react-native'
+import { CalendarClock, Camera, ClipboardType, FileUp, ListPlus, PencilLine, ScanText, type LucideIcon } from '@/ui/icons'
 import { useRef } from 'react'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'

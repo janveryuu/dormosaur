@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-import { Flashlight, Camera } from 'lucide-react-native'
+import { Flashlight, Camera } from '@/ui/icons'
 import { Text, View, type TextStyle } from 'react-native'
 import { subjectOn } from '@/design/theme'
 import { DAYS, type ClassEntry } from '@/lib/repo'
