@@ -47,8 +47,13 @@ export type Recipe = RecipeData & {
   cost: string
 }
 
-const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0, minimumFractionDigits: 0 })
-export const formatPesos = (amount: number) => pesos.format(amount)
+/** 1234.5 → "1,234.5". By hand: Intl is slow on Android, and this runs for every recipe at launch. */
+export function formatNumber(value: number, decimals = 0) {
+  const scale = 10 ** decimals
+  const [whole, fraction] = String(Math.round(value * scale) / scale).split('.')
+  return whole.replace(/\B(?=(\d{3})+$)/g, ',') + (fraction ? `.${fraction}` : '')
+}
+export const formatPesos = (amount: number) => `₱${formatNumber(amount)}`
 
 export function formatRecipeTime(minutes: number) {
   const hours = Math.floor(minutes / 60)

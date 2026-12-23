@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { BellRing } from 'lucide-react-native'
+import { BellRing } from '@/ui/icons'
 import { useState } from 'react'
 import { Platform, ScrollView, Switch, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -82,7 +82,7 @@ export default function Alarms() {
               )}
             </Animated.View>
           )
-        }) : <Empty image={require('@/assets/images/sleeping-dino.png')} title="No alarms yet" body="Alarms appear automatically when you add classes." action="Scan schedule" onAction={() => router.replace('/scan')} />}
+        }) : <Empty image={require('@/assets/images/sleeping-dino.webp')} title="No alarms yet" body="Alarms appear automatically when you add classes." action="Scan schedule" onAction={() => router.replace('/scan')} />}
       </ScrollView>
     </View>
   )

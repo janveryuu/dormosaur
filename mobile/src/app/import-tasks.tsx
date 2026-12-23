@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import { router } from 'expo-router'
-import { Camera, Check, FileUp, ImageUp, Sparkles } from 'lucide-react-native'
+import { Camera, Check, FileUp, ImageUp, Sparkles } from '@/ui/icons'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -179,7 +179,7 @@ export default function ImportTasks() {
       <NavHeader title="Scan syllabus" />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <Animated.View entering={rise(0)} style={{ alignItems: 'center', gap: 6 }}>
-          <Image source={require('@/assets/mascots/dormosaur-you-got-this.png')} style={{ width: 130, height: 130 }} contentFit="contain" />
+          <Image source={require('@/assets/mascots/dormosaur-you-got-this.webp')} style={{ width: 130, height: 130 }} contentFit="contain" />
           <T v="title2" center>Never miss a deadline</T>
           <T v="callout" color={c.ink2} center>Snap a syllabus, import a PDF or paste an announcement. Dormo pulls out every due date.</T>
         </Animated.View>

@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker'
 import { router, useNavigation, usePreventRemove } from 'expo-router'
-import { Camera, Check, ChevronRight, Home, Image as ImageIcon, School as SchoolIcon, Trash2, TrainFront, type LucideIcon } from 'lucide-react-native'
+import { Camera, Check, ChevronRight, Home, Image as ImageIcon, School as SchoolIcon, Trash2, TrainFront, type LucideIcon } from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'

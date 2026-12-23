@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { Check, Plus, Sparkles, Trash2 } from 'lucide-react-native'
+import { Check, Plus, Sparkles, Trash2 } from '@/ui/icons'
 import { openPaywall } from '@/lib/pro'
 import { ProLockCard, ProPill, useMyPro } from '@/ui/pro-gate'
 import { useState } from 'react'
@@ -28,7 +28,7 @@ function freeDays(today = dayOf()) {
 
 type Tab = 'recipes' | 'plan' | 'grocery'
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : undefined
-const chef = require('@/assets/images/chef-dormosaur.png')
+const chef = require('@/assets/images/chef-dormosaur.webp')
 
 export default function Kitchen() {
   const insets = useSafeAreaInsets()

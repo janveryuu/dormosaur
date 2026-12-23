@@ -12,15 +12,15 @@ import { T, haptic } from './index'
 
 /** The official Dormo artwork, one pose per mood. */
 export const DORMO = {
-  hi: require('@/assets/mascots/dormosaur-greeting.png'),
-  welcome: require('@/assets/mascots/dormosaur-welcome.png'),
-  thinking: require('@/assets/mascots/dormosaur-thinking.png'),
-  cheer: require('@/assets/mascots/dormosaur-you-got-this.png'),
-  comfy: require('@/assets/mascots/dormosaur-comfy-time.png'),
-  jump: require('@/assets/mascots/dormo-jumping.png'),
-  student: require('@/assets/images/student-dormosaur.png'),
-  sleepy: require('@/assets/images/sleeping-dino.png'),
-  chef: require('@/assets/images/chef-dormosaur.png'),
+  hi: require('@/assets/mascots/dormosaur-greeting.webp'),
+  welcome: require('@/assets/mascots/dormosaur-welcome.webp'),
+  thinking: require('@/assets/mascots/dormosaur-thinking.webp'),
+  cheer: require('@/assets/mascots/dormosaur-you-got-this.webp'),
+  comfy: require('@/assets/mascots/dormosaur-comfy-time.webp'),
+  jump: require('@/assets/mascots/dormo-jumping.webp'),
+  student: require('@/assets/images/student-dormosaur.webp'),
+  sleepy: require('@/assets/images/sleeping-dino.webp'),
+  chef: require('@/assets/images/chef-dormosaur.webp'),
 } as const
 export type DormoMood = keyof typeof DORMO
 

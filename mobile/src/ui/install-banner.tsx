@@ -1,4 +1,4 @@
-import { Download, Share, X } from 'lucide-react-native'
+import { Download, Share, X } from '@/ui/icons'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
 import Animated from 'react-native-reanimated'

@@ -83,6 +83,12 @@ const ease = LEVELS.map((L, n) => {
 const third = i => ease.slice(i * 5, i * 5 + 5).reduce((a, b) => a + b / 5, 0)
 assert.ok(third(0) > third(2) + 8 && third(1) > third(2), `difficulty should climb: ${ease.map(Math.round)}`)
 assert.deepEqual([masksFor(0, false, 1), masksFor(0, true, 1), masksFor(0, true, 2), masksFor(14, true, 4)], [0, 3, 2, 3])
+// Powers find their own targets only near him: shots into the dirt must never smash a class.
+for (const level of [...LEVELS.map((_, n) => conquestLevel(n, [])), ...days.map(S.siegeLevel)]) {
+  const g = S.newGame(level, 4)
+  for (const power of [1, 2, 0, 3]) { S.fire(g, { vx: 270, vy: 360, tap: -1, power }); while (g.flying) S.step(g) }
+  assert.equal(S.score(g).smashed, 0, 'a level fell to shots into the dirt')
+}
 { // iron never moves or breaks, gates keep sliding between shots, and a shield swallows exactly one blow
   const g = S.newGame(conquestLevel(12, []), 4), wall = g.level.findIndex(b => b.kind === 'wall'), was = g.bodies[wall].x, ward = g.level.findIndex(b => b.ward)
   S.fire(g, { vx: 1000, vy: -40, tap: -1, power: 0 }); while (g.flying) S.step(g)

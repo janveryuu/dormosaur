@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, ChefHat, ChevronLeft, ShoppingBasket } from 'lucide-react-native'
+import { Check, ChefHat, ChevronLeft, ShoppingBasket } from '@/ui/icons'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -125,7 +125,7 @@ function RecipeScreen({ recipe, storageKey }: { recipe: Recipe; storageKey: stri
 
           {!!recipe.tip && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.warnSoft, borderRadius: radius.lg, padding: 16 }}>
-              <Image source={require('@/assets/images/chef-dormosaur.png')} style={{ width: 48, height: 48 }} contentFit="contain" />
+              <Image source={require('@/assets/images/chef-dormosaur.webp')} style={{ width: 48, height: 48 }} contentFit="contain" />
               <T v="subhead" style={{ flex: 1 }}>{recipe.tip}</T>
             </View>
           )}

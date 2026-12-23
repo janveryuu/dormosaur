@@ -72,3 +72,4 @@ next-env.d.ts
 /showreel/big-bite/
 /showreel/launch-45/
 /showreel/launch-film/
+__pycache__/

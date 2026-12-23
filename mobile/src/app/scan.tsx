@@ -3,7 +3,7 @@ import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
-import { AlertTriangle, Camera, Check, ChevronDown, ClipboardType, FileText, FileUp, ImageUp, RotateCcw, Sparkles } from 'lucide-react-native'
+import { AlertTriangle, Camera, Check, ChevronDown, ClipboardType, FileText, FileUp, ImageUp, RotateCcw, Sparkles } from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
@@ -177,7 +177,7 @@ export default function Scan() {
       <NavHeader title="Schedule scanner" />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <Animated.View entering={rise(0)} style={{ alignItems: 'center', gap: 8 }}>
-          <Image source={require('@/assets/mascots/dormosaur-thinking.png')} style={{ width: 140, height: 140 }} contentFit="contain" />
+          <Image source={require('@/assets/mascots/dormosaur-thinking.webp')} style={{ width: 140, height: 140 }} contentFit="contain" />
           <T v="title1" center>Messy schedule?{'\n'}Dormo sorts it.</T>
           <T v="callout" color={c.ink2} center>Screenshots, photos, PDFs or pasted text. For portal timetables, the PDF or a screenshot reads most exactly.</T>
         </Animated.View>

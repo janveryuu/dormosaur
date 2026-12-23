@@ -1,6 +1,6 @@
 import {useLife} from '@/state/life'
 import { Image } from 'expo-image'
-import { ArrowUp, RotateCcw } from 'lucide-react-native'
+import { ArrowUp, RotateCcw } from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
@@ -17,8 +17,8 @@ type LocalMessage = ChatMessage & { id: string; retryText?: string }
 const nextMsgId = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 
 const STARTERS = ["What's my next class? 📚", 'When am I free this week?', "What's due soon?", 'Quick dinner idea 🍳', 'Help me plan a study session']
-const DORMO = require('@/assets/mascots/dormosaur-thinking.png')
-const DORMO_FACE = require('@/assets/mascots/dormosaur-greeting.png')
+const DORMO = require('@/assets/mascots/dormosaur-thinking.webp')
+const DORMO_FACE = require('@/assets/mascots/dormosaur-greeting.webp')
 
 /** Same cleanup the server does, so stray Markdown never shows even on an older server. */
 function plainText(text: string) {

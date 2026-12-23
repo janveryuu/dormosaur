@@ -118,7 +118,7 @@ function Store({ owner, demo, keeper, children }: { owner?: string; demo: boolea
     if (demo || !owner) return
     const { data, error } = await supabase.rpc('doomosaur')
     if (!alive.current) return
-    if (error) { setOnline(false); setClock(Date.now()); return }
+    if (error || !data) { setOnline(false); setClock(Date.now()); return }
     accept(data as SeasonView)
     const held = latest.current.pending
     if (held) {

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-import { Download } from 'lucide-react-native'
+import { Download } from '@/ui/icons'
 import { useEffect, useState } from 'react'
 import { AppState, BackHandler, Linking, Modal, ScrollView, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'

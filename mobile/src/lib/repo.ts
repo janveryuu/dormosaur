@@ -237,13 +237,12 @@ export const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 export type MealPlanEntry = { day: string; meal: Meal; recipeSlug: string }
 export type GroceryItem = { id: string; name: string; checked: boolean; custom?: boolean }
 
-/** Upserts the full snapshot, then removes rows absent from it (same contract as web db.ts). */
-async function replaceOwned(table: string, userId: string, rows: { id: string }[]) {
-  const { data: existing, error: readError } = await supabase.from(table).select('id').eq('user_id', userId)
-  if (readError) fail('Could not read saved items', readError)
-  await saveOwnedRows(table, userId, rows, 'Could not save changes')
+/** Saves only what changed since `before`, so one tick is one row and items added on another device stay. */
+async function saveList(table: string, userId: string, rows: { id: string }[], before: { id: string }[]) {
+  const was = new Map(before.map(r => [r.id, JSON.stringify(r)]))
   const keep = new Set(rows.map(r => r.id))
-  const removed = (existing ?? []).map(r => r.id as string).filter(id => !keep.has(id))
+  await saveOwnedRows(table, userId, rows.filter(r => was.get(r.id) !== JSON.stringify(r)), 'Could not save changes')
+  const removed = [...was.keys()].filter(id => !keep.has(id))
   if (removed.length) {
     const { error } = await supabase.from(table).delete().eq('user_id', userId).in('id', removed)
     if (error) fail('Could not remove items', error)
@@ -256,10 +255,11 @@ export async function getMealPlan(userId: string): Promise<MealPlanEntry[]> {
   return (data ?? []).map(row => ({ day: text(row.day), meal: text(row.meal) as Meal, recipeSlug: text(row.recipe_slug) }))
 }
 
-export async function setMealPlan(userId: string, plan: MealPlanEntry[]) {
-  await replaceOwned('meal_plan', userId, plan.map(p => ({
+export async function setMealPlan(userId: string, plan: MealPlanEntry[], before: MealPlanEntry[]) {
+  const rows = (list: MealPlanEntry[]) => list.map(p => ({
     id: `mp-${userId}-${p.day}-${p.meal}`, user_id: userId, day: p.day, meal: p.meal, recipe_slug: p.recipeSlug,
-  })))
+  }))
+  await saveList('meal_plan', userId, rows(plan), rows(before))
 }
 
 export async function getGrocery(userId: string): Promise<GroceryItem[]> {
@@ -268,6 +268,7 @@ export async function getGrocery(userId: string): Promise<GroceryItem[]> {
   return (data ?? []).map(row => ({ id: row.id, name: text(row.name), checked: Boolean(row.checked), custom: Boolean(row.custom) }))
 }
 
-export async function setGrocery(userId: string, items: GroceryItem[]) {
-  await replaceOwned('grocery_items', userId, items.map(g => ({ id: g.id, user_id: userId, name: g.name, checked: g.checked, custom: g.custom ?? false })))
+export async function setGrocery(userId: string, items: GroceryItem[], before: GroceryItem[]) {
+  const rows = (list: GroceryItem[]) => list.map(g => ({ id: g.id, user_id: userId, name: g.name, checked: g.checked, custom: g.custom ?? false }))
+  await saveList('grocery_items', userId, rows(items), rows(before))
 }

@@ -117,7 +117,7 @@ function Farewell({ onDone }: { onDone: () => void }) {
     haptic.success()
     setLifting(true)
   }
-  const dormo = beat === 0 ? ART.battle : beat === 1 ? ART.cracked : require('@/assets/mascots/dormosaur-greeting.png')
+  const dormo = beat === 0 ? ART.battle : beat === 1 ? ART.cracked : require('@/assets/mascots/dormosaur-greeting.webp')
   return (
     <Curtain lifting={lifting} onGone={onDone}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

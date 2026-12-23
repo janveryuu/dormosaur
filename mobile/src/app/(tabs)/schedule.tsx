@@ -1,7 +1,7 @@
 import {useLife} from '@/state/life'
 import {resolveDay,dateKey} from '@/lib/live'
 import { router } from 'expo-router'
-import { CalendarClock, ChevronRight, Search, Smartphone, X } from 'lucide-react-native'
+import { CalendarClock, ChevronRight, Search, Smartphone, X } from '@/ui/icons'
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -54,7 +54,7 @@ export default function Schedule() {
       </View>
 
       {!classes.length ? (
-        <Empty image={require('@/assets/images/student-dormosaur.png')} title="No classes yet" body="Scan a photo of your schedule and Dormo will organize it for you." action="Scan schedule" onAction={() => router.push('/scan')} />
+        <Empty image={require('@/assets/images/student-dormosaur.webp')} title="No classes yet" body="Scan a photo of your schedule and Dormo will organize it for you." action="Scan schedule" onAction={() => router.push('/scan')} />
       ) : view === 'week' ? (
         <WeekGrid key="week" classes={filtered} today={dayOf(now)} selected={day} onPickDay={d => { haptic.select(); setDay(d); setView('day') }} nowMin={now.getHours() * 60 + now.getMinutes()} bottom={TAB_CLEARANCE + insets.bottom} />
       ) : (
@@ -74,7 +74,7 @@ export default function Schedule() {
           </ScrollView>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingBottom: TAB_CLEARANCE + insets.bottom }}>
             {classesOn(filtered, day).map((e, i) => <Animated.View key={e.id} entering={rise(i)}><ClassRow entry={e} /></Animated.View>)}
-            {!classesOn(filtered, day).length && <Empty image={require('@/assets/images/sleeping-dino.png')} title="Nothing here" body={`No classes on ${day}.`} />}
+            {!classesOn(filtered, day).length && <Empty image={require('@/assets/images/sleeping-dino.webp')} title="Nothing here" body={`No classes on ${day}.`} />}
           </ScrollView>
         </Animated.View>
       )}

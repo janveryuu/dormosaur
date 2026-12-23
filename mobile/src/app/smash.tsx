@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
-import { Accessibility, Lock, Volume2, VolumeX, X } from 'lucide-react-native'
+import { Accessibility, Lock, Volume2, VolumeX, X } from '@/ui/icons'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, Platform, ScrollView, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
@@ -22,8 +22,8 @@ import { IconButton, Press, T, blackletter, haptic } from '@/ui'
 type Mode = 'week' | 'siege' | 'conquest'
 const POWER = [
   { name: 'Blast', cry: 'Doom Blast', hint: 'A green explosion where he hits', icon: require('@/assets/event/power-blast.png') },
-  { name: 'Storm', cry: 'Hex Storm', hint: 'Lightning on the three highest classes', icon: require('@/assets/event/power-storm.png') },
-  { name: 'Rift', cry: 'Rift', hint: 'Falls from the sky onto the tallest tower', icon: require('@/assets/event/power-rift.png') },
+  { name: 'Storm', cry: 'Hex Storm', hint: 'Lightning on the three highest classes nearby', icon: require('@/assets/event/power-storm.png') },
+  { name: 'Rift', cry: 'Rift', hint: 'Falls from the sky onto the tallest tower nearby', icon: require('@/assets/event/power-rift.png') },
   { name: 'Incursion', cry: 'Incursion', hint: 'Drags everything in, then two worlds collide', icon: require('@/assets/event/power-incursion.png') },
 ]
 
@@ -143,6 +143,8 @@ function Conquest({ open, onPick, onLeave }: { open: number; onPick: (n: number)
   return (
     <View style={{ flex: 1 }} onLayout={e => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <Sky bottom={110} />
+      {/* The sky steps back so the level names read over the planets. */}
+      <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(5,12,9,0.5)' }} />
       {view.w > 0 && (
         <ScrollView ref={road} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 130, paddingBottom: insets.bottom + 70 }}
           onContentSizeChange={() => road.current?.scrollTo({ y: insets.top + 130 + spot(open).y - view.h * 0.55, animated: false })}>
@@ -156,8 +158,8 @@ function Conquest({ open, onPick, onLeave }: { open: number; onPick: (n: number)
               return (
                 <View key={n} style={{ position: 'absolute', left: (view.w - w) / 2, width: w, top: y - STEP / 2, height: STEP }}>
                   <View pointerEvents="none" style={[{ position: 'absolute', top: 30, height: 70, justifyContent: 'center', gap: 2 }, right ? { left: x - (view.w - w) / 2 + 48, right: 10 } : { right: w - (x - (view.w - w) / 2) + 48, left: 10, alignItems: 'flex-end' }]}>
-                    <T color={shut ? '#8FA39A' : INK.ivory} numberOfLines={1} maxFontSizeMultiplier={1.1} style={blackletter(29)}>{l.title}</T>
-                    {won ? <Masks won={masks[n]} size={18} /> : <T v="footnote" color={shut ? '#8FA39A' : '#E4EEDD'} style={{ textAlign: right ? 'left' : 'right' }}>{l.tip}</T>}
+                    <T color={shut ? '#A9BAB2' : INK.ivory} numberOfLines={1} maxFontSizeMultiplier={1.1} style={blackletter(29)}>{l.title}</T>
+                    {won ? <Masks won={masks[n]} size={18} /> : <T v="footnote" color={shut ? '#A9BAB2' : '#E4EEDD'} style={{ textAlign: right ? 'left' : 'right' }}>{l.tip}</T>}
                   </View>
                   <Press onPress={() => { haptic.select(); onPick(n) }} disabled={shut} accessibilityLabel={`Level ${n + 1}. ${l.title}. ${shut ? 'Locked' : won ? `${masks[n]} of 3 masks` : l.tip}`} style={{ position: 'absolute', left: x - (view.w - w) / 2 - 34, top: STEP / 2 - 34 }}>
                     <Plate metal={won ? 'gold' : now ? 'cloth' : 'iron'} style={{ width: 62, height: 62, alignItems: 'center', justifyContent: 'center', paddingBottom: 4 }}>

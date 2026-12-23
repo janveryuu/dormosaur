@@ -1,4 +1,4 @@
-import { APPLIANCES, formatPesos, recipeBySlug, recipeMatchesMeal, recipes, type Ingredient, type Recipe } from './recipes'
+import { APPLIANCES, formatNumber, formatPesos, recipeBySlug, recipeMatchesMeal, recipes, type Ingredient, type Recipe } from './recipes'
 import { DAYS, MEALS, uid, type GroceryItem, type MealPlanEntry } from './repo'
 
 export type RecipeSort = 'Recommended' | 'Fastest' | 'Lowest cost' | 'Newest'
@@ -42,10 +42,9 @@ export function findRecipes({ query = '', meal, appliances, costLimit, minuteLim
 
 export const ingredientAisles = ['Produce', 'Protein', 'Dairy & eggs', 'Grains & bread', 'Pantry', 'Other'] as const
 const aisleByName = new Map(recipes.flatMap(recipe => recipe.ingredients.map(item => [item.name, item.aisle] as const)))
-const quantityFormatter = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 })
 
 export function ingredientAmount(amount: number, unit: Ingredient['unit']) {
-  return `${quantityFormatter.format(amount)} ${unit}`
+  return `${formatNumber(amount, 2)} ${unit}`
 }
 
 export function ingredientLabel({ name, amount, unit }: Ingredient) {

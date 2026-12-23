@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import type { SFSymbol } from 'expo-symbols'
-import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react-native'
+import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from '@/ui/icons'
 import { useState } from 'react'
 import { Platform, RefreshControl, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
@@ -256,7 +256,7 @@ function FriendsNow() {
         {friends.length ? (
           <AvatarStack people={(free.length ? free : friends)} size={40} />
         ) : (
-          <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
+          <Image source={require('@/assets/mascots/dormosaur-greeting.webp')} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
         )}
         <View style={{ flex: 1, gap: 2 }}>
           <T v="headline" numberOfLines={1}>{title}</T>

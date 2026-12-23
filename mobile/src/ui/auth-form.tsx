@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { CircleAlert, Eye, EyeOff, MailCheck } from 'lucide-react-native'
+import { CircleAlert, Eye, EyeOff, MailCheck } from '@/ui/icons'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'

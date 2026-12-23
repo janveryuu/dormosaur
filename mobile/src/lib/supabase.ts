@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type Session } from '@supabase/supabase-js'
 import * as SecureStore from 'expo-secure-store'
 import { AppState, Platform } from 'react-native'
 
@@ -77,15 +77,31 @@ const NativeSecureStorage = {
   },
 }
 
-export const supabase = createClient(url || 'https://placeholder.supabase.co', anonKey || 'placeholder', {
+const host = url || 'https://placeholder.supabase.co'
+const storage = Platform.OS === 'web' ? AsyncStorage : NativeSecureStorage
+/** Supabase's own default name, spelled out so the saved session can be read before the network answers. */
+const storageKey = `sb-${new URL(host).hostname.split('.')[0]}-auth-token`
+
+export const supabase = createClient(host, anonKey || 'placeholder', {
   auth: {
-    storage: Platform.OS === 'web' ? AsyncStorage : NativeSecureStorage,
+    storage,
+    storageKey,
     flowType: 'pkce',
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: Platform.OS === 'web',
   },
 })
+
+/** The session on this device, without waiting for a token refresh. Only for showing saved data early. */
+export async function storedSession(): Promise<Session | null> {
+  try {
+    const saved = JSON.parse((await storage.getItem(storageKey)) ?? 'null') as Session | null
+    return saved?.user?.id && saved.refresh_token ? saved : null
+  } catch {
+    return null
+  }
+}
 
 if (Platform.OS !== 'web') {
   AppState.addEventListener('change', state => {

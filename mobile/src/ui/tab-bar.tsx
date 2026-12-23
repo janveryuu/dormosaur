@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur'
 import type { SFSymbol } from 'expo-symbols'
 import { router } from 'expo-router'
-import { CalendarDays, ChefHat, House, Plus, Settings, type LucideIcon } from 'lucide-react-native'
+import { CalendarDays, ChefHat, House, Plus, Settings, type LucideIcon } from '@/ui/icons'
 import { Platform, Pressable, View } from 'react-native'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

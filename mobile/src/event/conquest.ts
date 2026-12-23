@@ -68,10 +68,10 @@ export const LEVELS: Level[] = [
     m.row(360, y, [1, [1], 0], 1)
     m.ledge(486, -262, 180)
   } },
-  { title: 'Two gates', tip: 'They never open together', shots: 3, gold: 2, powers: [0, 2, 3], lay: m => {
+  { title: 'Two gates', tip: 'They never open together', shots: 4, gold: 2, powers: ALL, lay: m => {
     m.gate(270, 0, 120, up(-210, 230))
-    m.gate(320, -200, 120, up(200, 230))
-    const y = m.hall(402, 0, [[2], 1], 2, 1)
+    m.gate(320, -200, 90, up(200, 230))
+    const y = m.hall(402, 0, [1, 1], 2, 1)
     m.belfry(486, m.hall(402, m.row(402, y, [1, [1]], 1), [1, 'core'], 1, 1), 1)
   } },
   { title: 'Hell week', tip: 'Every class, every day', shots: 4, gold: 3, powers: ALL, lay: m => {

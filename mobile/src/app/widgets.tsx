@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Redirect, router } from 'expo-router'
-import { Check, Eye, Image as ImageIcon, LayoutGrid, Lock, Plus, type LucideIcon } from 'lucide-react-native'
+import { Check, Eye, Image as ImageIcon, LayoutGrid, Lock, Plus, type LucideIcon } from '@/ui/icons'
 import { useEffect, useState } from 'react'
 import { Platform, ScrollView, View, useWindowDimensions } from 'react-native'
 import Animated from 'react-native-reanimated'

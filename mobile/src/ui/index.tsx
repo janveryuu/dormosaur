@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { ChevronLeft, type LucideIcon } from 'lucide-react-native'
+import { ChevronLeft, type LucideIcon } from '@/ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator, Platform, Pressable, Text as RNText, TextInput, View,

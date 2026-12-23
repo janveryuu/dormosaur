@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { Clock3, Search, SlidersHorizontal, X } from 'lucide-react-native'
+import { Clock3, Search, SlidersHorizontal, X } from '@/ui/icons'
 import { useMemo, useState } from 'react'
 import { Modal, Platform, ScrollView, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -73,7 +73,7 @@ export function KitchenBrowse() {
           <T v="footnote" color={c.ink2} accessibilityLiveRegion="polite">{list.length} {list.length === 1 ? 'recipe' : 'recipes'}</T>
           <Press onPress={() => setFiltersOpen(true)} accessibilityLabel="Change recipe filters and sort" style={{ paddingVertical: 9, paddingLeft: 10 }}><T v="footnote" color={c.green}>{filterCount ? 'Edit filters' : sort}</T></Press>
         </View>}
-        ListEmptyComponent={<Empty image={require('@/assets/images/chef-dormosaur.png')} title="No matching recipes" body="Try another ingredient or clear your filters." action="Clear search and filters" onAction={() => { setQuery(''); setMeal(undefined); reset() }} />}
+        ListEmptyComponent={<Empty image={require('@/assets/images/chef-dormosaur.webp')} title="No matching recipes" body="Try another ingredient or clear your filters." action="Clear search and filters" onAction={() => { setQuery(''); setMeal(undefined); reset() }} />}
         renderItem={({ item, index }) => <RecipeCard recipe={item} second={index % 2 === 1} />}
       />
 

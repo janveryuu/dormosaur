@@ -1,9 +1,9 @@
 import { Image } from 'expo-image'
-import { router } from 'expo-router'
+import { router, useIsFocused } from 'expo-router'
 import { useEffect, type ReactNode } from 'react'
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, {
-  Easing, ReduceMotion, interpolate, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue,
+  Easing, ReduceMotion, cancelAnimation, interpolate, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue,
   withDelay, withRepeat, withSequence, withTiming, type SharedValue,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -116,10 +116,14 @@ export function CapeHeader({ name, date, line, scroll, masked, onMask, right }: 
 }) {
   const insets = useSafeAreaInsets()
   const reduce = useReducedMotion()
+  const focused = useIsFocused()
   const sway = useSharedValue(0)
   useEffect(() => {
-    if (!reduce) sway.set(withRepeat(withTiming(1, { duration: 3400, easing: Easing.inOut(Easing.sin), reduceMotion: ReduceMotion.System }), -1, true))
-  }, [reduce, sway])
+    // Hangs still while another screen covers it, so it never takes frames from the battle.
+    if (reduce || !focused) return
+    sway.set(withRepeat(withTiming(1, { duration: 3400, easing: Easing.inOut(Easing.sin), reduceMotion: ReduceMotion.System }), -1, true))
+    return () => cancelAnimation(sway)
+  }, [reduce, focused, sway])
   const h = insets.top + 216
   const cloth = useAnimatedStyle(() => ({
     transformOrigin: 'top',

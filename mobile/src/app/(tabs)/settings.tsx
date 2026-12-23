@@ -4,7 +4,7 @@ import * as Linking from 'expo-linking'
 import {
   AlarmClock, CalendarDays, ChevronRight, Heart, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, MessageCircle,
   MessageSquareText, RefreshCw, ScanLine, Sparkles, type LucideIcon,
-} from 'lucide-react-native'
+} from '@/ui/icons'
 import { useState } from 'react'
 import { Alert, Platform, ScrollView, Switch, View } from 'react-native'
 import Animated from 'react-native-reanimated'

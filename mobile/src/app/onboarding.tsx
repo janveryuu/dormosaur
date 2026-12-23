@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { router } from 'expo-router'
 import {
   BellRing, Camera, Check, ChevronDown, ClipboardType, FileUp, PencilLine, Plus, type LucideIcon,
-} from 'lucide-react-native'
+} from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'

@@ -14,7 +14,7 @@ import {
   Wifi,
   XCircle,
   type LucideIcon,
-} from 'lucide-react-native'
+} from '@/ui/icons'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -105,7 +105,7 @@ export default function Changes() {
                 <T v="title2">Got an announcement?</T>
                 <T v="subhead" color={c.ink2}>Pick a screenshot. Dormo finds moved, cancelled and online classes for you.</T>
               </View>
-              <Image source={require('@/assets/mascots/dormosaur-thinking.png')} style={{ width: 92, height: 92 }} contentFit="contain" accessible={false} />
+              <Image source={require('@/assets/mascots/dormosaur-thinking.webp')} style={{ width: 92, height: 92 }} contentFit="contain" accessible={false} />
             </View>
             <Button icon={Camera} title={scanning ? 'Reading announcement…' : 'Scan announcement'} loading={scanning} onPress={scan} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -163,7 +163,7 @@ export default function Changes() {
             </View>
           ) : (
             <View style={{ alignItems: 'center', paddingVertical: 20, gap: 6 }}>
-              <Image source={require('@/assets/images/sleeping-dino.png')} style={{ width: 96, height: 96 }} contentFit="contain" accessible={false} />
+              <Image source={require('@/assets/images/sleeping-dino.webp')} style={{ width: 96, height: 96 }} contentFit="contain" accessible={false} />
               <T v="headline">No classes on {pretty(day)}</T>
               <T v="footnote" color={c.ink2}>Pick another day above.</T>
             </View>

@@ -3,7 +3,7 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Asset, requestPermissionsAsync } from 'expo-media-library'
 import * as Sharing from 'expo-sharing'
-import { Copy, Download, Send } from 'lucide-react-native'
+import { Copy, Download, Send } from '@/ui/icons'
 import { useRef, useState, type ComponentRef } from 'react'
 import { Platform, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
@@ -63,7 +63,7 @@ export function InviteCardSheet({ code, name, left, open, onClose, onCancel }: {
       <View ref={shot} collapsable={false} style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
         <LinearGradient colors={['#E4F6EB', '#B9EACB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 22, alignItems: 'center', gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
-            <Image source={require('@/assets/mascots/dormosaur-greeting.png')} style={{ width: 64, height: 64 }} contentFit="contain" accessible={false} />
+            <Image source={require('@/assets/mascots/dormosaur-greeting.webp')} style={{ width: 64, height: 64 }} contentFit="contain" accessible={false} />
             <View style={{ flex: 1 }}>
               <T v="overline" color="#1F8F57" style={{ textTransform: 'uppercase' }}>Dormosaur Circles</T>
               <T v="title2" color={INK} numberOfLines={2}>Add {name} as a friend</T>

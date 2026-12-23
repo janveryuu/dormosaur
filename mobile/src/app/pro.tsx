@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
-import { AlertCircle, Clock3, PartyPopper, Sparkles, X } from 'lucide-react-native'
+import { AlertCircle, Clock3, PartyPopper, Sparkles, X } from '@/ui/icons'
 import { useState } from 'react'
 import { Alert, Platform, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'

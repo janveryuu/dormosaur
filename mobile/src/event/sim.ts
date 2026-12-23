@@ -326,6 +326,9 @@ function blast(g: Game, x: number, y: number, reach: number, force: number, dama
 }
 const say = (g: Game, type: Hit['type'], x: number, y: number, power: number) => { g.hits.push({ id: -1, type, x, y, power }) }
 
+/** How far Storm and Rift reach to either side of him: he has to get to the fortress first. */
+const REACH = 170
+
 function unleash(g: Game) {
   const p = g.ball!
   g.used = true
@@ -334,14 +337,15 @@ function unleash(g: Game) {
     blast(g, p.x, p.y, 105, 280, 70)
     p.vx *= 0.2; p.vy = -260
   } else if (g.power === 1) {
-    // The three highest classes still standing.
-    const marks = g.level.map((b, i) => i).filter(i => g.level[i].kind === 'class' && g.bodies[i].alive)
+    // The three highest classes still standing near him.
+    const marks = g.level.map((b, i) => i).filter(i => g.level[i].kind === 'class' && g.bodies[i].alive && Math.abs(g.bodies[i].x - p.x) <= REACH)
     marks.sort((a, b) => g.bodies[a].y - g.bodies[b].y || a - b)
     marks.slice(0, 3).forEach((id, n) => { g.soon.push({ at: g.tick + 8 + n * 9, type: 'bolt', x: g.bodies[id].x, y: g.bodies[id].y, id }) })
     say(g, 'pull', p.x, p.y, 0)
   } else if (g.power === 2) {
-    let x = COLS[1], y = -120
-    g.bodies.forEach((b, i) => { if (b.alive && b.im && g.level[i].kind !== 'pillar' && b.y < y) { x = b.x; y = b.y } })
+    // Out above the highest block near him.
+    let x = p.x, y = -120
+    g.bodies.forEach((b, i) => { if (b.alive && b.im && Math.abs(b.x - p.x) <= REACH && g.level[i].kind !== 'pillar' && b.y < y) { x = b.x; y = b.y } })
     say(g, 'portal', p.x, p.y, 0)
     g.soon.push({ at: g.tick + 16, type: 'exit', x, y: y - 190, id: -1 })
     g.ball = null
