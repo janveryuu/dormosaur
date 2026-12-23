@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { PGlite } from '@electric-sql/pglite'
-const db = new PGlite()
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+const db = new PGlite({ extensions: { pgcrypto } })
+await db.exec('create schema extensions; create extension pgcrypto with schema extensions')
 await db.exec(
   "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$",
 )
@@ -18,7 +20,7 @@ async function run(i, op, args = {}) {
 await assert.rejects(db.query('select * from public.campus_private'))
 const code = await run(0, 'code', { name: 'A' })
 await run(1, 'connect', { code, name: 'B' })
-await assert.rejects(run(2, 'connect', { code }))
+assert.match((await run(2, 'connect', { code })).error, /That code didn't work/)
 assert.equal((await run(2, 'list')).friends.length, 0)
 await run(0, 'save', { revision: 0, state: { changes: [], entries: ['private'] } })
 await assert.rejects(run(0, 'save', { revision: 0, state: {} }))
