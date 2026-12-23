@@ -1,16 +1,16 @@
 {
-  "versionName": "1.1.2",
-  "versionCode": 4,
+  "versionName": "1.2.0",
+  "versionCode": 5,
   "minVersionCode": 1,
-  "fileName": "dormosaur-v1.1.2.apk",
-  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.1.2/dormosaur-v1.1.2.apk",
-  "sha256": "2de7987a08be7f7b2be127df3895394e1cd35c1e96ac65566775272d05a17312",
-  "sizeBytes": 90244408,
+  "fileName": "dormosaur-v1.2.0.apk",
+  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.2.0/dormosaur-v1.2.0.apk",
+  "sha256": "5e61104831abb5e14c9a85cdca605604db8ffa84f07ae857069c4d99733f055b",
+  "sizeBytes": 113405861,
   "minAndroid": "8",
-  "releasedAt": "2026-12-18T09:53:32.985Z",
+  "releasedAt": "2026-12-23T15:53:12.058Z",
   "notes": [
-    "A brand-new Dormosaur app icon.",
-    "The update screen now fits small phones.",
-    "Signed up with Google before? Sign-up now points you to Continue with Google."
+    "Opens faster and runs smoother.",
+    "Your saved schedule, tasks and meals now open offline.",
+    "Fixes for lists changed on two devices at once."
   ]
 }
