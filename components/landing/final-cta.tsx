@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useInView, useReducedMotionConfig } from 'fram
 import { BellRing } from 'lucide-react'
 import Image from 'next/image'
 import { useRef, useState } from 'react'
-import { GetAppCaption, PrimaryGetButton } from './get-app'
+import { GetAppCaption, GetButtons } from './get-app'
 import { Reveal } from './shared'
 
 /** The hero's desk items, coming home around Dormo. x/y are offsets from Dormo's feet, in px. */
@@ -48,7 +48,7 @@ export function FinalCta({ apkUrl, apkVersion }: { apkUrl: string; apkVersion: s
           </h2>
           <p className="relative mx-auto mt-4 max-w-md text-lg text-white/75">Get Dormosaur on Android or open it in your browser, scan your schedule, and check when your first class starts.</p>
 
-          <div className="relative mt-8 flex flex-col items-center gap-3">
+          <div className="relative mt-8 flex flex-col items-center gap-4">
             <div
               className="relative"
               onPointerEnter={() => setExcited(true)}
@@ -56,12 +56,12 @@ export function FinalCta({ apkUrl, apkVersion }: { apkUrl: string; apkVersion: s
               onFocus={() => setExcited(true)}
               onBlur={() => setExcited(false)}
             >
-              <PrimaryGetButton apkUrl={apkUrl} dark onStart={celebrate} />
+              <GetButtons apkUrl={apkUrl} dark onStart={celebrate} />
               <AnimatePresence>
                 {bursts.map(id => <ButtonBurst key={id} />)}
               </AnimatePresence>
             </div>
-            <GetAppCaption apkUrl={apkUrl} apkVersion={apkVersion} dark />
+            <GetAppCaption apkVersion={apkVersion} dark />
           </div>
 
           <div ref={stageRef} className="relative mt-8 h-[150px] sm:mt-10 sm:h-[320px]">

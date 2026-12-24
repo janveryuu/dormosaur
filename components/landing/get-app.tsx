@@ -22,7 +22,7 @@ export function useDevice(): Device {
   return useSyncExternalStore(() => () => {}, detect, () => 'unknown')
 }
 
-/** Opens the browser app. Same shape as DownloadButton so the two can swap places. */
+/** Opens the browser app. Large size is the iPhone button, paired with the Android DownloadButton. */
 export function WebAppButton({ size = 'lg', dark = false, onStart }: { size?: 'lg' | 'sm'; dark?: boolean; onStart?: () => void }) {
   const lg = size === 'lg'
   return (
@@ -33,20 +33,21 @@ export function WebAppButton({ size = 'lg', dark = false, onStart }: { size?: 'l
       whileTap={{ scale: 0.96 }}
       transition={spring}
       className={`group relative inline-flex items-center gap-3 overflow-hidden rounded-full font-semibold outline-none focus-visible:ring-4 focus-visible:ring-[#34C77B]/50 ${
-        lg ? 'h-[60px] pl-3 pr-7 text-[17px]' : 'h-10 px-4 text-sm'
-      } ${dark ? 'bg-white text-[#0A1710]' : 'bg-[#0A1710] text-white shadow-[0_18px_40px_-18px_rgba(14,122,74,0.9)]'}`}
+        lg
+          ? `h-[60px] w-[280px] max-w-full whitespace-nowrap border pl-3 pr-6 text-[17px] ${dark ? 'border-white/30 bg-white/10 text-white hover:bg-white/15' : 'border-black/[0.12] bg-white text-[#0A1710] hover:border-black/25'}`
+          : 'h-10 bg-[#0A1710] px-4 text-sm text-white'
+      }`}
     >
-      <span aria-hidden className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
       {lg ? (
         <>
-          <span className={`grid size-10 place-items-center rounded-full ${dark ? 'bg-[#0E7A4A] text-white' : 'bg-[#34C77B] text-[#0A1710]'}`}>
-            <Globe className="size-5" strokeWidth={2.4} aria-hidden />
+          <span className={`grid size-10 shrink-0 place-items-center rounded-[11px] ${dark ? 'bg-white text-black' : 'bg-black text-white'}`}>
+            <AppleGlyph className="size-[22px]" />
           </span>
           <span className="flex flex-col items-start leading-none">
-            <span className={`text-[11px] font-medium ${dark ? 'text-black/55' : 'text-white/60'}`}>Free · No download</span>
-            <span className="mt-1">Open the web app</span>
+            <span className={`text-[11px] font-medium ${dark ? 'text-white/75' : 'text-black/60'}`}>For iPhone and iPad</span>
+            <span className="mt-1">Open the app</span>
           </span>
-          <ArrowUpRight aria-hidden className="ml-1 size-[18px] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2.4} />
+          <ArrowUpRight aria-hidden className="ml-auto size-[18px] shrink-0 max-[350px]:hidden transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2.4} />
         </>
       ) : (
         <>
@@ -58,46 +59,42 @@ export function WebAppButton({ size = 'lg', dark = false, onStart }: { size?: 'l
   )
 }
 
-/** The main button for this visitor: APK on Android, web app on iPhone and computers. */
-export function PrimaryGetButton({ apkUrl, dark = false, onStart }: { apkUrl: string; dark?: boolean; onStart?: () => void }) {
-  const device = useDevice()
-  return device === 'ios' || device === 'other'
-    ? <WebAppButton dark={dark} onStart={onStart} />
-    : <DownloadButton apkUrl={apkUrl} dark={dark} onStart={onStart} />
+function AppleGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+    </svg>
+  )
 }
 
-/** The line under the main button, always offering the other way in. */
-export function GetAppCaption({ apkUrl, apkVersion, dark = false }: { apkUrl: string; apkVersion: string; dark?: boolean }) {
-  const device = useDevice()
-  const webFirst = device === 'ios' || device === 'other'
-  const muted = dark ? 'text-white/55' : 'text-[#506057]'
+/** Both ways in, side by side: the highlighted Android download and the iPhone button. iPhone visitors see theirs first. */
+export function GetButtons({ apkUrl, dark = false, onStart }: { apkUrl: string; dark?: boolean; onStart?: () => void }) {
+  const ios = useDevice() === 'ios'
+  const android = <DownloadButton key="android" apkUrl={apkUrl} dark={dark} onStart={onStart} />
+  const iphone = <WebAppButton key="ios" dark={dark} onStart={onStart} />
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+      {ios ? [iphone, android] : [android, iphone]}
+    </div>
+  )
+}
+
+export function GetAppCaption({ apkVersion, dark = false }: { apkVersion: string; dark?: boolean }) {
   const link = `font-semibold underline decoration-current/30 underline-offset-4 transition-colors ${dark ? 'text-white hover:decoration-white' : 'text-[#0A1710] hover:decoration-[#0A1710]'}`
   return (
-    <p className={`text-center text-[13px] ${muted}`}>
-      {webFirst ? (
-        <>
-          {device === 'ios' ? 'Works on iPhone: add it to your Home Screen.' : 'Works in any browser. Free, no ads.'}
-          <span className="mt-1 block">On Android? <a href={apkUrl} download className={link}>Get the APK (v{apkVersion})</a></span>
-        </>
-      ) : (
-        <>
-          Version {apkVersion} · Android 8+ · Free, no ads
-          <span className="mt-1 block">iPhone or computer? <a href={WEB_APP_URL} className={link}>Use the web app</a></span>
-        </>
-      )}
+    <p className={`text-center text-[13px] ${dark ? 'text-white/70' : 'text-[#506057]'}`}>
+      Free, no ads · Version {apkVersion} for Android 8+
+      <span className="mt-1 block">On a computer? <a href={WEB_APP_URL} className={link}>Use it in your browser</a></span>
     </p>
   )
 }
 
-/**
- * The page's main call to action. Android visitors get the APK first; iPhone and computer
- * visitors get the web app first. The other option is always one tap away underneath.
- */
-export function GetApp({ apkUrl, apkVersion, dark = false, onStart }: { apkUrl: string; apkVersion: string; dark?: boolean; onStart?: () => void }) {
+/** The page's main call to action. */
+export function GetApp({ apkUrl, apkVersion }: { apkUrl: string; apkVersion: string }) {
   return (
-    <div className="flex flex-col items-center gap-3">
-      <PrimaryGetButton apkUrl={apkUrl} dark={dark} onStart={onStart} />
-      <GetAppCaption apkUrl={apkUrl} apkVersion={apkVersion} dark={dark} />
+    <div className="flex flex-col items-center gap-4">
+      <GetButtons apkUrl={apkUrl} />
+      <GetAppCaption apkVersion={apkVersion} />
     </div>
   )
 }
