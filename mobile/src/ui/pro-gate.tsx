@@ -1,11 +1,14 @@
 import { BlurView } from 'expo-blur'
+import { LinearGradient } from 'expo-linear-gradient'
+import type { ReactNode } from 'react'
 import { Lock } from '@/ui/icons'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
-import { radius, useTheme } from '@/design/theme'
+import { radius } from '@/design/theme'
 import { handleUpgrade, openPaywall, usePro } from '@/lib/pro'
 import { useApp } from '@/state/app'
 import { Press, T } from './index'
-import { PRO_GREEN } from './pro-badge'
+import { CrownIcon } from './icons/dormo-icons'
+import { PRO, ProBadge } from './pro-badge'
 
 /** Pro status for the signed-in student. */
 export function useMyPro() {
@@ -15,15 +18,8 @@ export function useMyPro() {
   return { ...p, userId, demo, onError: (e: unknown) => handleUpgrade(e, userId, demo) }
 }
 
-/** Small green "PRO" pill for locked options. */
-export function ProPill({ style }: { style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: PRO_GREEN }, style]}>
-      <Lock size={9} color="#fff" strokeWidth={3} />
-      <T style={{ fontSize: 9.5, fontWeight: '900', color: '#fff', letterSpacing: 0.5 }}>PRO</T>
-    </View>
-  )
-}
+/** Pro mark for locked options. */
+export const ProPill = ({ style }: { style?: StyleProp<ViewStyle> }) => <ProBadge small style={style} />
 
 /**
  * Frosted-glass lock for locked tiles (wallpapers, widget styles). Quieter and more
@@ -40,21 +36,26 @@ export function ProLock({ size = 22, style }: { size?: number; style?: StyleProp
   )
 }
 
-/** A card that replaces a locked section: short pitch plus "Try Pro free". */
-export function ProLockCard({ reason, title, body }: { reason: string; title: string; body: string }) {
-  const { c } = useTheme()
+/** A card that replaces a locked section: what Pro adds, and one way in. `art` shows it rather than tells it. */
+export function ProLockCard({ reason, title, body, art }: { reason: string; title: string; body: string; art?: ReactNode }) {
   const { status } = useMyPro()
+  const offer = status?.trialAvailable === false ? 'See Pro plans' : `Try free for ${status?.trialDays ?? 7} days`
   return (
-    <Press onPress={() => openPaywall(reason)} scale={0.98} accessibilityLabel={`${title}. Unlock with Pro`}
-      style={{ borderRadius: radius.lg, padding: 18, gap: 10, backgroundColor: c.greenSoft, borderWidth: 1.5, borderColor: c.green }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <ProPill />
-        <T v="headline" style={{ flex: 1 }}>{title}</T>
-      </View>
-      <T v="subhead" color={c.ink2}>{body}</T>
-      <View style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 38, borderRadius: radius.pill, backgroundColor: c.green, justifyContent: 'center' }}>
-        <T v="subhead" color={c.onGreen} style={{ fontWeight: '700' }}>{status?.trialAvailable === false ? 'See Pro plans' : 'Try Pro free for 7 days'}</T>
-      </View>
+    <Press onPress={() => openPaywall(reason)} scale={0.98} accessibilityLabel={`${title}. ${body} ${offer}`}
+      style={{ borderRadius: radius.xl, shadowColor: '#06291B', shadowOpacity: 0.28, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}>
+      <LinearGradient colors={PRO.deep} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ borderRadius: radius.xl, borderWidth: 1, borderColor: PRO.edge, padding: 20, gap: 18, overflow: 'hidden' }}>
+        {art}
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+            <CrownIcon size={24} />
+            <T v="title3" color="#FFFFFF" style={{ flex: 1 }}>{title}</T>
+          </View>
+          <T v="subhead" color={PRO.soft}>{body}</T>
+        </View>
+        <LinearGradient colors={PRO.gold} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }}>
+          <T v="headline" color={PRO.onGold} style={{ fontWeight: '700' }}>{offer}</T>
+        </LinearGradient>
+      </LinearGradient>
     </Press>
   )
 }

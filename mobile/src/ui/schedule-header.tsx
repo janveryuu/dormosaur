@@ -1,82 +1,9 @@
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/design/theme'
 import { DAYS } from '@/lib/repo'
-import { CELL_FAR, CampusScene, PeekingDormo, useSkyInk } from './campus'
-import type { TabIcon } from './icons/dormo-icons'
-import { LargeTitle, Press, T, haptic } from './index'
-
-/** How much of the banner scrolls away before the sheet stops under the status bar. */
-export const SHUT = 128
-const CORNER = 28
-/** The official art is 128 pixels square; he shows from his cap down to his badge. */
-const DORMO = 128 * CELL_FAR
-const DORMO_SHOWS = 118
+import { Press, T, haptic } from './index'
 
 export const DAY_NAMES: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }
-
-type Props = { now: Date; week: string; line: string; scroll: SharedValue<number>; hiding: boolean; onHeight: (h: number) => void; children: ReactNode }
-
-/** The campus slides away as the timetable scrolls; the controls and the days stay in reach. */
-export function ScheduleHeader({ now, week, line, scroll, hiding, onHeight, children }: Props) {
-  const { doom } = useTheme()
-  const insets = useSafeAreaInsets()
-  const { ink, soft } = useSkyInk(now)
-  const sheet = useSheet()
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.min(SHUT, scroll.get()) }] }))
-  // Once it is docked under the clock, the sheet's round corners square off so no sky shows through them.
-  const docked = useAnimatedStyle(() => ({ opacity: interpolate(scroll.get(), [SHUT - 20, SHUT], [0, 1], 'clamp') }))
-  return (
-    <Animated.View pointerEvents="box-none" onLayout={e => onHeight(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, slide]}>
-      {doom ? (
-        <View pointerEvents="none" style={{ height: insets.top + SHUT, justifyContent: 'flex-end', paddingBottom: 6, backgroundColor: sheet }}>
-          <LargeTitle title="Schedule" eyebrow={week} />
-        </View>
-      ) : (
-        <View pointerEvents="box-none" style={{ height: insets.top + SHUT + CORNER }}>
-          <CampusScene now={now} scroll={scroll} far />
-          <View pointerEvents="none" style={{ paddingTop: insets.top + 14, paddingLeft: 20, paddingRight: DORMO }}>
-            <T v="subhead" color={soft} numberOfLines={1} style={{ fontWeight: '600' }}>{week}</T>
-            <T v="largeTitle" color={ink} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.1} style={{ marginTop: 1 }}>Schedule</T>
-            <T v="subhead" color={soft} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ marginTop: 3, fontWeight: '600' }}>{line}</T>
-          </View>
-          <View pointerEvents="box-none" style={{ position: 'absolute', right: 14, bottom: CORNER - 4, width: DORMO, height: insets.top + SHUT + 4, overflow: 'hidden' }}>
-            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, bottom: DORMO_SHOWS + 4 - DORMO }}>
-              <PeekingDormo hiding={hiding} width={DORMO} height={DORMO} art={require('@/assets/images/student-dormosaur.webp')} label="Dormo, holding up your class calendar. Tap to make him duck." />
-            </View>
-          </View>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height: CORNER, backgroundColor: sheet }, docked]} />
-        </View>
-      )}
-      <View pointerEvents="box-none" style={{ backgroundColor: sheet, marginTop: doom ? 0 : -CORNER, borderTopLeftRadius: doom ? 0 : CORNER, borderTopRightRadius: doom ? 0 : CORNER, paddingTop: doom ? 6 : 16, minHeight: CORNER }}>
-        {children}
-      </View>
-    </Animated.View>
-  )
-}
-
-/** The surface the timetable is printed on. */
-export function useSheet() {
-  const { c, dark } = useTheme()
-  return dark ? c.grouped : c.card
-}
-
-export function RoundButton({ icon: Icon, label, count, onPress }: { icon: TabIcon; label: string; count?: number; onPress: () => void }) {
-  const { c, doom } = useTheme()
-  const sheet = useSheet()
-  return (
-    <Press onPress={onPress} accessibilityLabel={label} scale={0.9} style={{ width: 44, height: 44, borderRadius: doom ? 4 : 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon size={23} color={c.ink2} />
-      {!!count && (
-        <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.green, borderWidth: 2, borderColor: sheet, alignItems: 'center', justifyContent: 'center' }}>
-          <T color={c.onGreen} maxFontSizeMultiplier={1} style={{ fontSize: 11, lineHeight: 14, fontWeight: '800' }}>{count}</T>
-        </View>
-      )}
-    </Press>
-  )
-}
 
 export type StripDay = { day: string; date: Date; colors: number[] }
 

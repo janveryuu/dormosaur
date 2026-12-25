@@ -1,22 +1,28 @@
+import type { FlashListRef } from '@shopify/flash-list'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { Check, Plus, Sparkles, Trash2 } from '@/ui/icons'
-import { openPaywall } from '@/lib/pro'
-import { ProLockCard, ProPill, useMyPro } from '@/ui/pro-gate'
-import { useState } from 'react'
-import { Platform, ScrollView, TextInput, View } from 'react-native'
-import Animated from 'react-native-reanimated'
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Platform, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native'
+import Animated, { useAnimatedScrollHandler, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, layout } from '@/design/motion'
-import { elevation, radius, type, useTheme } from '@/design/theme'
-import { addGroceryIngredients, groceryAisle, ingredientAisles, ingredientsFromPlan, plannedCost, suggestMeals } from '@/lib/kitchen'
-import { formatPesos, recipeBySlug } from '@/lib/recipes'
+import { radius, type, useTheme } from '@/design/theme'
+import { addGroceryIngredients, findRecipes, groceryAisle, ingredientAisles, ingredientsFromPlan, plannedCost, suggestMeals } from '@/lib/kitchen'
+import { openPaywall } from '@/lib/pro'
+import { formatPesos, recipeBySlug, recipes, type Recipe } from '@/lib/recipes'
 import { DAYS, MEALS, uid } from '@/lib/repo'
 import { dayOf } from '@/lib/time'
-
 import { useApp } from '@/state/app'
-import { Button, Chip, Empty, LargeTitle, Press, Segmented, T, haptic } from '@/ui'
-import { KitchenBrowse } from '@/ui/kitchen-browse'
+import { Button, Press, Segmented, T, haptic } from '@/ui'
+import { useNow } from '@/ui/blocks'
+import { CampusStatusBar } from '@/ui/campus'
+import { DockSearch, DockedHeader, RoundButton, SHUT, useSheet } from '@/ui/docked-header'
+import { Check, ChevronRight, Sparkles } from '@/ui/icons'
+import { BasketIcon, CalendarTab, FilterGlyph, PlusIcon, SearchGlyph, TrashGlyph } from '@/ui/icons/dormo-icons'
+import { KitchenBrowse, MealChips, useRecipeFinder } from '@/ui/kitchen-browse'
+import { KitchenScene, useKitchenInk } from '@/ui/kitchen-scene'
+import { ProLockCard, ProPill, useMyPro } from '@/ui/pro-gate'
+import { DAY_NAMES } from '@/ui/schedule-header'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
 
 /** Free plans today and the next 2 days (wrapping past Sunday). Pro plans the whole week. */
@@ -28,35 +34,116 @@ function freeDays(today = dayOf()) {
 
 type Tab = 'recipes' | 'plan' | 'grocery'
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : undefined
-const chef = require('@/assets/images/chef-dormosaur.webp')
 
 export default function Kitchen() {
+  const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const [tab, setTab] = useState<Tab>('recipes')
+  const sheet = useSheet()
+  const now = useNow(60000)
+  const ink = useKitchenInk(now)
+  const { mealPlan, grocery } = useApp()
+  const finder = useRecipeFinder()
+  const [picked, setPicked] = useState<Tab>('recipes')
+  // The highlight moves on the tap itself; the page behind it follows a moment later.
+  const tab = useDeferredValue(picked)
+  const [searching, setSearching] = useState(false)
+  // Kept apart: the meal chips make the Recipes header taller, and a hidden list should not lay out again for the others.
+  const [recipesTop, setRecipesTop] = useState(insets.top + SHUT + 121)
+  const [pageTop, setPageTop] = useState(insets.top + SHUT + 75)
+  const list = useRef<FlashListRef<Recipe>>(null)
+  // Each tab remembers its own place; the header follows whichever one is open.
+  const browsed = useSharedValue(0)
+  const other = useSharedValue(0)
+  const scroll = tab === 'recipes' ? browsed : other
+  const [start, setStart] = useState(0)
+
+  /** Back to the first result, without bringing the banner back if it was already away. */
+  const toTop = () => { if (browsed.get() > SHUT) list.current?.scrollToOffset({ offset: SHUT, animated: false }) }
+  function open(next: Tab) {
+    const at = scroll.get() >= SHUT ? SHUT : 0
+    if (next === 'recipes') { if (at && browsed.get() < SHUT) list.current?.scrollToOffset({ offset: SHUT, animated: false }) }
+    else { setStart(at); other.set(at) }
+    setPicked(next)
+  }
+  function find() {
+    setSearching(true)
+    if (browsed.get() < SHUT) list.current?.scrollToOffset({ offset: SHUT, animated: true })
+  }
+
+  const toBuy = grocery.filter(item => !item.checked).length
+  const line = tab === 'recipes' ? `${recipes.length} recipes` : tab === 'plan'
+    ? (mealPlan.length ? `${mealPlan.length} ${mealPlan.length === 1 ? 'meal' : 'meals'}, ${formatPesos(plannedCost(mealPlan))}` : 'Nothing planned yet')
+    : toBuy ? `${toBuy} to buy` : grocery.length ? 'All bought' : 'Nothing to buy'
+
   return (
-    <View style={{ flex: 1, paddingTop: insets.top }}>
-      <LargeTitle title="Kitchen" eyebrow="Dorm-budget meals" />
-      <View style={{ paddingHorizontal: 20, paddingBottom: 14, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-        <Segmented value={tab} onChange={setTab} options={[{ value: 'recipes', label: 'Recipes' }, { value: 'plan', label: 'Meal plan' }, { value: 'grocery', label: 'Grocery' }]} />
+    <View style={{ flex: 1, backgroundColor: sheet }}>
+      <View pointerEvents={tab === 'recipes' ? 'auto' : 'none'} accessibilityElementsHidden={tab !== 'recipes'} importantForAccessibility={tab === 'recipes' ? 'auto' : 'no-hide-descendants'}
+        style={[StyleSheet.absoluteFill, tab !== 'recipes' && { opacity: 0 }, Platform.OS === 'web' && tab !== 'recipes' && ({ visibility: 'hidden' } as object)]}>
+        <KitchenBrowse ref={list} finder={finder} scroll={browsed} top={recipesTop} now={now} />
       </View>
-      <View style={{ flex: 1, display: tab === 'recipes' ? 'flex' : 'none' }}><KitchenBrowse /></View>
-      {tab !== 'recipes' && <Animated.View key={tab} entering={fade(0, 180)} style={{ flex: 1 }}>
-        {tab === 'plan' ? <Plan /> : <Grocery />}
-      </Animated.View>}
+      {tab !== 'recipes' && (
+        <Page key={tab} scroll={other} start={start} top={pageTop}>
+          {tab === 'plan' ? <Plan now={now} /> : <Grocery onPlan={() => open('plan')} />}
+        </Page>
+      )}
+
+      <DockedHeader title="Kitchen" eyebrow="Dorm meals" line={line} {...ink} scene={<KitchenScene now={now} />} scroll={scroll} onHeight={tab === 'recipes' ? setRecipesTop : setPageTop}
+        art={require('@/assets/images/chef-dormosaur.webp')} artLabel="Dormo, cooking an egg. Tap to make him duck.">
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }}>
+          {searching && tab === 'recipes' ? (
+            <DockSearch q={finder.query} onChange={q => { finder.setQuery(q); toTop() }} onClose={() => { finder.setQuery(''); setSearching(false) }} placeholder="Dish or ingredient" label="Search dishes or ingredients" />
+          ) : (
+            <>
+              <View style={{ flex: 1 }}><Segmented tall value={picked} onChange={open} options={[{ value: 'recipes', label: 'Recipes' }, { value: 'plan', label: 'Plan' }, { value: 'grocery', label: 'Grocery' }]} /></View>
+              {tab === 'recipes' && (
+                <>
+                  <RoundButton icon={SearchGlyph} label="Search dishes or ingredients" onPress={find} />
+                  <RoundButton icon={FilterGlyph} count={finder.filterCount} label={finder.filterCount ? `Filters, ${finder.filterCount} active` : 'Filters'} onPress={() => finder.setFiltersOpen(true)} />
+                </>
+              )}
+            </>
+          )}
+        </View>
+        {tab === 'recipes' ? <MealChips finder={finder} onPick={toTop} /> : <View style={{ height: 14 }} />}
+        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
+      </DockedHeader>
+      <CampusStatusBar scroll={scroll} now={now} edge={SHUT} color={sheet} />
     </View>
   )
 }
 
-function Plan() {
-  const { c } = useTheme()
+/** A tab under the docked header. It opens docked if the last tab was. */
+function Page({ scroll, start, top, children }: { scroll: SharedValue<number>; start: number; top: number; children: ReactNode }) {
   const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  const page = useRef<Animated.ScrollView>(null)
+  const onScroll = useAnimatedScrollHandler(e => { scroll.set(e.contentOffset.y) })
+  useEffect(() => { if (start) page.current?.scrollTo({ y: start, animated: false }) }, [start])
+  return (
+    <Animated.ScrollView ref={page} entering={fade(0, 200)} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      contentOffset={{ x: 0, y: start }} style={{ flex: 1 }}
+      contentContainerStyle={{ paddingTop: top + 20, paddingHorizontal: 20, paddingBottom: TAB_CLEARANCE + insets.bottom, minHeight: height + insets.top + insets.bottom + SHUT }}>
+      {children}
+    </Animated.ScrollView>
+  )
+}
+
+// ─── Meal plan ───────────────────────────────────────────────────────────────
+
+function Plan({ now }: { now: Date }) {
+  const { c } = useTheme()
   const { mealPlan, fillMealPlan } = useApp()
   const { isPro, loaded } = useMyPro()
-  const open = freeDays()
   const [budget, setBudget] = useState('1000')
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
-  const today = dayOf()
+  const today = dayOf(now)
+  const free = freeDays(today)
+  const limited = loaded && !isPro
+  // Today first, so the next meal is never at the bottom of the week.
+  const days = DAYS.map((_, i) => { const date = new Date(now); date.setDate(now.getDate() + i); return { day: dayOf(date) as string, date, i } })
+  const openDays = days.filter(d => !limited || free.has(d.day))
+  const lockedDays = days.filter(d => limited && !free.has(d.day))
 
   async function fillWeek() {
     const limit = Number(budget)
@@ -78,71 +165,81 @@ function Plan() {
     setSaving(false)
   }
 
-  return (
-    <ScrollView style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: TAB_CLEARANCE + insets.bottom }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-      {loaded && !isPro && <ProLockCard reason="meal_plan" title="Plan your whole week" body="Free plans the next 3 days. Pro fills every day within your budget and builds the whole week’s grocery list." />}
-      {isPro && <View style={{ backgroundColor: c.greenSoft, borderRadius: radius.lg, padding: 16, gap: 11 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <T v="headline" style={{ flexShrink: 1 }}>Fill my week</T>
-          <T v="footnote" color={c.ink2}>{formatPesos(plannedCost(mealPlan))} planned</T>
+  const row = ({ day, date, i }: (typeof days)[number], locked: boolean) => {
+    const cost = plannedCost(mealPlan.filter(entry => entry.day === day))
+    return (
+      <View key={day} style={{ gap: 12, opacity: locked ? 0.6 : 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <T v="title3" accessibilityRole="header">{i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DAY_NAMES[day]}</T>
+          <T v="subhead" color={c.ink2} style={{ flex: 1 }}>{date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</T>
+          {locked ? <ProPill /> : cost > 0 && <T v="subhead" color={c.green} style={{ fontWeight: '700' }}>{formatPesos(cost)}</T>}
         </View>
-        <T v="footnote" color={c.ink2}>Set a budget for one serving per meal. Your planned meals stay in place.</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 92, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: c.card, gap: 5 }}>
-            <T v="callout" color={c.ink2}>₱</T>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {MEALS.slice(0, 3).map(meal => {
+            const entry = mealPlan.find(value => value.day === day && value.meal === meal)
+            const recipe = entry ? recipeBySlug.get(entry.recipeSlug) : undefined
+            return (
+              <Press key={meal} onPress={() => locked ? openPaywall('meal_plan') : router.push({ pathname: '/meal-pick', params: { day, meal } })} scale={0.95}
+                accessibilityLabel={recipe ? `${DAY_NAMES[day]} ${meal}, ${recipe.title}. Change` : `Add ${DAY_NAMES[day]} ${meal}`} style={{ flex: 1, gap: 7 }}>
+                <View style={{ aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                  {recipe ? <Image source={recipe.image} placeholder={recipe.placeholder} style={{ width: '100%', height: '100%' }} contentFit="cover" placeholderContentFit="cover" transition={150} /> : <PlusIcon size={24} color={c.green} />}
+                </View>
+                <View style={{ gap: 1, minHeight: 52 }}>
+                  <T v="caption" color={c.ink2}>{meal}</T>
+                  <T v="footnote" color={recipe ? c.ink : c.green} numberOfLines={2} style={{ fontWeight: '600', lineHeight: 17 }}>{recipe ? recipe.title : 'Add'}</T>
+                </View>
+              </Press>
+            )
+          })}
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={{ gap: 26 }}>
+      {isPro && <View style={{ backgroundColor: c.greenSoft, borderRadius: radius.xl, padding: 18, gap: 14 }}>
+        <View style={{ gap: 3 }}>
+          <T v="title3">Fill my week</T>
+          <T v="subhead" color={c.ink2}>Set a budget for one serving per meal. Meals you already planned stay.</T>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', width: 112, height: 48, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: c.card, gap: 5 }}>
+            <T v="headline" color={c.ink2}>₱</T>
             <TextInput value={budget} onChangeText={value => { setBudget(value.replace(/[^0-9]/g, '')); setStatus('') }}
               accessibilityLabel="Weekly meal budget" inputMode="numeric" placeholder="1000" placeholderTextColor={c.ink2} maxLength={5}
-              style={[type.callout, { flex: 1, minWidth: 45, color: c.ink, paddingVertical: 9 }, noOutline]} />
+              style={[type.headline, { flex: 1, minWidth: 45, color: c.ink, paddingVertical: 0, height: '100%' }, noOutline]} />
           </View>
-          <Button title="Suggest meals" icon={Sparkles} size="md" loading={saving} onPress={fillWeek} />
+          <Button title="Suggest meals" icon={Sparkles} size="md" loading={saving} onPress={fillWeek} style={{ flex: 1 }} />
         </View>
         {!!status && <T v="footnote" color={c.ink2} accessibilityLiveRegion="polite">{status}</T>}
       </View>}
-      {DAYS.map(day => {
-        const locked = loaded && !isPro && !open.has(day)
-        return (
-        <View key={day} style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: day === today ? 1.5 : 0, borderColor: c.green, opacity: locked ? 0.55 : 1 }, elevation(c, 1)]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T v="headline" style={{ flex: 1 }}>{day}</T>
-            {day === today && <T v="caption" color={c.green} style={{ fontWeight: '800' }}>TODAY</T>}
-            {locked && <ProPill />}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {MEALS.slice(0, 3).map(meal => {
-              const entry = mealPlan.find(value => value.day === day && value.meal === meal)
-              const recipe = entry ? recipeBySlug.get(entry.recipeSlug) : undefined
-              return (
-                <Press key={meal} onPress={() => locked ? openPaywall('meal_plan') : router.push({ pathname: '/meal-pick', params: { day, meal } })} scale={0.94}
-                  accessibilityLabel={recipe ? `${day} ${meal}, ${recipe.title}` : `Add ${day} ${meal}`}
-                  style={{ flex: 1, minHeight: 92, borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-                  {recipe ? (
-                    <>
-                      <Image source={recipe.image} placeholder={recipe.placeholder} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />
-                      <View style={{ alignSelf: 'stretch', marginTop: 'auto', padding: 6, backgroundColor: 'rgba(19,23,16,0.76)' }}>
-                        <T v="caption" color="#fff" numberOfLines={1} style={{ fontWeight: '700' }}>{meal}</T>
-                        <T v="caption" color="#fff" numberOfLines={1}>{recipe.title}</T>
-                      </View>
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={18} color={c.ink2} />
-                      <T v="caption" color={c.ink2} style={{ marginTop: 4 }}>{meal}</T>
-                    </>
-                  )}
-                </Press>
-              )
-            })}
-          </View>
-        </View>
-        )
-      })}
-    </ScrollView>
+      {openDays.map(d => row(d, false))}
+      {limited && <ProLockCard reason="meal_plan" title="Plan your whole week" body="Fill every day within your budget, with one grocery list for all of it." art={<WeekPreview days={lockedDays} />} />}
+      {lockedDays.filter(d => mealPlan.some(entry => entry.day === d.day)).map(d => row(d, true))}
+    </View>
   )
 }
 
-function Grocery() {
+/** The days Pro opens, already full of food. */
+function WeekPreview({ days }: { days: { day: string }[] }) {
+  const dishes = findRecipes({ meal: 'Dinner' })
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 8 }}>
+      {days.map(({ day }, i) => (
+        <View key={day} style={{ flex: 1, gap: 6, alignItems: 'center' }}>
+          <Image source={dishes[i * 3]?.image} placeholder={dishes[i * 3]?.placeholder} style={{ width: '100%', aspectRatio: 1, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' }} contentFit="cover" placeholderContentFit="cover" />
+          <T v="caption" color="#CDE3D7" style={{ fontWeight: '600' }}>{day}</T>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+// ─── Grocery ─────────────────────────────────────────────────────────────────
+
+function Grocery({ onPlan }: { onPlan: () => void }) {
   const { c } = useTheme()
-  const insets = useSafeAreaInsets()
   const { grocery, saveGrocery, mealPlan } = useApp()
   const [text, setText] = useState('')
   const add = () => {
@@ -163,42 +260,66 @@ function Grocery() {
   }
   const checked = grocery.filter(item => item.checked)
   const groups = ingredientAisles
-    .map(aisle => ({ title: aisle, items: grocery.filter(item => !item.checked && groceryAisle(item) === aisle) }))
+    .map(aisle => ({ title: aisle as string, items: grocery.filter(item => !item.checked && groceryAisle(item) === aisle) }))
     .filter(group => group.items.length > 0)
-  const sections = checked.length ? [...groups, { title: 'Checked', items: checked }] : groups
+  const sections = checked.length ? [...groups, { title: 'In your basket', items: checked }] : groups
 
   return (
-    <ScrollView style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: TAB_CLEARANCE + insets.bottom }} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={add} placeholder="Add an item" accessibilityLabel="Grocery item" placeholderTextColor={c.ink2} returnKeyType="done" selectionColor={c.green}
-          style={[type.body, { flex: 1, minHeight: 50, borderRadius: radius.md, backgroundColor: c.card, color: c.ink, paddingHorizontal: 16 }, noOutline]} />
-        <Press onPress={add} accessibilityLabel="Add item" style={{ width: 50, height: 50, borderRadius: radius.md, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
-          <Plus size={22} color={c.onGreen} strokeWidth={2.6} />
-        </Press>
+    <View style={{ gap: 22 }}>
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: radius.pill, backgroundColor: c.fill, paddingLeft: 18, paddingRight: 5 }}>
+          <TextInput value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" placeholder="Add an item" accessibilityLabel="Grocery item" placeholderTextColor={c.ink2} returnKeyType="done" selectionColor={c.green}
+            style={[type.body, { flex: 1, height: '100%', color: c.ink, paddingVertical: 0 }, noOutline]} />
+          <Press onPress={add} accessibilityLabel="Add item" hitSlop={5} scale={0.9} style={{ width: 42, height: 42, borderRadius: radius.pill, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
+            <PlusIcon size={20} color={c.onGreen} />
+          </Press>
+        </View>
+        {mealPlan.length > 0 && (
+          <Press onPress={fromPlan} scale={0.98} accessibilityLabel={isPro ? 'Add ingredients from this week’s meal plan' : 'Add ingredients from the next 3 days of your meal plan'}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 18, borderRadius: radius.lg, backgroundColor: c.greenSoft }}>
+            <CalendarTab size={27} color={c.green} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <T v="headline">Add from your meal plan</T>
+              <T v="footnote" color={c.ink2}>{isPro ? 'Ingredients for the whole week' : 'Ingredients for the next 3 days'}</T>
+            </View>
+            <ChevronRight size={20} color={c.ink2} />
+          </Press>
+        )}
       </View>
-      {mealPlan.length > 0 && <Chip label={isPro ? 'Sync ingredients from meal plan' : 'Sync next 3 days from meal plan'} icon={Plus} onPress={fromPlan} />}
-      {grocery.length === 0 && <Empty image={chef} title="Your grocery list is empty" body="Add an item or pull ingredients from your meal plan." />}
+      {grocery.length === 0 && (
+        <View style={{ alignItems: 'center', gap: 8, paddingVertical: 28, paddingHorizontal: 20 }}>
+          <BasketIcon size={64} />
+          <T v="title3" center style={{ marginTop: 6 }}>Your grocery list is empty</T>
+          <T v="subhead" color={c.ink2} center>Add an item, or plan some meals and pull in what they need.</T>
+          {!mealPlan.length && <Button title="Plan meals" size="md" kind="secondary" onPress={onPlan} style={{ marginTop: 10 }} />}
+        </View>
+      )}
       {sections.map(({ title, items }) => (
-        <View key={title} style={{ gap: 8 }}>
-          <T v="headline" color={c.ink2}>{title}</T>
-          <View style={{ backgroundColor: c.card, borderRadius: radius.lg, overflow: 'hidden' }}>
-            {items.map((item, index) => (
-              <Animated.View key={item.id} layout={layout} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, minHeight: 52, borderTopWidth: index ? 0.5 : 0, borderColor: c.line }}>
-                <Press onPress={() => saveGrocery(current => current.map(row => row.id === item.id ? { ...row, checked: !row.checked } : row))} scale={0.97} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} aria-checked={item.checked}
-                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: item.checked ? c.green : c.ink3, backgroundColor: item.checked ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    {item.checked && <Check size={14} color={c.onGreen} strokeWidth={3} />}
+        <View key={title}>
+          <T v="subhead" color={c.ink2} accessibilityRole="header" style={{ fontWeight: '600', paddingBottom: 4 }}>{title}</T>
+          {items.map((item, index) => {
+            // "Eggs · 2 pc" comes from the meal plan: what to get, then how much.
+            const [name, ...amount] = item.name.split(' · ')
+            return (
+              <Animated.View key={item.id} layout={layout} style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
+                <Press onPress={() => saveGrocery(current => current.map(row => row.id === item.id ? { ...row, checked: !row.checked } : row))} scale={0.98} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} aria-checked={item.checked} accessibilityLabel={item.name.replace(' · ', ', ')}
+                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54 }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: item.checked ? c.green : c.ink3, backgroundColor: item.checked ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                    {item.checked && <Check size={15} color={c.onGreen} strokeWidth={3.2} />}
                   </View>
-                  <T v="callout" color={item.checked ? c.ink2 : c.ink} style={[{ flex: 1 }, item.checked && { textDecorationLine: 'line-through' }]}>{item.name}</T>
+                  <View style={{ flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: index === items.length - 1 ? 0 : 1, borderColor: c.line }}>
+                    <T v="body" color={item.checked ? c.ink2 : c.ink} style={[{ flex: 1 }, item.checked && { textDecorationLine: 'line-through' }]}>{name}</T>
+                    {amount.length > 0 && <T v="subhead" color={c.ink2} style={{ fontVariant: ['tabular-nums'] }}>{amount.join(' · ')}</T>}
+                  </View>
                 </Press>
-                <Press onPress={() => saveGrocery(current => current.filter(row => row.id !== item.id))} accessibilityLabel={`Remove ${item.name}`} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <Trash2 size={17} color={c.ink2} />
+                <Press onPress={() => saveGrocery(current => current.filter(row => row.id !== item.id))} accessibilityLabel={`Remove ${name}`} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                  <TrashGlyph size={20} color={c.ink2} />
                 </Press>
               </Animated.View>
-            ))}
-          </View>
+            )
+          })}
         </View>
       ))}
-    </ScrollView>
+    </View>
   )
 }
