@@ -33,7 +33,7 @@ export default function Settings() {
   const name = profile?.name || 'Student'
   const details = [profile?.year, profile?.school].filter(Boolean).join(' · ')
   const { isPro } = useMyPro()
-  const { phase, saved, update } = useSeason()
+  const { phase, saved, update, takeover } = useSeason()
   const [restoring, setRestoring] = useState(false)
 
   const open = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Could not open link', 'Please try again in a moment.'))
@@ -108,21 +108,29 @@ export default function Settings() {
           </Section>
         </Animated.View>
 
-        {(phase === 'live' || saved.farewell) && (
+        {phase === 'live' && (
+          <Animated.View entering={rise(5)} style={{ gap: 10 }}>
+            <Label>Theme</Label>
+            <Segmented<'original' | 'event'> value={takeover ? 'event' : 'original'}
+              onChange={v => update({ met: true, theme: v === 'event' })}
+              options={[{ value: 'original', label: 'Original' }, { value: 'event', label: 'Doomosaur event' }]} />
+            <T v="footnote" color={c.ink3} style={{ marginLeft: 4 }}>
+              {takeover ? 'Doomosaur rules your app until Jan 10. Switch back any time.' : 'Your normal Dormosaur look. The event stays hidden until you switch.'}
+            </T>
+            {takeover && <Section><Toggle title="Event sounds" on={saved.sound} onChange={sound => update({ sound })} last /></Section>}
+          </Animated.View>
+        )}
+
+        {phase !== 'live' && saved.farewell && (
           <Animated.View entering={rise(5)}>
             <Section title="Doomosaur">
-              {phase === 'live' ? (
-                <>
-                  <Toggle title="Villain theme" on={saved.theme} onChange={theme => update({ met: true, theme })} />
-                  <Toggle title="Event sounds" on={saved.sound} onChange={sound => update({ sound })} last />
-                </>
-              ) : <Toggle title="Dormo wears the costume" on={saved.costume} onChange={costume => update({ costume })} last />}
+              <Toggle title="Dormo wears the costume" on={saved.costume} onChange={costume => update({ costume })} last />
             </Section>
           </Animated.View>
         )}
 
         <Animated.View entering={rise(5)} style={{ gap: 10, opacity: doom ? 0.5 : 1 }} pointerEvents={doom ? 'none' : 'auto'}>
-          <Label>{doom ? 'Appearance (paused by the villain theme)' : 'Appearance'}</Label>
+          <Label>{doom ? 'Appearance (switch to Original to change)' : 'Appearance'}</Label>
           <Segmented<ThemePref> value={pref} onChange={setPref} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
         </Animated.View>
 
