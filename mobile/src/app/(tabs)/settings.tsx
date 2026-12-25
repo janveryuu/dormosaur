@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import * as Linking from 'expo-linking'
 import {
   AlarmClock, CalendarDays, ChevronRight, Heart, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, MessageCircle,
-  MessageSquareText, RefreshCw, ScanLine, Sparkles, type LucideIcon,
+  MessageSquareText, RefreshCw, ScanLine, type LucideIcon,
 } from '@/ui/icons'
 import { useState } from 'react'
 import { Alert, Platform, ScrollView, Switch, View } from 'react-native'
@@ -16,7 +16,7 @@ import { useApp } from '@/state/app'
 import { proApi } from '@/lib/api'
 import { LargeTitle, Press, Segmented, T, webThumb } from '@/ui'
 import { Avatar } from '@/ui/avatar'
-import { ProBadge } from '@/ui/pro-badge'
+import { PRO, ProBadge } from '@/ui/pro-badge'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
 import { useMyPro } from '@/ui/pro-gate'
 import { daysLeft, pro } from '@/lib/pro'
@@ -73,7 +73,7 @@ export default function Settings() {
             <View style={{ flex: 1, gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <T v="headline" numberOfLines={1} style={{ fontSize: 19, fontWeight: '700', flexShrink: 1 }}>{name}</T>
-                {isPro && <ProBadge />}
+                {isPro && <ProBadge small />}
               </View>
               <T v="subhead" color={c.ink2} numberOfLines={1}>{demo ? 'Preview mode' : session?.user.email}</T>
               {!!details && <T v="footnote" color={c.ink3} numberOfLines={1}>{details}</T>}
@@ -157,7 +157,7 @@ export default function Settings() {
 }
 
 function ProCard({ onPress }: { onPress: () => void }) {
-  const { c, dark } = useTheme()
+  const { c } = useTheme()
   const { status, isPro } = useMyPro()
   const left = daysLeft(status?.endsAt ?? null)
   const plan = status?.plan === 'trial' ? 'Free trial' : status?.plan ? status.plan[0].toUpperCase() + status.plan.slice(1) : 'Pro'
@@ -169,17 +169,15 @@ function ProCard({ onPress }: { onPress: () => void }) {
   const cta = isPro ? 'Manage Pro' : status?.pendingPayment ? 'View status' : status?.trialAvailable === false ? 'Get Pro' : 'Try Pro free'
   return (
     <Press onPress={onPress} scale={0.98} accessibilityLabel={`Dormosaur Pro. ${line}. ${cta}`} style={[{ borderRadius: radius.xl, overflow: 'hidden' }, elevation(c, 2)]}>
-      <LinearGradient colors={dark ? ['#0F5A39', '#0A3D27'] : ['#14915A', '#0B6A40']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20, gap: 14 }}>
+      <LinearGradient colors={PRO.deep} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ padding: 20, gap: 14, borderRadius: radius.xl, borderWidth: 1, borderColor: PRO.edge }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T v="title3" color="#fff">Dormosaur</T>
           <ProBadge />
-          <View style={{ flex: 1 }} />
-          <Sparkles size={20} color="rgba(255,255,255,0.75)" />
         </View>
-        <T v="callout" color="rgba(255,255,255,0.92)" style={{ fontWeight: '600' }}>{line}</T>
-        <View style={{ height: 48, borderRadius: radius.pill, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-          <T v="headline" color="#0B6A40" style={{ fontWeight: '700' }}>{cta}</T>
-        </View>
+        <T v="callout" color={PRO.soft} style={{ fontWeight: '600' }}>{line}</T>
+        <LinearGradient colors={PRO.gold} style={{ minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }}>
+          <T v="headline" color={PRO.onGold} style={{ fontWeight: '700' }}>{cta}</T>
+        </LinearGradient>
       </LinearGradient>
     </Press>
   )

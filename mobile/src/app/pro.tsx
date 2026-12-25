@@ -12,13 +12,14 @@ import { proApi, type PaidPlan } from '@/lib/api'
 import { COMPARE, PLANS, REASONS, WALLETS, daysLeft, pro } from '@/lib/pro'
 import { Button, Press, T, haptic } from '@/ui'
 import { useMyPro } from '@/ui/pro-gate'
-import { PRO_GREEN, ProBadge } from '@/ui/pro-badge'
+import { CrownIcon } from '@/ui/icons/dormo-icons'
+import { PRO, ProBadge } from '@/ui/pro-badge'
 
 const PLAN_NAME: Record<string, string> = { trial: 'Free trial', monthly: 'Monthly', semester: 'Semester', lifetime: 'Lifetime' }
 
 /** Dormosaur Pro paywall: 7-day trial, plan picker, and the student's payment status. */
 export default function Pro() {
-  const { c, dark } = useTheme()
+  const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const { reason } = useLocalSearchParams<{ reason?: string }>()
   const { status, isPro, userId, demo } = useMyPro()
@@ -44,13 +45,12 @@ export default function Pro() {
     }
   }
 
-  const top = dark ? ['#0F5A39', '#0A3D27'] as const : ['#1BA266', '#0B6A40'] as const
   const left = daysLeft(status?.endsAt ?? null)
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
-        <LinearGradient colors={top} style={{ paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12, height: 210 }}>
+        <LinearGradient colors={PRO.deep} style={{ paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12, height: 210 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18 }}>
             <Press onPress={() => router.back()} hitSlop={8} accessibilityLabel="Close" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
               <X size={20} color="#fff" strokeWidth={2.4} />
@@ -67,7 +67,7 @@ export default function Pro() {
             ['72%', 140, 12],
             ['86%', 100, 9],
           ] as const).map(([leftPct, topPx, s], i) => (
-            <Sparkles key={i} size={s} color="rgba(255,255,255,0.7)" style={{ position: 'absolute', left: leftPct, top: topPx }} />
+            <Sparkles key={i} size={s} color="rgba(255,233,166,0.6)" style={{ position: 'absolute', left: leftPct, top: topPx }} />
           ))}
         </LinearGradient>
         <Svg width="100%" height={36} viewBox="0 0 400 36" preserveAspectRatio="none" style={{ marginTop: -35 }}>
@@ -177,16 +177,13 @@ function Col({ pro: isPro, children }: { pro?: boolean; children?: React.ReactNo
   return <View style={{ width: 78, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: isPro ? c.green : c.fill }}>{children}</View>
 }
 
-/** Rounded hexagon emblem with "PRO". */
+/** The gold crown in a soft ring of its own light. */
 function Emblem() {
   return (
-    <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] }}>
-      <Svg width={120} height={120} viewBox="0 0 120 120" style={{ position: 'absolute' }}>
-        <Path d="M60 10 L103 35 L103 85 L60 110 L17 85 L17 35 Z" fill="#073D25" stroke="#073D25" strokeWidth={14} strokeLinejoin="round" transform="translate(0 5)" />
-        <Path d="M60 10 L103 35 L103 85 L60 110 L17 85 L17 35 Z" fill="#fff" stroke="#fff" strokeWidth={14} strokeLinejoin="round" />
-        <Path d="M60 22 L93 41 L93 79 L60 98 L27 79 L27 41 Z" fill="none" stroke={PRO_GREEN} strokeWidth={3} strokeLinejoin="round" />
-      </Svg>
-      <T v="title2" color={PRO_GREEN} style={{ fontWeight: '900', letterSpacing: 1 }}>PRO</T>
+    <View style={{ width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,226,150,0.08)' }}>
+      <View style={{ width: 98, height: 98, borderRadius: 49, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,226,150,0.12)', borderWidth: 1, borderColor: PRO.edge }}>
+        <CrownIcon size={60} />
+      </View>
     </View>
   )
 }

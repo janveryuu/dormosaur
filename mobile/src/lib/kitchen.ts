@@ -1,5 +1,5 @@
 import { APPLIANCES, formatNumber, formatPesos, recipeBySlug, recipeMatchesMeal, recipes, type Ingredient, type Recipe } from './recipes'
-import { DAYS, MEALS, uid, type GroceryItem, type MealPlanEntry } from './repo'
+import { DAYS, MEALS, uid, type GroceryItem, type MealPlanEntry, type Profile } from './repo'
 
 export type RecipeSort = 'Recommended' | 'Fastest' | 'Lowest cost' | 'Newest'
 export type RecipeFilters = {
@@ -38,6 +38,31 @@ export function findRecipes({ query = '', meal, appliances, costLimit, minuteLim
   if (sort === 'Lowest cost') list.sort((a, b) => a.costPHP - b.costPHP)
   if (sort === 'Newest') list.reverse().sort((a, b) => (b.addedOn ?? '').localeCompare(a.addedOn ?? ''))
   return list
+}
+
+/** The meal a student is heading for at this hour. */
+export function mealtimeAt(now: Date): 'Breakfast' | 'Lunch' | 'Dinner' {
+  const hour = now.getHours() + now.getMinutes() / 60
+  return hour < 10.5 ? 'Breakfast' : hour < 15 ? 'Lunch' : 'Dinner'
+}
+
+/** Main meals this student can cook with what they own and will eat. Everything, if nothing fits. */
+export function recipesFor(profile: Pick<Profile, 'appliances' | 'dietary_preference'> | null | undefined) {
+  const main = recipes.filter(item => item.meal === 'Breakfast' || item.meal === 'Lunch' || item.meal === 'Dinner')
+  const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
+  const owned = profile?.appliances?.length ? new Set(profile.appliances.map(key)) : null
+  const diet = (profile?.dietary_preference || '').toLowerCase()
+  const suits = (item: Recipe) => {
+    if (!diet || diet === 'none' || diet === 'unspecified') return true
+    const hay = `${item.title} ${item.allergens.join(' ')} ${item.ingredients.map(i => i.name).join(' ')}`.toLowerCase()
+    if (diet.includes('vegan')) return !/(egg|milk|cheese|butter|cream|meat|pork|beef|chicken|fish|tuna|sardine|shrimp)/.test(hay)
+    if (diet.includes('vegetarian')) return !/(meat|pork|beef|chicken|fish|tuna|sardine|shrimp|bacon|ham|hotdog|corned)/.test(hay)
+    if (diet.includes('pork') || diet.includes('halal')) return !/(pork|bacon|ham|chorizo|longganisa)/.test(hay)
+    if (diet.includes('dairy') || diet.includes('lactose')) return !/(milk|cheese|butter|cream|yogurt)/.test(hay)
+    return true
+  }
+  const fits = main.filter(item => (!owned || item.appliance === 'No cook' || owned.has(key(item.appliance))) && suits(item))
+  return fits.length ? fits : main
 }
 
 export const ingredientAisles = ['Produce', 'Protein', 'Dairy & eggs', 'Grains & bread', 'Pantry', 'Other'] as const
