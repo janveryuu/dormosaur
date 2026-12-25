@@ -1,32 +1,33 @@
 import { Image } from 'expo-image'
+import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import type { SFSymbol } from 'expo-symbols'
-import { AlarmClock, CheckCircle2, ChevronRight, LayoutGrid, ListChecks, ScanLine, Settings, Sparkles, Sun, type LucideIcon } from '@/ui/icons'
-import { useState } from 'react'
+import { Check, ChevronRight, ScanLine } from '@/ui/icons'
+import { AlarmIcon, CopilotIcon, DoneIcon, FreeIcon, ScanIcon, TasksIcon, WidgetsIcon } from '@/ui/icons/dormo-icons'
+import { useState, type ReactNode } from 'react'
 import { Platform, RefreshControl, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rise } from '@/design/motion'
+import { layout, rise } from '@/design/motion'
 import { elevation, radius, useTheme } from '@/design/theme'
 import { CapeHeader, SmashCard } from '@/event/pieces'
 import { useSeason } from '@/event/season'
-import type { ClassEntry } from '@/lib/repo'
+import { MEALS, type ClassEntry, type Deadline } from '@/lib/repo'
 import { formatRecipeTime, recipeBySlug, recipes } from '@/lib/recipes'
 import { changeKind, dateKey, resolveDay, type Change } from '@/lib/live'
 import { friendStatus, useCircle } from '@/lib/circle'
 import { AvatarStack } from '@/ui/friend-avatar'
 import { useLife } from '@/state/life'
-import { dayOf, formatTime, greeting, minutesOf, nextClass } from '@/lib/time'
+import { clockOf, dayOf, formatTime, minutesOf, nextClass, relativeDue } from '@/lib/time'
 import { useApp } from '@/state/app'
-import { Press, Section, T } from '@/ui'
-import { TaskRow, useNow } from '@/ui/blocks'
+import { Button, Press, Section, T, haptic } from '@/ui'
+import { useNow } from '@/ui/blocks'
+import { DormoPaws, HomeBanner, HomeStatusBar } from '@/ui/home-banner'
 import { NextCard } from '@/ui/next-card'
-import { Sym } from '@/ui/symbol'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
 import { InstallBanner } from '@/ui/install-banner'
 
 export default function Today() {
-  const { c, dark, doom } = useTheme()
+  const { c, doom } = useTheme()
   const insets = useSafeAreaInsets()
   const { profile, classes, deadlines, mealPlan, saveDeadline, refresh } = useApp()
   const { takeover } = useSeason()
@@ -34,10 +35,10 @@ export default function Today() {
   const [pulling, setPulling] = useState(false)
   const scroll = useSharedValue(0)
   const onScroll = useAnimatedScrollHandler(e => { scroll.set(e.contentOffset.y) })
-  // Doomosaur lowers his mask while he fetches the latest from your account.
+  // Dormo ducks, or Doomosaur lowers his mask, while the latest comes in from your account.
   async function reload() {
     setPulling(true); setMasked(true)
-    await Promise.all([refresh(), new Promise(r => setTimeout(r, 700))])
+    await Promise.allSettled([refresh(), new Promise(r => setTimeout(r, 700))])
     setPulling(false); setMasked(false)
   }
   const now = useNow()
@@ -46,8 +47,14 @@ export default function Today() {
   const todays = resolveDay(classes, today, dateKey(now), life.changes)
   const next = nextClass(classes, now, life.changes)
   const changeFor = (id: string) => life.changes.find(x => x.id === id && (x.date === dateKey(now) || x.movedTo === dateKey(now)))
-  const due = deadlines.filter(d => !d.completed).slice(0, 3)
-  const meal = mealPlan.find(m => m.day === today)
+  const open = deadlines.filter(d => !d.completed)
+  const due = open.slice(0, 3)
+  const endOfDay = new Date(now); endOfDay.setHours(23, 59, 59, 999)
+  const dueToday = open.filter(d => new Date(d.due) <= endOfDay).length
+  // The meal the student is heading for: the one planned for this part of the day, or the next one after it.
+  const hour = now.getHours() + now.getMinutes() / 60
+  const mealtime = hour < 10.5 ? 'Breakfast' : hour < 15 ? 'Lunch' : 'Dinner'
+  const meal = mealPlan.filter(m => m.day === today && MEALS.indexOf(m.meal) >= MEALS.indexOf(mealtime)).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal))[0]
   const mainMeals = recipes.filter(item => item.meal === 'Breakfast' || item.meal === 'Lunch' || item.meal === 'Dinner')
   const normKey = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
   const userApps = profile?.appliances?.length ? new Set(profile.appliances.map(normKey)) : null
@@ -65,7 +72,9 @@ export default function Today() {
     const appOk = !userApps || item.appliance === 'No cook' || userApps.has(normKey(item.appliance))
     return appOk && dietSafe(item)
   })
-  const suggestedRecipes = filteredSuggested.length ? filteredSuggested : mainMeals
+  const allowed = filteredSuggested.length ? filteredSuggested : mainMeals
+  const timely = allowed.filter(item => item.meal === mealtime)
+  const suggestedRecipes = timely.length ? timely : allowed
   const recipe = (meal && recipeBySlug.get(meal.recipeSlug)) || suggestedRecipes[now.getDate() % suggestedRecipes.length]
   const nowMin = now.getHours() * 60 + now.getMinutes()
   const left = todays.filter(t => minutesOf(t.end) > nowMin).length
@@ -74,151 +83,170 @@ export default function Today() {
   const dateLabel = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
   const dayLine = !todays.length ? 'No classes today' : left === 0 ? 'Classes done for today' : `${left} ${left === 1 ? 'class' : 'classes'} left today`
 
+  const plain = !doom
+  const nextUp = next ? <NextCard next={next} now={now} /> : (
+    <View style={[{ borderRadius: radius.xl, backgroundColor: c.card, padding: 20, gap: 16, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 3)]}>
+      <View style={{ gap: 4, paddingRight: plain ? 24 : 0 }}>
+        <T v="title2">Add your schedule</T>
+        <T v="subhead" color={c.ink2}>Take a photo of your class schedule and it becomes your week here.</T>
+      </View>
+      <Button title="Scan my schedule" icon={ScanLine} size="md" onPress={() => router.push('/scan')} />
+    </View>
+  )
+
   return (
-    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16}
-      refreshControl={doom && Platform.OS !== 'web' ? <RefreshControl refreshing={pulling} onRefresh={reload} tintColor={c.green} colors={[c.green]} progressBackgroundColor={c.card} progressViewOffset={insets.top} /> : undefined}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_CLEARANCE + insets.bottom, paddingHorizontal: 20, gap: 32 }} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      {doom ? <CapeHeader name={first} date={dateLabel} line={left ? `${left} ${left === 1 ? 'class' : 'classes'} left to conquer` : 'Nothing left to conquer'} scroll={scroll} masked={masked} onMask={() => setMasked(!masked)} /> : <Animated.View entering={rise(0)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <T v="largeTitle" accessibilityRole="header">{greeting(now)}{first ? `,\n${first}` : ''}</T>
-          <T v="subhead" color={c.ink2}>{dateLabel} · {dayLine}</T>
+    <View style={{ flex: 1 }}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16}
+        refreshControl={Platform.OS !== 'web' ? <RefreshControl refreshing={pulling} onRefresh={reload} tintColor={c.green} colors={[c.green]} progressBackgroundColor={c.card} progressViewOffset={insets.top} /> : undefined}
+        contentContainerStyle={{ paddingTop: plain ? 0 : insets.top + 12, paddingBottom: TAB_CLEARANCE + insets.bottom, paddingHorizontal: 20, gap: 32 }} showsVerticalScrollIndicator={false}>
+        {plain
+          ? <HomeBanner name={first} now={now} line={dueToday ? `${dayLine} · ${dueToday} due` : dayLine} scroll={scroll} hiding={masked} />
+          : <CapeHeader name={first} date={dateLabel} line={left ? `${left} ${left === 1 ? 'class' : 'classes'} left to conquer` : 'Nothing left to conquer'} scroll={scroll} masked={masked} onMask={() => setMasked(!masked)} />}
+
+        {/* Next class: Dormo holds on to its top edge */}
+        <View style={plain && { marginTop: -32 }}>
+          <View collapsable={false}>{nextUp}</View>
+          {plain && <DormoPaws />}
         </View>
-        <Press onPress={() => router.navigate('/settings')} accessibilityLabel="Settings" scale={0.9} hitSlop={4}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: dark ? c.fill : c.card, alignItems: 'center', justifyContent: 'center', marginTop: 2, borderWidth: dark ? 0 : 0.5, borderColor: c.line }}>
-          <Sym name="gearshape" fallback={Settings} size={21} color={c.ink} />
-        </Press>
-      </Animated.View>}
 
-      <InstallBanner />
+        {takeover && <Animated.View entering={rise(2)} style={{ marginTop: -16 }}><SmashCard /></Animated.View>}
 
-      {/* Next class */}
-      <Animated.View entering={rise(1)}>
-        {next ? <NextCard next={next} now={now} /> : (
-          <Press onPress={() => router.push('/scan')} scale={0.98} accessibilityLabel="Scan your schedule"
-            style={[{ borderRadius: radius.lg, backgroundColor: c.card, padding: 20, gap: 14 }, elevation(c, 2)]}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Sym name="viewfinder" fallback={ScanLine} size={22} color={c.green} />
-            </View>
-            <View style={{ gap: 4 }}>
-              <T v="title3">Add your schedule</T>
-              <T v="subhead" color={c.ink2}>Take a photo of your class schedule and it becomes your week here.</T>
-            </View>
-          </Press>
-        )}
-      </Animated.View>
+        <InstallBanner />
 
-      {takeover && <Animated.View entering={rise(2)} style={{ marginTop: -16 }}><SmashCard /></Animated.View>}
+        <Animated.View entering={rise(1)} style={{ flexDirection: 'row' }}>
+          <Shortcut icon={TasksIcon} label="Tasks" onPress={() => router.push('/tasks')} />
+          <Shortcut icon={AlarmIcon} label="Alarms" onPress={() => router.push('/alarms')} />
+          {Platform.OS !== 'web'
+            ? <Shortcut icon={WidgetsIcon} label="Widgets" onPress={() => router.push('/widgets')} />
+            : <Shortcut icon={ScanIcon} label="Scan" onPress={() => router.push('/scan')} />}
+          <Shortcut icon={CopilotIcon} label="Copilot" onPress={() => router.push('/copilot')} />
+        </Animated.View>
 
-      {/* Shortcuts */}
-      <Animated.View entering={rise(2)} style={{ flexDirection: 'row', gap: 10 }}>
-        <Shortcut sf="checklist" icon={ListChecks} label="Tasks" onPress={() => router.push('/tasks')} />
-        <Shortcut sf="alarm" icon={AlarmClock} label="Alarms" onPress={() => router.push('/alarms')} />
-        {Platform.OS !== 'web' && <Shortcut sf="square.grid.2x2" icon={LayoutGrid} label="Widgets" onPress={() => router.push('/widgets')} />}
-        <Shortcut sf="sparkles" icon={Sparkles} label="Copilot" onPress={() => router.push('/copilot')} />
-      </Animated.View>
-
-      {/* Today */}
-      <Animated.View entering={rise(3)}>
-        <Section title="Today" action="Week" onAction={() => router.navigate('/schedule')}>
-          {todays.length ? (
-            <View style={{ gap: 8 }}>
-              {todays.map(e => <Slot key={e.id} entry={e} nowMin={nowMin} change={changeFor(e.id)} original={classes.find(x => x.id === e.id)} />)}
-            </View>
-          ) : (
-            <Quiet sf="sun.max" icon={Sun} title="Free day" body="No classes today. Rest, cook, or get ahead." />
-          )}
-        </Section>
-      </Animated.View>
-
-      {/* Friends */}
-      <Animated.View entering={rise(4)}>
-        <FriendsNow />
-      </Animated.View>
-
-      {/* Deadlines */}
-      <Animated.View entering={rise(4)}>
-        <Section title="Due soon" action="All tasks" onAction={() => router.push('/tasks')}>
-          {due.length ? (
-            <View style={{ gap: 10 }}>
-              {due.map(d => <TaskRow key={d.id} task={d} onToggle={() => saveDeadline({ ...d, completed: !d.completed })} />)}
-            </View>
-          ) : (
-            <Quiet sf="checkmark.circle" icon={CheckCircle2} title="All caught up" body="Nothing due. New tasks show up here." />
-          )}
-        </Section>
-      </Animated.View>
-
-      {/* Meal */}
-      {recipe && (
-        <Animated.View entering={rise(5)}>
-          <Section title={meal ? `${meal.meal} today` : 'Try today'} action="Kitchen" onAction={() => router.navigate('/kitchen')}>
-            <Press onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: recipe.slug } })} scale={0.98}
-              style={[{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.card }, elevation(c, 1)]}>
-              <Image source={recipe.image} placeholder={recipe.placeholder} style={{ height: 150 }} contentFit="cover" transition={250} />
-              <View style={{ padding: 16, gap: 4 }}>
-                <T v="headline">{recipe.title}</T>
-                <T v="footnote" color={c.ink2}>{formatRecipeTime(recipe.minutes)} · {recipe.appliance} · {recipe.cost}</T>
-              </View>
-            </Press>
+        <Animated.View entering={rise(2)}>
+          <Section title="Today" action="Week" onAction={() => router.navigate('/schedule')}>
+            <Panel>
+              {todays.length
+                ? todays.map((e, i) => <Slot key={e.id} entry={e} nowMin={nowMin} change={changeFor(e.id)} original={classes.find(x => x.id === e.id)} last={i === todays.length - 1} />)
+                : <Quiet icon={FreeIcon} title="Free day" body="No classes today. Rest, cook, or get ahead." />}
+            </Panel>
           </Section>
         </Animated.View>
-      )}
-    </Animated.ScrollView>
+
+        <FriendsNow />
+
+        <Animated.View entering={rise(3)}>
+          <Section title="Due soon" action="All tasks" onAction={() => router.push('/tasks')}>
+            <Panel>
+              {due.length
+                ? due.map((d, i) => <DueRow key={d.id} task={d} now={now} last={i === due.length - 1} onDone={() => saveDeadline({ ...d, completed: true })} />)
+                : <Quiet icon={DoneIcon} title="All caught up" body="Nothing due. New tasks show up here." />}
+            </Panel>
+          </Section>
+        </Animated.View>
+
+        {recipe && (
+          <Animated.View entering={rise(4)}>
+            <Section title={meal ? `${meal.meal} today` : `${mealtime} idea`} action="Kitchen" onAction={() => router.navigate('/kitchen')}>
+              <Press onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: recipe.slug } })} scale={0.98}
+                accessibilityLabel={`${recipe.title}, ${formatRecipeTime(recipe.minutes)}, ${recipe.appliance}, ${recipe.cost}`}
+                style={[{ height: 216, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.fill, justifyContent: 'flex-end' }, elevation(c, 1)]}>
+                <Image source={recipe.image} placeholder={recipe.placeholder} style={{ position: 'absolute', inset: 0 }} contentFit="cover" transition={250} />
+                <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']} style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 18, gap: 2 }}>
+                  <T v="title3" color="#FFFFFF" numberOfLines={2}>{recipe.title}</T>
+                  <T v="subhead" color="rgba(255,255,255,0.88)">{formatRecipeTime(recipe.minutes)} · {recipe.appliance} · {recipe.cost}</T>
+                </LinearGradient>
+              </Press>
+            </Section>
+          </Animated.View>
+        )}
+      </Animated.ScrollView>
+      {plain && <HomeStatusBar scroll={scroll} now={now} />}
+    </View>
   )
 }
 
-/** Quiet tile: one tint for every glyph, the label carries the meaning. */
-function Shortcut({ sf, icon, label, onPress }: { sf: SFSymbol; icon: LucideIcon; label: string; onPress: () => void }) {
+/** One surface for a whole list, so a section reads as one thing. */
+function Panel({ children }: { children: ReactNode }) {
+  const { c } = useTheme()
+  return <View style={[{ borderRadius: radius.lg, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>{children}</View>
+}
+
+function Shortcut({ icon: Icon, label, onPress }: { icon: typeof TasksIcon; label: string; onPress: () => void }) {
   const { c, dark } = useTheme()
   return (
-    <Press onPress={onPress} accessibilityLabel={label} scale={0.94}
-      style={[{ flex: 1, height: 80, borderRadius: radius.md, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: dark ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>
-      <Sym name={sf} fallback={icon} size={22} color={c.green} />
-      <T v="footnote" style={{ fontWeight: '600' }}>{label}</T>
+    <Press onPress={onPress} accessibilityLabel={label} scale={0.92} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+      <View style={[{ width: 64, height: 64, borderRadius: radius.lg, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', borderWidth: dark ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>
+        <Icon size={36} />
+      </View>
+      <T v="footnote" numberOfLines={1} style={{ fontWeight: '600' }}>{label}</T>
     </Press>
   )
 }
 
-/** One class in today's list, washed in the subject's colour. */
 const CHANGE_LABEL = { cancel: 'Cancelled', move: 'Moved', room: 'New room', online: 'Online' }
 
-function Slot({ entry: e, nowMin, change, original }: { entry: ClassEntry; nowMin: number; change?: Change; original?: ClassEntry }) {
-  const { subject } = useTheme()
+/** One class on today's timeline. The subject colour is the thin bar; the class happening now is lit. */
+function Slot({ entry: e, nowMin, change, original, last }: { entry: ClassEntry; nowMin: number; change?: Change; original?: ClassEntry; last: boolean }) {
+  const { c, subject } = useTheme()
   const tone = subject(e.color)
   const past = minutesOf(e.end) <= nowMin
   const live = minutesOf(e.start) <= nowMin && !past
+  const tag = live ? 'Now' : change ? CHANGE_LABEL[changeKind(change, original)] : null
   return (
     <Press onPress={() => router.push({ pathname: '/class', params: { id: e.id } })} scale={0.985}
-      accessibilityLabel={`${e.code || e.subject}, ${formatTime(e.start)} to ${formatTime(e.end)}${e.room ? `, ${e.room}` : ''}${live ? ', happening now' : past ? ', finished' : ''}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, borderRadius: radius.md, backgroundColor: tone.bg, borderWidth: live ? 1.5 : 0, borderColor: tone.bar, opacity: past ? 0.55 : 1 }}>
-      <View style={{ width: 76 }}>
-        <T v="subhead" color={tone.ink} numberOfLines={1} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatTime(e.start)}</T>
-        <T v="caption" color={tone.ink} numberOfLines={1} style={{ opacity: 0.7, fontVariant: ['tabular-nums'] }}>{formatTime(e.end)}</T>
+      accessibilityLabel={`${e.code || e.subject}, ${formatTime(e.start)} to ${formatTime(e.end)}${e.room ? `, ${e.room}` : ''}${live ? ', happening now' : past ? ', finished' : ''}${change ? `, ${CHANGE_LABEL[changeKind(change, original)]}` : ''}`}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16 }}>
+      <View style={{ width: 80 }}>
+        <T v="subhead" color={past ? c.ink2 : c.ink} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>{formatTime(e.start)}</T>
+        <T v="footnote" color={c.ink2} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontVariant: ['tabular-nums'] }}>{formatTime(e.end)}</T>
       </View>
-      <View style={{ flex: 1 }}>
-        <T v="headline" color={tone.ink} numberOfLines={1}>{e.code || e.subject}</T>
-        <T v="footnote" color={tone.ink} numberOfLines={1} style={{ opacity: 0.75 }}>{[e.code ? e.subject : '', e.room].filter(Boolean).join(' · ')}</T>
+      <View style={{ width: 4, alignSelf: 'stretch', marginVertical: 14, borderRadius: 2, backgroundColor: tone.bar, opacity: past ? 0.4 : 1 }} />
+      <View style={{ flex: 1, minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 14, paddingRight: 16, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderColor: c.line }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <T v="headline" color={past ? c.ink2 : c.ink} numberOfLines={1}>{e.code || e.subject}</T>
+          <T v="footnote" color={c.ink2} numberOfLines={1}>{[e.code ? e.subject : '', e.room].filter(Boolean).join(' · ')}</T>
+        </View>
+        {tag ? (
+          <View style={{ paddingHorizontal: 10, minHeight: 26, borderRadius: 13, backgroundColor: live ? tone.ink : tone.bg, justifyContent: 'center' }}>
+            <T v="caption" color={live ? (c.scheme === 'dark' ? '#10150F' : '#FFFFFF') : tone.ink} style={{ fontWeight: '700' }}>{tag}</T>
+          </View>
+        ) : past ? <Check size={18} color={c.ink3} strokeWidth={2.4} /> : null}
       </View>
-      {change && !live && (
-        <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: tone.ink, justifyContent: 'center' }}>
-          <T v="caption" color={tone.ink} style={{ fontWeight: '700' }}>{CHANGE_LABEL[changeKind(change, original)]}</T>
-        </View>
-      )}
-      {live && (
-        <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, backgroundColor: tone.ink, justifyContent: 'center' }}>
-          <T v="caption" color={tone.bg} style={{ fontWeight: '700' }}>Now</T>
-        </View>
-      )}
     </Press>
   )
 }
 
-function Quiet({ sf, icon, title, body }: { sf: SFSymbol; icon: LucideIcon; title: string; body: string }) {
-  const { c, dark } = useTheme()
+/** A task you can finish from Home. The circle takes the subject colour; the date turns red only when it is late. */
+function DueRow({ task, now, last, onDone }: { task: Deadline; now: Date; last: boolean; onDone: () => void }) {
+  const { c, subject } = useTheme()
+  const late = new Date(task.due) < now
+  const when = relativeDue(task.due, now)
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: dark ? 1 : 0, borderColor: c.line }}>
-      <Sym name={sf} fallback={icon} size={22} color={c.ink3} />
+    <Animated.View layout={layout} style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Press onPress={() => { haptic.success(); onDone() }} haptics={false} scale={0.85} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={`Mark ${task.title} as done`}
+        style={{ paddingLeft: 16, paddingRight: 14, height: 64, justifyContent: 'center' }}>
+        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: subject(task.color).bar }} />
+      </Press>
+      <Press onPress={() => router.push({ pathname: '/task', params: { id: task.id } })} scale={0.985} accessibilityLabel={`${task.title}${task.code ? `, ${task.code}` : ''}, due ${when}, ${clockOf(task.due)}`}
+        style={{ flex: 1, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 16, paddingVertical: 11, borderBottomWidth: last ? 0 : 1, borderColor: c.line }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <T v="headline" numberOfLines={1}>{task.title}</T>
+          {task.code ? <T v="footnote" color={c.ink2} numberOfLines={1}>{task.code}</T> : null}
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 1 }}>
+          <T v="subhead" color={late ? c.danger : c.ink} style={{ fontWeight: '600' }}>{when}</T>
+          <T v="footnote" color={c.ink2} style={{ fontVariant: ['tabular-nums'] }}>{clockOf(task.due)}</T>
+        </View>
+      </Press>
+    </Animated.View>
+  )
+}
+
+function Quiet({ icon: Icon, title, body }: { icon: typeof TasksIcon; title: string; body: string }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
+      <Icon size={34} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="headline">{title}</T>
         <T v="footnote" color={c.ink2}>{body}</T>
@@ -250,7 +278,7 @@ function FriendsNow() {
         ? 'Plan lunch, study or a quick hangout.'
         : friends.map(f => friendStatus(f, now)).find(s => s.text.startsWith('Free'))?.text ?? 'Shared free time shows up here.'
   return (
-    <Section title="Friends" action="Circles" onAction={() => router.navigate('/circles')}>
+    <Animated.View entering={rise(3)}><Section title="Friends" action="Circles" onAction={() => router.navigate('/circles')}>
       <Press onPress={() => router.navigate('/circles')} scale={0.98} accessibilityLabel={`${title}. ${body}`}
         style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, paddingLeft: 16, borderRadius: radius.lg, backgroundColor: friends.length ? c.card : c.greenSoft }, elevation(c, 1)]}>
         {friends.length ? (
@@ -270,6 +298,6 @@ function FriendsNow() {
           <ChevronRight size={20} color={c.ink3} />
         )}
       </Press>
-    </Section>
+    </Section></Animated.View>
   )
 }
