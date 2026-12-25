@@ -60,7 +60,7 @@ export function Envelope({ occasion, name, sender, onStart, onOpened }: { occasi
           </svg>
           <span className={s.stamp}><span>
             <Image src={`/gifts/scenes/${occasion}-sky.webp`} alt="" fill sizes="120px" priority />
-            <Image src={`/gifts/scenes/${occasion}-dormo.webp`} alt="" fill sizes="240px" priority />
+            <Image src={`/gifts/scenes/${occasion}-dormo-paws.webp`} alt="" fill sizes="240px" priority />
           </span></span>
           <span className={s.address}>
             <span className={`${s.name} ${s.hand}`} data-long={name.length > 14}>{name}</span>

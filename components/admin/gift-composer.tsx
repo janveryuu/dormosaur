@@ -94,7 +94,7 @@ export function GiftComposer({ defaultSender }: { defaultSender: string }) {
                 <input type="radio" name="occasion" value={id} checked={d.occasion === id} onChange={() => pickOccasion(id)} className="peer sr-only" />
                 <span className={cn('relative block aspect-square overflow-hidden rounded-2xl ring-offset-2 ring-offset-card transition-shadow peer-focus-visible:ring-3 peer-focus-visible:ring-ring', d.occasion === id && 'ring-3 ring-primary')}>
                   <Image src={`/gifts/scenes/${id}-sky.webp`} alt="" fill sizes="120px" className="object-cover" />
-                  <Image src={`/gifts/scenes/${id}-dormo.webp`} alt="" fill sizes="200px" className="object-cover" />
+                  <Image src={`/gifts/scenes/${id}-dormo-paws.webp`} alt="" fill sizes="200px" className="object-cover" />
                 </span>
                 <span className={cn('mt-1.5 block text-[13px] font-medium', d.occasion === id ? 'text-foreground' : 'text-muted-foreground')}>{OCCASIONS[id].label}</span>
               </label>

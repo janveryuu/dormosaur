@@ -462,7 +462,7 @@ test('unconfirmed users cannot start the 7-day Pro trial', async () => {
   assert.equal(started, false)
 })
 
-test('next.config.ts configures strict HTTP security headers and intro has no raw inline script or style', async () => {
+test('next.config.ts configures strict HTTP security headers and the landing page has no raw inline script or style', async () => {
   const config = load('next.config.ts').default
   assert.equal(typeof config.headers, 'function')
   const entries = await config.headers()
@@ -474,9 +474,11 @@ test('next.config.ts configures strict HTTP security headers and intro has no ra
   assert.equal(headerMap['x-frame-options'], 'DENY')
   assert.ok(headerMap['content-security-policy'].includes("frame-ancestors 'none'"))
   assert.ok(headerMap['content-security-policy'].includes("object-src 'none'"))
-  const introSource = readFileSync('components/landing/intro.tsx', 'utf8')
-  assert.ok(!/<script/i.test(introSource), 'Intro must not inject raw inline <script>')
-  assert.ok(!/<style/i.test(introSource), 'Intro must not inject raw <style dangerouslySetInnerHTML>')
+  for (const file of ['landing.tsx', 'hero.tsx', 'scene-frame.tsx', 'splash.tsx', 'world/engine.tsx']) {
+    const source = readFileSync(`components/landing/${file}`, 'utf8')
+    assert.ok(!/<script/i.test(source), `${file} must not inject raw inline <script>`)
+    assert.ok(!/<style/i.test(source), `${file} must not inject raw <style dangerouslySetInnerHTML>`)
+  }
 })
 
 test('JSON body parser rejects non-JSON Content-Type with 415 CSRF protection', async () => {

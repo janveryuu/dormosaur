@@ -22,7 +22,7 @@ const COMMON_ANSWERS = [
   },
   {
     q: 'Why is Dormosaur an Android APK right now?',
-    a: 'You can download the signed APK directly from Dormosaur while we prepare store listings. If Android prompts you, allow installs from the app that opened the file. Install updates over your existing app to keep your data.',
+    a: 'You can download the signed APK directly from Dormosaur while we prepare store listings. If Android prompts you, allow installs from the app that opened the file. Install updates over your existing app to keep your data. On iPhone or a computer, open app.dormosaur.xyz in your browser.',
   },
   {
     q: 'Why did my class alarm not ring?',
@@ -171,10 +171,9 @@ export function CommonAnswers() {
     <section className="grid gap-8 md:grid-cols-[0.8fr_1.4fr] md:gap-12">
       <div>
         <h2
-          className="text-[36px] leading-[1.06] tracking-[-0.02em] text-[#0A1710] sm:text-[42px]"
-          style={{ fontFamily: 'var(--font-serif-display), Georgia, serif' }}
+          className="text-[30px] font-bold leading-[1.06] tracking-[-0.035em] text-[#0A1710] sm:text-[36px]"
         >
-          Common <em className="text-[#0E7A4A]">answers</em>
+          Common answers
         </h2>
       </div>
 

@@ -1,11 +1,12 @@
 import Image from 'next/image'
 
+/** Dormo's website pictures, rendered by scripts/landing-3d/poses.py. The app keeps its own artwork in mobile/. */
 const mascotAssets = {
-  comfy: '/mascots/dormosaur-comfy-time.png',
-  greeting: '/mascots/dormosaur-greeting.png',
-  thinking: '/mascots/dormosaur-thinking.png',
-  welcome: '/mascots/dormosaur-welcome.png',
-  youGotThis: '/mascots/dormosaur-you-got-this.png',
+  comfy: '/landing/pose/calm.webp',
+  greeting: '/landing/pose/wave.webp',
+  thinking: '/landing/pose/think.webp',
+  welcome: '/landing/pose/cheer.webp',
+  youGotThis: '/landing/pose/wink.webp',
 } as const
 
 export type DormosaurMascotVariant = keyof typeof mascotAssets

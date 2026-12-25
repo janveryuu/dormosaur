@@ -1,16 +1,8 @@
 import { APK_PATH } from '@/lib/android-release'
 import type { Metadata } from 'next'
-import { Instrument_Serif } from 'next/font/google'
 import Link from 'next/link'
 import { SiteNav } from '@/components/landing/site-nav'
 import { SiteFooter } from '@/components/site-footer'
-
-const serif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif-display',
-})
 
 const APK_URL = APK_PATH
 
@@ -24,7 +16,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div
-      className={`${serif.variable} min-h-dvh bg-white text-[#0A1710] selection:bg-[#34C77B]/30`}
+      className={`min-h-dvh bg-white text-[#0A1710] selection:bg-[#34C77B]/30`}
       style={{ fontFamily: 'var(--font-geist), -apple-system, system-ui, sans-serif' }}
     >
       <SiteNav apkUrl={APK_URL} alwaysPill />
@@ -33,7 +25,6 @@ export default function AboutPage() {
         <header>
           <h1
             className="text-[46px] leading-[1.02] tracking-[-0.02em] text-[#0A1710] sm:text-[60px]"
-            style={{ fontFamily: 'var(--font-serif-display), Georgia, serif' }}
           >
             About Dormosaur
           </h1>
@@ -89,7 +80,7 @@ export default function AboutPage() {
             automatically. Dormosaur never sells student timetables or personal data.
           </p>
           <p className="text-[16px] leading-[1.75] text-[#2F4036]">
-            Dormosaur runs on Android 8 or later. An iPhone version is planned.
+            Dormosaur runs on Android 8 or later. On iPhone, iPad, or a computer, use the web app at app.dormosaur.xyz with the same account.
           </p>
         </section>
 

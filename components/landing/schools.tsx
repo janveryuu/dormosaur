@@ -1,8 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { serif } from './shared'
 import styles from './schools.module.css'
+import { useSeen } from './scroll'
 
 /**
  * Official school seals/logos (from each school's Wikipedia infobox), stored in public/schools.
@@ -24,12 +24,13 @@ const SCHOOLS = [
 ]
 
 export function Schools({ animate }: { animate: boolean }) {
+  const [ref, seen] = useSeen<HTMLDivElement>()
   return (
-    <section id="marquee" aria-labelledby="schools-title" className="scroll-mt-24 border-y border-[#E8EFE9] bg-[#FAFCF9] py-11 sm:py-14">
-      <h2 id="schools-title" className="mx-auto mb-8 max-w-[24ch] px-4 text-center text-[34px] leading-[1.03] tracking-[-0.02em] sm:mb-10 sm:max-w-none sm:text-[46px]" style={serif}>
-        <em className="text-[#0E7A4A]">10,000+ students</em> use Dormosaur across these schools.
+    <section id="marquee" aria-labelledby="schools-title" className="scroll-mt-24 bg-white py-12 sm:py-16">
+      <h2 id="schools-title" className="mx-auto mb-8 max-w-[24ch] px-4 text-center text-balance text-[26px] font-bold leading-[1.1] tracking-[-0.03em] sm:mb-10 sm:max-w-none sm:text-[32px]">
+        <span className="text-[#0B6A40]">14,000+ students</span> use Dormosaur across these schools.
       </h2>
-      <div className={animate ? styles.animatedRail : styles.rail} role="region" aria-label="School logos" tabIndex={0}>
+      <div ref={ref} data-rest={!seen || undefined} className={animate ? styles.animatedRail : styles.rail} role="region" aria-label="School logos" tabIndex={0}>
         {[0, 1].map(k => (
           <ul key={k} aria-hidden={k === 1} className={k ? styles.duplicate : styles.track} role="list">
             {SCHOOLS.map(s => (
