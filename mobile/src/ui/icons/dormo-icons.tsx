@@ -106,6 +106,42 @@ export const CrownIcon: ColorIcon = ({ size }) => (
   </Art>
 )
 
+export const WallpaperIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-dusk" from="#B79CFF" to="#5B4BD6" /><Fade id="di-hill" from="#6BE3A6" to="#0F7A49" /></Defs>
+    <Rect x="9" y="3" width="30" height="42" rx="8.5" fill="url(#di-dusk)" />
+    <Circle cx="29.5" cy="14.5" r="4.6" fill="#FFE08A" />
+    <Path d="M9 33.4l7.6-8.2a3.4 3.4 0 0 1 5 0l5 5.4 2.4-2.4a3.4 3.4 0 0 1 4.8 0l5.2 5.2v3.1a8.5 8.5 0 0 1-8.5 8.5h-13A8.5 8.5 0 0 1 9 36.5z" fill="url(#di-hill)" />
+  </Art>
+)
+
+export const HelpIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-help" from="#8CC8FF" to="#3478DE" /></Defs>
+    <Circle cx="24" cy="24" r="19.5" fill="url(#di-help)" />
+    <Path d="M17.9 19.2a6.2 6.2 0 1 1 9.3 5.4c-2 1.15-3.2 2.2-3.2 4.4" stroke="#FFFFFF" strokeWidth="4.2" strokeLinecap="round" />
+    <Circle cx="24" cy="35.2" r="2.7" fill="#FFFFFF" />
+  </Art>
+)
+
+export const FeedbackIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-mail" from="#FFE08A" to="#F2A51D" /><Fade id="di-flap" from="#FFF3CE" to="#FFD873" /><Fade id="di-love" from="#FF9C7C" to="#E2513B" /></Defs>
+    <Rect x="4" y="9.5" width="40" height="30" rx="8.5" fill="url(#di-mail)" />
+    <Path d="M5.2 15.6A8.5 8.5 0 0 1 12.5 9.5h23a8.5 8.5 0 0 1 7.3 6.1L27.6 26.8a6 6 0 0 1-7.2 0z" fill="url(#di-flap)" />
+    <Path d="M36.5 43.6l-6-5.7a4.3 4.3 0 0 1 6-6.1 4.3 4.3 0 0 1 6 6.1z" fill="url(#di-love)" stroke="#FFFFFF" strokeWidth="2.2" strokeLinejoin="round" />
+  </Art>
+)
+
+export const PrivacyIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-shield" from="#5BDB9B" to="#0F7A49" /></Defs>
+    <Path d="M22.3 3.7a4.6 4.6 0 0 1 3.4 0l12.4 4.7a4.6 4.6 0 0 1 3 4.3v9.6c0 10.2-6.7 18-15.6 21.9a3.8 3.8 0 0 1-3 0C13.6 40.3 6.9 32.5 6.9 22.3v-9.6a4.6 4.6 0 0 1 3-4.3z" fill="url(#di-shield)" />
+    <Path d="M18.6 21.8v-3.2a5.4 5.4 0 0 1 10.8 0v3.2" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" />
+    <Rect x="15.4" y="21" width="17.2" height="12.8" rx="4.2" fill="#FFFFFF" /><Circle cx="24" cy="27.4" r="2.4" fill="#15834F" />
+  </Art>
+)
+
 // ─── Tab bar ─────────────────────────────────────────────────────────────────
 
 const SOFT = 0.34
