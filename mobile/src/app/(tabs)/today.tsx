@@ -21,7 +21,8 @@ import { clockOf, dayOf, formatTime, minutesOf, nextClass, relativeDue } from '@
 import { useApp } from '@/state/app'
 import { Button, Press, Section, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
-import { DormoPaws, HomeBanner, HomeStatusBar } from '@/ui/home-banner'
+import { CampusStatusBar } from '@/ui/campus'
+import { DormoPaws, HomeBanner } from '@/ui/home-banner'
 import { NextCard } from '@/ui/next-card'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
 import { InstallBanner } from '@/ui/install-banner'
@@ -160,7 +161,7 @@ export default function Today() {
           </Animated.View>
         )}
       </Animated.ScrollView>
-      {plain && <HomeStatusBar scroll={scroll} now={now} />}
+      {plain && <CampusStatusBar scroll={scroll} now={now} />}
     </View>
   )
 }

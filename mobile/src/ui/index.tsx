@@ -168,15 +168,15 @@ export function Field({ label, style, multiline, ref, ...rest }: TextInputProps 
 }
 
 /** Segmented control with a sliding spring thumb. */
-export function Segmented<V extends string>({ value, options, onChange }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void }) {
+export function Segmented<V extends string>({ value, options, onChange, tall }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; tall?: boolean }) {
   const { c } = useTheme()
   const [w, setW] = useState(0)
   const idx = Math.max(0, options.findIndex(o => o.value === value))
   const seg = w / options.length
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: withSpring(idx * seg, { damping: 20, stiffness: 260 }) }] }))
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: withSpring(idx * seg, { damping: 20, stiffness: 260, overshootClamping: true }) }] }))
   return (
-    <View onLayout={e => setW(e.nativeEvent.layout.width - 4)} style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: 12, padding: 2, height: 36 }}>
-      {w > 0 && <Animated.View style={[{ position: 'absolute', top: 2, left: 2, bottom: 2, width: seg, borderRadius: 10, backgroundColor: c.scheme === 'dark' ? c.fillStrong : c.card }, elevation(c, 1), thumb]} />}
+    <View onLayout={e => setW(e.nativeEvent.layout.width - 4)} style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: tall ? radius.pill : 12, padding: 2, height: tall ? 44 : 36 }}>
+      {w > 0 && <Animated.View style={[{ position: 'absolute', top: 2, left: 2, bottom: 2, width: seg, borderRadius: tall ? radius.pill : 10, backgroundColor: c.scheme === 'dark' ? c.fillStrong : c.card }, elevation(c, 1), thumb]} />}
       {options.map(o => (
         <Pressable key={o.value} onPress={() => { haptic.select(); onChange(o.value) }} accessibilityRole="tab" accessibilityState={{ selected: o.value === value }}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
