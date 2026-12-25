@@ -12,6 +12,11 @@ export async function ensurePermission() {
   return granted
 }
 
+/** Browsers answer this themselves; see AlarmNotice. */
+export async function alarmAccess(): Promise<'on' | 'ask' | 'blocked'> {
+  return 'on'
+}
+
 /** Alarms live on the server for web; nothing to schedule in the browser. */
 export function syncAlarmNotifications(_alarms: Alarm[], _classes: ClassEntry[], _changes: Change[] = []) {
   return Promise.resolve()

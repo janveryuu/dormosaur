@@ -250,6 +250,46 @@ export const TrashGlyph: TabIcon = ({ size, color }) => (
   </Two>
 )
 
+// ─── Cooking: timers and what a recipe takes ──────────────────────────────────
+
+export const TimerGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Circle cx="12" cy="13.4" r="8.4" fill={color} opacity={SOFT} />
+    <Path d="M9.4 2.7h5.2" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    <Path d="M12 8.9v4.7" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    <Path d="M18.7 5.6l1.3 1.3" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+  </Two>
+)
+
+export const PlayGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}><Path d="M7.2 5.3a2 2 0 0 1 3-1.7l9.4 6.6a2.2 2.2 0 0 1 0 3.6l-9.4 6.6a2 2 0 0 1-3-1.7z" fill={color} /></Two>
+)
+
+export const PauseGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}><Rect x="5.4" y="4" width="4.8" height="16" rx="2.2" fill={color} /><Rect x="13.8" y="4" width="4.8" height="16" rx="2.2" fill={color} /></Two>
+)
+
+export const ResetGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M5.2 9.2A7.8 7.8 0 1 1 4.3 13.6" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    <Path d="M4.6 4.2v5.2h5.2" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
+export const BowlGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M8.6 3.2c-1.3 1.5 1.3 2.5 0 4.2M12.6 3.2c-1.3 1.5 1.3 2.5 0 4.2M16.6 3.2c-1.3 1.5 1.3 2.5 0 4.2" stroke={color} strokeWidth="1.9" strokeLinecap="round" opacity={0.5} />
+    <Path d="M3.6 10.6h16.8c.7 0 1.2.6 1.1 1.3-.5 4-2.8 6.7-5.7 7.9v.3c0 .7-.6 1.3-1.3 1.3H9.5c-.7 0-1.3-.6-1.3-1.3v-.3c-2.9-1.2-5.2-3.9-5.7-7.9-.1-.7.4-1.3 1.1-1.3z" fill={color} />
+  </Two>
+)
+
+export const CoinGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Circle cx="12" cy="12" r="9.5" fill={color} opacity={SOFT} />
+    <Path d="M9.3 17.4V7h3.4a3.3 3.3 0 0 1 0 6.6H9.3M7.2 9.2h9.6M7.2 11.5h9.6" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
 export const PlusIcon: TabIcon = ({ size, color }) => (
   <Two size={size}><G stroke={color} strokeWidth="3" strokeLinecap="round"><Path d="M12 4.8v14.4M4.8 12h14.4" /></G></Two>
 )
