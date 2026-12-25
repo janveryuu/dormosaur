@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   ChefHat,
   Crown,
+  Gift,
+  Mail,
   LogIn,
   ShieldAlert,
   UserCheck,
@@ -44,6 +46,10 @@ const EVENT_ICONS: Record<string, typeof LogIn> = {
   user_reinstated: UserCheck,
   pro_granted: Crown,
   pro_revoked: ShieldAlert,
+  gift_created: Gift,
+  gift_claimed: Gift,
+  gift_cancelled: XCircle,
+  gift_emailed: Mail,
   payment_approved: CheckCircle2,
   payment_rejected: XCircle,
   settings_updated: Settings,
@@ -85,6 +91,10 @@ export function ActivityLogList({ logs }: { logs: ActivityLogItem[] }) {
             <SelectItem value="payment_rejected">Payments Rejected</SelectItem>
             <SelectItem value="pro_granted">Pro Granted</SelectItem>
             <SelectItem value="pro_revoked">Pro Revoked</SelectItem>
+            <SelectItem value="gift_created">Gifts Created</SelectItem>
+            <SelectItem value="gift_claimed">Gifts Claimed</SelectItem>
+            <SelectItem value="gift_cancelled">Gifts Cancelled</SelectItem>
+            <SelectItem value="gift_emailed">Gifts Emailed</SelectItem>
             <SelectItem value="user_suspended">Users Suspended</SelectItem>
             <SelectItem value="user_reinstated">Users Reinstated</SelectItem>
             <SelectItem value="settings_updated">Settings Updates</SelectItem>

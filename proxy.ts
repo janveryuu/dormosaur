@@ -5,8 +5,10 @@ import { updateSession } from '@/lib/supabase/middleware'
 //   /          public APK download page
 //   /sign-in   admin sign-in
 //   /admin     admin console (also guarded server-side by lib/admin-auth.ts)
+//   /gift/…    gift cards; public, but keeps a signed-in visitor's session fresh
 const PROTECTED_ROUTES = ['/admin']
 const AUTH_ROUTES = ['/sign-in']
+const SESSION_ROUTES = ['/gift']
 // Retired student pages; old bookmarks and notification links land on the download page.
 const RETIRED_ROUTES = ['/dashboard', '/schedule', '/alarms', '/deadlines', '/kitchen', '/profile', '/onboarding', '/sign-up', '/video']
 
@@ -32,6 +34,9 @@ export async function proxy(request: NextRequest) {
     url.search = ''
     return NextResponse.redirect(url)
   }
+
+  // Without a session cookie this makes no network call.
+  if (matches(pathname, SESSION_ROUTES)) return (await updateSession(request)).supabaseResponse
 
   // Public pages (landing, docs, support) need no session. Skipping the Supabase auth
   // round-trip there keeps every visitor and crawler from spending function CPU.

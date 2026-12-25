@@ -1,0 +1,159 @@
+/* ── Shared card surface ─────────────────────────────────────────────── */
+.root {
+  --snap: cubic-bezier(0.34, 1.42, 0.5, 1);
+  --glide: cubic-bezier(0.22, 0.9, 0.28, 1);
+  position: relative;
+  min-height: 100svh;
+  overflow-x: clip;
+  color: var(--g-ink);
+  background: radial-gradient(120% 90% at 50% 34%, var(--g-table) 35%, var(--g-table-deep) 100%);
+}
+.display { font-family: var(--gift-display), Georgia, serif; font-weight: 400; }
+.hand { font-family: var(--gift-hand), 'Segoe Print', cursive; }
+.confetti { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
+
+/* ── Envelope ────────────────────────────────────────────────────────── */
+.desk { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 40px; padding: 32px 20px; perspective: 1600px; }
+.envelope {
+  position: relative; width: min(88vw, 480px); aspect-ratio: 3 / 2; padding: 0; border: 0; background: none; cursor: pointer;
+  transform-style: preserve-3d; transform: rotate(-2.5deg); transition: transform 0.85s var(--glide); -webkit-tap-highlight-color: transparent;
+}
+.envelope:hover { transform: rotate(-1deg) translateY(-4px); }
+.envelope:active { transform: rotate(-1deg) scale(0.985); transition-duration: 0.12s; }
+.envelope[data-turned='true'] { transform: rotateY(180deg); }
+.envelope[data-away='true'] { transform: rotateY(180deg) translateY(38%) scale(0.92); }
+.envelope:focus-visible { outline: none; }
+.envelope:focus-visible .front { outline: 3px solid var(--g-on-table); outline-offset: 6px; }
+.face { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front {
+  overflow: hidden; text-align: left; color: var(--g-on-envelope);
+  background: linear-gradient(172deg, color-mix(in srgb, var(--g-envelope), #fff 7%), var(--g-envelope) 45%, color-mix(in srgb, var(--g-envelope), var(--g-envelope-deep) 45%));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 2px 3px rgb(20 12 8 / 0.18), 0 26px 44px -14px rgb(20 12 8 / 0.42);
+}
+.stamp { position: absolute; top: 7%; right: 5%; width: 23%; aspect-ratio: 5 / 6; padding: 2%; background: #fffdf6; transform: rotate(3deg); filter: drop-shadow(0 1px 1.5px rgb(20 12 8 / 0.35));
+  mask: linear-gradient(#000 0 0) center / calc(100% - 5px) calc(100% - 5px) no-repeat, radial-gradient(circle at 50% 50%, #0000 2.4px, #000 2.9px) -3.75px -3.75px / 7.5px 7.5px round; }
+.stamp > span { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.stamp img { object-fit: cover; }
+.postmark { position: absolute; top: 9%; right: 21%; width: 34%; opacity: 0.55; }
+.address { position: absolute; left: 9%; right: 9%; top: 47%; display: flex; flex-direction: column; }
+.name { font-size: clamp(30px, 9.5vw, 54px); line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.name[data-long='true'] { font-size: clamp(22px, 6.4vw, 36px); }
+.from { margin-top: 6px; font-size: clamp(15px, 4.2vw, 20px); opacity: 0.86; }
+
+/* The flap turns in 3D of its own, so hide this side outright until the envelope is edge-on. */
+.back { transform: rotateY(180deg); transform-style: preserve-3d; visibility: hidden; transition: visibility 0s 0.3s; }
+.envelope[data-turned='true'] .back { visibility: visible; }
+.inside { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; background: var(--g-envelope-deep); box-shadow: 0 26px 44px -14px rgb(20 12 8 / 0.42); }
+.letter { position: absolute; z-index: 1; left: 4.5%; right: 4.5%; top: 6%; height: 88%; border-radius: 8px; overflow: hidden; background: var(--g-card); display: grid; place-items: center; box-shadow: 0 2px 8px rgb(20 12 8 / 0.25); transition: transform 0.75s var(--glide); }
+.letter span { color: var(--g-ink); font-size: clamp(26px, 8vw, 44px); text-align: center; padding: 0 16px; }
+.pocket { position: absolute; z-index: 2; inset: 0; filter: drop-shadow(0 -1px 3px rgb(20 12 8 / 0.28)); }
+.pocket::before { content: ''; position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(to top, color-mix(in srgb, var(--g-envelope), #fff 5%), var(--g-envelope) 70%); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); }
+.pocket::after { content: ''; position: absolute; inset: 0; border-radius: 10px; background: color-mix(in srgb, var(--g-envelope), var(--g-envelope-deep) 38%); clip-path: polygon(0 100%, 50% 58%, 100% 100%); opacity: 0.55; }
+.flap { position: absolute; left: 0; right: 0; top: 0; height: 66%; transform-origin: 50% 0; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.45, 0, 0.25, 1), z-index 0s 0.28s; z-index: 3; }
+.flap > span { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; clip-path: polygon(0 0, 100% 0, 54% 96%, 50% 100%, 46% 96%); border-radius: 10px 10px 0 0; overflow: hidden; }
+.flapOut { background: linear-gradient(to bottom, color-mix(in srgb, var(--g-envelope), #fff 10%), color-mix(in srgb, var(--g-envelope), var(--g-envelope-deep) 60%)); }
+.flap > .flapIn { transform: rotateX(180deg); background: var(--g-envelope-deep); clip-path: polygon(0 100%, 100% 100%, 54% 4%, 50% 0, 46% 4%); border-radius: 0 0 10px 10px; }
+.flapShade { position: absolute; inset: 0; z-index: 2; filter: blur(5px); opacity: 0.3; transition: opacity 0.4s; }
+.flapShade::before { content: ''; position: absolute; inset: 0; background: #1a0f08; clip-path: polygon(1% 0, 99% 0, 50% 70%); }
+.seal { position: absolute; left: 50%; top: 64%; width: 21%; aspect-ratio: 1; margin: -10.5% 0 0 -10.5%; z-index: 4; filter: drop-shadow(0 3px 4px rgb(20 12 8 / 0.4)); }
+.seal svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: transform 0.55s cubic-bezier(0.4, 0, 0.7, 1), opacity 0.3s 0.28s; }
+.envelope[data-cracked='true'] .seal svg:first-child { transform: translate(-46%, 60%) rotate(-38deg); opacity: 0; }
+.envelope[data-cracked='true'] .seal svg:last-child { transform: translate(46%, 74%) rotate(34deg); opacity: 0; }
+.envelope[data-flap='true'] .flap { transform: rotateX(180deg); z-index: 0; }
+.envelope[data-flap='true'] .flapShade { opacity: 0; }
+.envelope[data-away='true'] .letter { transform: translateY(-92%); }
+
+.open {
+  min-height: 54px; padding: 0 30px; border: 0; border-radius: 16px; font-size: 17px; font-weight: 700; cursor: pointer; color: var(--g-table-deep); background: var(--g-on-table);
+  transition: transform 0.16s var(--glide), opacity 0.3s;
+}
+.open:active { transform: scale(0.97); }
+.open:focus-visible, .button:focus-visible, .quiet:focus-visible, .field:focus-visible { outline: 3px solid var(--g-accent); outline-offset: 3px; }
+.open:focus-visible { outline-color: var(--g-on-table); }
+.open[data-gone='true'] { opacity: 0; pointer-events: none; }
+
+/* ── Opened card ─────────────────────────────────────────────────────── */
+.spread { position: relative; margin: 0 auto; width: 100%; max-width: 560px; background: var(--g-card); box-shadow: 0 30px 70px -20px rgb(20 12 8 / 0.45); }
+.spread[data-enter='true'] { animation: arrive 0.6s var(--glide) both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(60px) scale(0.9); } }
+.scene { position: relative; width: 100%; aspect-ratio: 6 / 5; overflow: hidden; perspective: 1100px; perspective-origin: 50% 20%; touch-action: pan-y; }
+.layer { position: absolute; inset: 0; transform-origin: 50% 97%; transform: rotateX(0deg) translate3d(calc(var(--px, 0) * var(--depth, 0) * 1px), 0, 0); transition: transform 0.35s ease-out; }
+.scene[data-up='false'] .layer { transform: rotateX(-96deg); }
+.scene[data-pop='true'] .layer { animation: popup 0.95s var(--snap) both; animation-delay: var(--delay, 0s); }
+@keyframes popup { from { transform: rotateX(-96deg); } }
+.dormoButton { position: absolute; left: 25%; top: 26%; width: 50%; height: 66%; border: 0; padding: 0; background: none; border-radius: 40%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dormoButton:focus-visible, .cake:focus-visible { outline: 3px solid var(--g-accent); outline-offset: -3px; }
+.hop { animation: hop 0.5s var(--glide); }
+@keyframes hop { 35% { translate: 0 -5%; } 70% { translate: 0 0; scale: 1.02 0.98; } }
+/* the crease where the picture panel meets the writing panel */
+.crease { position: relative; z-index: 1; height: 0; }
+.crease::before { content: ''; position: absolute; inset: -1px 0 auto; height: 26px; background: linear-gradient(to bottom, rgb(40 24 12 / 0.17), rgb(40 24 12 / 0.05) 35%, transparent); pointer-events: none; }
+
+.cake { position: absolute; left: 11%; top: 67%; width: 22%; height: 29%; border: 0; padding: 0; background: none; border-radius: 16px; cursor: pointer; }
+.flame { position: absolute; width: 1.7%; height: 4.4%; margin-left: -0.85%; border-radius: 50% 50% 46% 46% / 68% 68% 32% 32%; background: radial-gradient(circle at 50% 78%, #fff8d8 18%, #ffc83d 55%, #f0752f); box-shadow: 0 0 14px 5px rgb(255 200 80 / 0.55); transform-origin: 50% 100%; animation: flicker 0.9s ease-in-out infinite alternate; transition: opacity 0.2s, transform 0.25s; }
+.flame:nth-of-type(2) { animation-delay: -0.35s; }
+.flame:nth-of-type(3) { animation-delay: -0.6s; }
+.flame[data-out='true'] { animation: none; opacity: 0; transform: scale(0.2) translateX(120%); }
+@keyframes flicker { from { transform: scale(0.94, 0.92) rotate(-3deg); } to { transform: scale(1.04, 1.1) rotate(3deg); } }
+
+.writing { padding: 34px 26px max(40px, env(safe-area-inset-bottom)); }
+.greeting { margin: 0; font-size: clamp(38px, 11.5vw, 60px); line-height: 1.08; text-wrap: balance; }
+.greeting:focus { outline: none; }
+.note { margin: 22px 0 0; font-size: 21px; line-height: 1.62; color: var(--g-ink); overflow-wrap: anywhere; white-space: pre-line; }
+.note p + p { margin-top: 12px; }
+.gift { margin-top: 32px; padding-top: 28px; border-top: 2px dotted color-mix(in srgb, var(--g-ink), transparent 72%); }
+.gift h2 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 750; letter-spacing: -0.015em; text-wrap: balance; }
+.text { margin: 8px 0 0; font-size: 16px; line-height: 1.55; color: var(--g-soft); overflow-wrap: anywhere; }
+.perks { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; font-size: 16px; line-height: 1.4; }
+.perks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.perks svg { width: 20px; height: 20px; margin-top: 1px; color: var(--g-accent); }
+.actions { margin-top: 24px; display: grid; gap: 12px; }
+.button {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 10px 20px; border-radius: 15px; border: 1.5px solid transparent; font-size: 16.5px; font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
+  color: var(--g-on-accent); background: var(--g-accent); transition: transform 0.16s var(--glide), opacity 0.2s; overflow-wrap: anywhere;
+}
+.button:active { transform: scale(0.98); }
+.button:disabled { cursor: default; opacity: 0.62; }
+.button[data-kind='plain'] { color: var(--g-ink); background: #fff; border-color: color-mix(in srgb, var(--g-ink), transparent 74%); }
+.quiet { min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 15.5px; font-weight: 650; color: var(--g-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; justify-self: center; border-radius: 8px; }
+.quiet:disabled { opacity: 0.6; cursor: default; }
+.form { margin-top: 22px; display: grid; gap: 14px; }
+.form label { display: grid; gap: 6px; font-size: 15px; font-weight: 650; }
+.field { width: 100%; min-height: 52px; padding: 0 15px; border-radius: 13px; border: 1.5px solid color-mix(in srgb, var(--g-ink), transparent 58%); background: #fff; color: var(--g-ink); font-size: 17px; font-weight: 500; }
+.field::placeholder { color: color-mix(in srgb, var(--g-soft), transparent 18%); }
+.password { position: relative; }
+.password .field { padding-right: 76px; }
+.password button { position: absolute; right: 4px; top: 4px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--g-accent); font-size: 14.5px; font-weight: 650; cursor: pointer; border-radius: 10px; }
+.error { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 15.5px; line-height: 1.45; font-weight: 550; color: #7d1512; background: #fde8e4; }
+.hint { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 15.5px; line-height: 1.5; color: var(--g-ink); background: color-mix(in srgb, var(--g-table), #fff 62%); }
+.skeleton { height: 54px; border-radius: 15px; background: color-mix(in srgb, var(--g-ink), transparent 90%); animation: breathe 1.1s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: 0.5; } }
+.reveal { animation: reveal 0.4s var(--glide) both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(8px); } }
+
+@media (min-width: 960px) {
+  .page { min-height: 100svh; display: grid; align-items: center; padding: 32px; }
+  .spread { max-width: 1120px; display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; overflow: clip; }
+  /* As tall as the visible card, and it stays put while a long note scrolls, so Dormo is never cut off. */
+  .scene { position: sticky; top: 0; align-self: start; aspect-ratio: auto; height: 100%; min-height: min(640px, calc(100svh - 64px)); max-height: calc(100svh - 32px); }
+  .layers { position: absolute; left: -8%; bottom: 0; width: 116%; aspect-ratio: 6 / 5; }
+  .crease { height: auto; width: 0; position: absolute; left: 50%; top: 0; bottom: 0; }
+  .crease::before { inset: 0 auto 0 -1px; width: 34px; height: 100%; background: linear-gradient(to right, rgb(40 24 12 / 0.17), rgb(40 24 12 / 0.05) 35%, transparent); }
+  .writing { padding: 44px 60px; align-self: center; }
+  .greeting { font-size: 54px; }
+}
+@media (max-width: 959.98px) { .layers { position: absolute; inset: 0; } }
+@media (min-width: 600px) and (max-width: 959.98px) { .page { padding: 32px 0; } .spread { border-radius: 14px; overflow: hidden; } }
+
+/* Scaled-down card for the admin preview */
+.mini { border-radius: 14px; overflow: hidden; background: var(--g-card); color: var(--g-ink); }
+.mini .scene { min-height: 0; height: auto; aspect-ratio: 6 / 5; }
+.mini .layers { position: absolute; inset: 0; width: auto; aspect-ratio: auto; }
+.mini .writing { padding: 24px 22px 28px; }
+.mini .greeting { font-size: 36px; }
+.mini .note { font-size: 17px; margin-top: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope, .envelope *, .layer, .open, .button { transition: none !important; }
+  .spread[data-enter='true'], .scene[data-pop='true'] .layer, .flame, .hop, .skeleton, .reveal { animation: none !important; }
+}

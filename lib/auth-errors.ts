@@ -10,6 +10,10 @@ export function authErrorMessage(error: { code?: string; status?: number; messag
   if (action === 'resend') return 'We could not send your confirmation email. Please try again shortly.'
   return action === 'signup' ? 'We could not create your account right now. Please try again shortly.' : 'We could not sign you in right now. Please try again shortly.'
 }
+const GIFT_PATH = /^\/gift\/[A-Za-z0-9_-]{22}(?:\?step=reset)?$/
+/** The gift page to return to after signing in, or null when the visitor came from somewhere else. */
+export const giftNextPath = (value: string | null) => (value && GIFT_PATH.test(value) ? value : null)
+
 export function safeNextPath(value: string | null): string {
   // The web app only hosts the admin console now; students use the native app.
   if (!value || /[\\\r\n]/.test(value)) return '/admin'
