@@ -48,10 +48,11 @@ export function useSkyInk(now: Date) {
   return dark ? { ink: '#FFFFFF', soft: '#E6F0EA' } : { ink: scene.ink, soft: scene.soft }
 }
 
-/** Fills the header it sits in. `far` is the compact view, where the page starts as a solid sheet instead of melting in. */
-export function CampusScene({ now, scroll, far: compact = false }: { now: Date; scroll: SharedValue<number>; far?: boolean }) {
+/** Fills the header it sits in. `far` is the compact view, where the page starts as a solid sheet instead of melting in. `card` is for a card inside a page, with no status bar above it. */
+export function CampusScene({ now, scroll, far: compact = false, card = false }: { now: Date; scroll: SharedValue<number>; far?: boolean; card?: boolean }) {
   const { c, dark } = useTheme()
-  const insets = useSafeAreaInsets()
+  const { top: bar } = useSafeAreaInsets()
+  const insetTop = card ? 0 : bar
   const width = useColumnWidth()
   const reduce = useReducedMotion()
   const focused = useIsFocused()
@@ -82,7 +83,7 @@ export function CampusScene({ now, scroll, far: compact = false }: { now: Date; 
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -600, bottom: compact ? 0 : -UNDER, overflow: 'hidden', backgroundColor: sky[0] }}>
       <LinearGradient colors={sky} locations={[0, 0.42, 0.78]} style={{ position: 'absolute', left: 0, right: 0, top: 600, bottom: 0 }} />
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 600 + insets.top, height: 200 }, far]}>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 600 + insetTop, height: 200 }, far]}>
         {night && (
           STARS.map(([x, y, r]) => <View key={`${x}-${y}`} style={{ position: 'absolute', left: x * width, top: y, width: r * cell * 1.3, height: r * cell * 1.3, backgroundColor: '#FFFFFF', opacity: 0.45 + r * 0.35 }} />)
         )}
@@ -98,7 +99,7 @@ export function CampusScene({ now, scroll, far: compact = false }: { now: Date; 
         <Image source={scene.land} style={{ width: '100%', height: '100%' }} contentFit="fill" transition={400} accessible={false} />
         {dark && <Image source={scene.land} tintColor={night ? '#040C16' : '#062019'} style={{ position: 'absolute', width: '100%', height: '100%', opacity: night ? 0.22 : 0.5 }} contentFit="fill" accessible={false} />}
       </Animated.View>
-      {compact && <LinearGradient colors={[sky[1], sky[1] + 'C8', sky[1] + '00']} locations={[0, 0.5, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', left: 0, width: width * 0.5, top: 600 + insets.top + 50, bottom: 0 }} />}
+      {compact && <LinearGradient colors={[sky[1], sky[1] + 'C8', sky[1] + '00']} locations={[0, 0.5, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', left: 0, width: width * 0.5, top: card ? 600 : 600 + insetTop + 50, bottom: 0 }} />}
       {!compact && <LinearGradient colors={[c.grouped + '00', c.grouped + 'B0', c.grouped]} locations={[0, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: UNDER + 14 }} />}
     </View>
   )

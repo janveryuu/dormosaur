@@ -3,37 +3,20 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useCallback, useMemo, useState, type Ref } from 'react'
-import { Modal, Platform, ScrollView, TextInput, View, useWindowDimensions, type ScrollViewProps } from 'react-native'
+import { Modal, Platform, ScrollView, View, useWindowDimensions, type ScrollViewProps } from 'react-native'
 import Animated, { useAnimatedRef, useScrollOffset, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { radius, type, useTheme } from '@/design/theme'
+import { radius, useTheme } from '@/design/theme'
 import { findRecipes, kitchenAppliances, mealtimeAt, recipesFor, type RecipeSort } from '@/lib/kitchen'
 import { formatRecipeTime, RECIPE_MEALS, type Recipe } from '@/lib/recipes'
 import { useApp } from '@/state/app'
 import { Button, Chip, Empty, IconButton, Press, T } from '@/ui'
 import { SHUT } from '@/ui/docked-header'
-import { X } from '@/ui/icons'
-import { SearchGlyph } from '@/ui/icons/dormo-icons'
+import { Check, X } from '@/ui/icons'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
 
 const labels = { Breakfast: 'Breakfast', Lunch: 'Lunch', Dinner: 'Dinner', Snack: 'Merienda', Drink: 'Drinks', Dessert: 'Desserts' }
 const sorts: RecipeSort[] = ['Recommended', 'Fastest', 'Lowest cost', 'Newest']
-
-export function KitchenSearch({ query, onChange }: { query: string; onChange: (text: string) => void }) {
-  const { c } = useTheme()
-  return (
-    <View style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 4, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: radius.md }}>
-      <SearchGlyph size={20} color={c.ink2} />
-      <TextInput
-        value={query} onChangeText={onChange} placeholder="Dish or ingredient"
-        accessibilityLabel="Search dishes or ingredients" placeholderTextColor={c.ink2}
-        autoCorrect={false} autoCapitalize="none" returnKeyType="search" selectionColor={c.green}
-        style={[type.callout, { flex: 1, minWidth: 0, alignSelf: 'stretch', paddingVertical: 10, color: c.ink }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
-      />
-      {!!query && <Press accessibilityLabel="Clear search" onPress={() => onChange('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><X size={17} color={c.ink2} /></Press>}
-    </View>
-  )
-}
 
 /** What the student is looking for. It lives above the list, because the docked header edits it too. */
 export function useRecipeFinder() {
@@ -158,15 +141,21 @@ function FilterGroup({ title, children }: { title: string; children: React.React
   )
 }
 
-/** The photo does the talking: no box around it, and the price where the eye lands last. */
-function RecipeCard({ recipe }: { recipe: Recipe }) {
-  const { c } = useTheme()
+/** The photo does the talking: no box around it, and the price where the eye lands last. With `onPick` it chooses the dish instead of opening it. */
+export function RecipeCard({ recipe, onPick, picked, disabled }: { recipe: Recipe; onPick?: () => void; picked?: boolean; disabled?: boolean }) {
+  const { c, doom } = useTheme()
   return (
     <Press accessibilityLabel={`${recipe.title}, ${formatRecipeTime(recipe.minutes)}, ${recipe.appliance}, ${recipe.cost} per serving`}
-      onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: recipe.slug } })} scale={0.97} style={{ marginHorizontal: 6, marginBottom: 22, gap: 9 }}>
+      {...(onPick && { accessibilityState: { selected: !!picked } })}
+      onPress={onPick ?? (() => router.push({ pathname: '/recipe/[slug]', params: { slug: recipe.slug } }))} pointerEvents={disabled ? 'none' : 'auto'} scale={0.97} style={{ marginHorizontal: 6, marginBottom: 22, gap: 9 }}>
       <View style={{ aspectRatio: 1.08, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.fill }}>
         <Image source={recipe.image} placeholder={recipe.placeholder} placeholderContentFit="cover" contentFit="cover"
           cachePolicy="memory-disk" recyclingKey={recipe.slug} transition={150} style={{ width: '100%', height: '100%' }} />
+        {picked && (
+          <View style={{ position: 'absolute', inset: 0, borderRadius: radius.lg, borderWidth: 3.5, borderColor: c.green, alignItems: 'flex-end', padding: 7 }}>
+            <View style={{ width: 28, height: 28, borderRadius: doom ? 4 : 14, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}><Check size={17} color={c.onGreen} strokeWidth={3.4} /></View>
+          </View>
+        )}
       </View>
       <View style={{ paddingHorizontal: 2, gap: 2 }}>
         <T v="subhead" numberOfLines={2} style={{ fontWeight: '600' }}>{recipe.title}</T>

@@ -17,27 +17,27 @@ Notifications.setNotificationHandler({
   }),
 })
 
+const CHANNELS: Record<string, Notifications.NotificationChannelInput> = {
+  classes: { name: 'Class alarms', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] },
+  deadlines: { name: 'Deadline reminders', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] },
+  pro: { name: 'Account & Pro updates', importance: Notifications.AndroidImportance.DEFAULT },
+}
+
 export async function ensurePermission() {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('classes', {
-      name: 'Class alarms',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 150, 250],
-    })
-    await Notifications.setNotificationChannelAsync('deadlines', {
-      name: 'Deadline reminders',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 150, 250],
-    })
-    await Notifications.setNotificationChannelAsync('pro', {
-      name: 'Account & Pro updates',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    })
+    // A channel that can't be made must not stop the permission prompt: Expo rings on its fallback channel instead.
+    await Promise.allSettled(Object.entries(CHANNELS).map(([id, channel]) => Notifications.setNotificationChannelAsync(id, channel)))
   }
   const current = await Notifications.getPermissionsAsync()
   if (current.granted) return true
   const next = await Notifications.requestPermissionsAsync()
   return next.granted
+}
+
+/** Whether alarms can ring: allowed, still able to ask, or only fixable in the phone's settings. */
+export async function alarmAccess(): Promise<'on' | 'ask' | 'blocked'> {
+  const now = await Notifications.getPermissionsAsync()
+  return now.granted ? 'on' : now.canAskAgain ? 'ask' : 'blocked'
 }
 
 /**

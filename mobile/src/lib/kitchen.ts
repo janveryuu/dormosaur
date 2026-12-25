@@ -72,6 +72,16 @@ export function ingredientAmount(amount: number, unit: Ingredient['unit']) {
   return `${formatNumber(amount, 2)} ${unit}`
 }
 
+const FRACTIONS: [number, string][] = [[0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']]
+/** An amount the way a recipe says it: "½ tsp", "2 cups". Grocery items keep the plain form above. */
+export function spokenAmount(amount: number, unit: Ingredient['unit']) {
+  const whole = Math.floor(amount)
+  const part = FRACTIONS.find(([value]) => Math.abs(amount - whole - value) < 0.02)
+  const number = part && unit !== 'g' && unit !== 'ml' ? `${whole || ''}${part[1]}` : formatNumber(amount, 2)
+  const plural = amount > 1 ? { cup: 'cups', pack: 'packs', can: 'cans', pinch: 'pinches' }[unit as string] : undefined
+  return `${number} ${plural ?? unit}`
+}
+
 export function ingredientLabel({ name, amount, unit }: Ingredient) {
   return `${ingredientAmount(amount, unit)} ${name}`
 }
