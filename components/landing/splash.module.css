@@ -1,18 +1,28 @@
-/* The splash screen: a dinosaur egg that cracks as the page gets ready, then hatches. `--p` runs 0 to 1. */
-.splash { --p: 0; background: #DDEFE2; color: #0A1710; animation: late 0.4s linear 16s forwards }
+/* The splash screen: an egg in a nest at first light. It cracks as the page gets ready, then hatches. `--p` runs 0 to 1. */
+.splash { --p: 0; background: linear-gradient(#A9DDD8, #D5EDDA 14%, #FFF1CC 27%, #FFDDB4 42%, #FBE2C8 56%, #74BE76 72%); color: #0A1710; animation: late 0.4s linear 16s forwards }
 /* Once the page is running it decides when to open. Until then, this never leaves anyone stuck. */
 .splash[data-live] { animation: none }
 @keyframes late { to { opacity: 0; visibility: hidden } }
 
-.leave { clip-path: circle(150% at 50% 44%); animation: leave 0.62s cubic-bezier(0.7, 0, 0.3, 1) both !important; pointer-events: none }
-@keyframes leave { from { clip-path: circle(75vmax at 50% 44%) } to { clip-path: circle(0 at 50% 44%) } }
+.leave { clip-path: circle(150% at 50% 52%); animation: leave 0.62s cubic-bezier(0.7, 0, 0.3, 1) both !important; pointer-events: none }
+@keyframes leave { from { clip-path: circle(75vmax at 50% 52%) } to { clip-path: circle(0 at 50% 52%) } }
 .fade { animation: fade 0.22s linear both !important; pointer-events: none }
 @keyframes fade { to { opacity: 0 } }
 
-.egg { transform-origin: 50% 92%; animation: rock 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite }
+/* The picture always covers the screen, with its nest 64% of the way down. Everything in it is placed in % of its size. */
+.world { position: absolute; left: 50%; top: 64%; width: max(100vw, 150vh); aspect-ratio: 4 / 3; transform: translate(-50%, -56.4%) }
+@supports (height: 1lvh) { .world { width: max(100vw, 150lvh) } }
+.sun { position: absolute; left: 17%; top: -10%; width: 66%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #FFFCEE 20%, #FFF1B8 22%, rgb(255 238 176 / 0.6) 38%, rgb(255 228 164 / 0.24) 66%, rgb(255 228 164 / 0)); transform: translateY(calc((1 - var(--p)) * 17%)) }
+.haze { position: absolute; left: 0; top: 6%; width: 100%; height: 56%; background: radial-gradient(closest-side, rgb(255 236 166 / 0.5), rgb(255 238 178 / 0.28) 45%, rgb(255 240 190 / 0)) }
+.cloud { position: absolute; min-width: 110px; opacity: 0.85; animation: sway 20s ease-in-out infinite alternate }
+@keyframes sway { to { transform: translateX(32%) } }
+.rim { position: absolute; left: 38.67%; top: 52.33%; width: 23.21%; height: auto }
+.mote { position: absolute; border-radius: 50%; background: #FFF6C8; box-shadow: 0 0 10px 3px rgb(255 233 150 / 0.75); animation: drift 6s ease-in-out infinite }
+@keyframes drift { 0%, 100% { transform: none; opacity: 0 } 30%, 60% { opacity: 1 } 90% { transform: translate(14px, -70px); opacity: 0 } }
+
+.egg { position: absolute; left: 44.6%; bottom: 43.2%; width: 10.8%; transform-origin: 50% 92%; animation: rock 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite }
 @keyframes rock { 0%, 40%, 100% { transform: rotate(0) } 8%, 24% { transform: rotate(-7deg) } 16%, 32% { transform: rotate(7deg) } }
 .crack { stroke-dasharray: 1; stroke-dashoffset: calc(1 - max(0, var(--p) - 0.12) / 0.86) }
-.bar { transform: scaleX(var(--p)); transform-origin: left }
 
 .top { transform-box: view-box; transform-origin: 78% 55% }
 .dormo { transform: translateY(20%) scale(0.5); transform-origin: 50% 100%; opacity: 0 }
@@ -24,11 +34,10 @@
 @keyframes peek { from { transform: translateY(20%) scale(0.5) } to { transform: none } }
 .hatch .paws { animation: grab 0.3s cubic-bezier(0.25, 1.6, 0.45, 1) 0.2s both }
 @keyframes grab { from { opacity: 0; transform: translateY(-16%) } to { opacity: 1; transform: none } }
-.hatch .below { opacity: 0; transition: opacity 0.16s }
 .shadow { animation: shade 1.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
 @keyframes shade { 0%, 40%, 100% { transform: none } 8%, 24% { transform: translateX(-4px) } 16%, 32% { transform: translateX(4px) } }
 
-@media (prefers-reduced-motion: reduce) { .egg, .shadow { animation: none } }
+@media (prefers-reduced-motion: reduce) { .egg, .shadow, .cloud { animation: none } .mote { display: none } }
 
 /* With scripts off nothing would ever lift the splash. */
 @media (scripting: none) { .splash { display: none; } }

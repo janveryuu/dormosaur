@@ -45,7 +45,7 @@ function useOnScreen() {
   return [ref, on] as const
 }
 
-const CARD = 'group relative flex flex-col overflow-hidden rounded-[30px] transition-transform duration-300 ease-out has-[a:hover]:-translate-y-1'
+const CARD = 'group relative flex flex-col overflow-hidden rounded-[30px] transition-transform duration-300 ease-out hover:-translate-y-1'
 function Title({ href, title, body, className = '' }: { href: string; title: string; body: string; className?: string }) {
   return (
     <div className={`px-6 pb-6 pt-4 ${className}`}>

@@ -1,6 +1,5 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -8,7 +7,6 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { DownloadButton } from './download-button'
 import { useDevice, WebAppButton } from './get-app'
-import { spring } from './shared'
 
 const NAV_LINKS = [
   { label: 'Help', href: '/docs' },
@@ -45,23 +43,18 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
   }, [menuOpen])
 
   const pill = alwaysPill || scrolled
+  // The bar is always laid out as the pill. At the top of the page its two ends sit further out, so opening and
+  // closing it only slides things: the browser never has to lay the page out while it scrolls.
+  const slide = 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
 
   return (
     <>
     {/* Marks the top of the page: once it scrolls away, the bar becomes a pill. */}
     <span ref={top} aria-hidden className="absolute left-0 top-0 h-10 w-px" />
     <div className="fixed inset-x-0 top-3 z-50 flex flex-col items-center px-4">
-      <motion.nav
-        layout
-        transition={spring}
-        className={`flex w-full items-center gap-3 rounded-full border transition-colors duration-300 sm:gap-6 ${
-          pill
-            ? 'max-w-[680px] border-black/[0.08] bg-white py-2 pl-3 pr-2 shadow-[0_10px_40px_-14px_rgba(10,23,16,0.22)]'
-            : 'max-w-[1100px] border-transparent bg-transparent py-3 pl-2 pr-2'
-        }`}
-        aria-label="Main"
-      >
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-[#0A1710]">
+      <nav className="relative isolate flex w-full max-w-[680px] items-center gap-3 py-2 pl-3 pr-2 [--out:calc((min(100vw-2rem,1100px)-min(100vw-2rem,680px))/2)] sm:gap-6" aria-label="Main">
+        <span aria-hidden className={`absolute inset-0 -z-10 rounded-full border border-black/[0.08] bg-white shadow-[0_10px_40px_-14px_rgba(10,23,16,0.22)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${pill ? '' : 'scale-x-[1.25] opacity-0'}`} />
+        <Link href="/" className={`flex items-center gap-2 font-semibold tracking-tight text-[#0A1710] ${slide} ${pill ? '' : '-translate-x-[var(--out)]'}`}>
           <Image src="/dormosaur-icon.png" alt="" width={32} height={32} className="rounded-[10px]" />
           Dormosaur
         </Link>
@@ -86,7 +79,7 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
           })}
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5 sm:ml-0">
+        <div className={`ml-auto flex items-center gap-1.5 sm:ml-0 ${slide} ${pill ? '' : 'translate-x-[var(--out)]'}`}>
           {webFirst ? <WebAppButton size="sm" /> : <DownloadButton apkUrl={apkUrl} size="sm" />}
           <button
             type="button"
@@ -98,7 +91,7 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
             {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
         </div>
-      </motion.nav>
+      </nav>
 
       {menuOpen && (
         <div

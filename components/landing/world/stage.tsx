@@ -8,7 +8,15 @@ import { loadModel, clay } from './models'
 import { subscribe, type View } from './views'
 
 /** One scene in the engine: where it is shown, its own camera and its own world. */
-export type Stand = { view: View; root: THREE.Scene | null; camera: THREE.PerspectiveCamera; frames: number; warm: boolean }
+export type Stand = {
+  view: View; root: THREE.Scene | null; camera: THREE.PerspectiveCamera; frames: number; warm: boolean
+  /** For scenes that mostly stand still: the part, in pixels from the bottom left, that can change on its own. */
+  part?: (w: number, h: number) => Part | null
+  /** Where the camera was when the whole scene was last drawn. */
+  eye?: THREE.Vector3 | null
+  size?: string
+}
+export type Part = [x: number, y: number, w: number, h: number]
 export const ViewContext = createContext<Stand | null>(null)
 export function useStand() {
   const s = useContext(ViewContext)
@@ -86,7 +94,7 @@ export function Rig({ shot, sway = 0.05, drag = 0, children }: { shot: Shot; swa
   const eye = useRef({ yaw: 0, pitch: 0 })
 
   useEffect(() => {
-    const el = view.canvas
+    const el = view.frame
     let from: { x: number; turn: number } | null = null
     const move = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') {
@@ -150,6 +158,33 @@ export function Daylight({ from = [-150, 290, 320], reach = 260, sun = 2.9, sky 
       </directionalLight>
     </>
   )
+}
+
+/** The part of the picture that a box in the scene covers. */
+export function covered(camera: THREE.Camera, from: [number, number, number], to: [number, number, number], w: number, h: number): Part {
+  let l = 1, r = -1, b = 1, t = -1
+  camera.updateMatrixWorld()
+  for (let i = 0; i < 8; i++) {
+    CORNER.set(i & 1 ? from[0] : to[0], i & 2 ? from[1] : to[1], i & 4 ? from[2] : to[2]).project(camera)
+    l = Math.min(l, CORNER.x); r = Math.max(r, CORNER.x); b = Math.min(b, CORNER.y); t = Math.max(t, CORNER.y)
+  }
+  const x = (v: number) => Math.round(THREE.MathUtils.clamp(v * 0.5 + 0.5, 0, 1) * w), y = (v: number) => Math.round(THREE.MathUtils.clamp(v * 0.5 + 0.5, 0, 1) * h)
+  return [x(l), y(b), x(r) - x(l), y(t) - y(b)]
+}
+const CORNER = new THREE.Vector3()
+
+/** Catches shadows on the floor. They fade out before the edge of the picture, so none is ever cut off. */
+export function Ground({ reach, at = [0, 0], opacity }: { reach: [number, number]; at?: [number, number]; opacity: number }) {
+  const mat = useMemo(() => {
+    const m = new THREE.ShadowMaterial({ opacity })
+    m.onBeforeCompile = s => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFloor;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor = uv * 2.0 - 1.0;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFloor;').replace('gl_FragColor = vec4( color, opacity *', 'gl_FragColor = vec4( color, opacity * smoothstep( 1.0, 0.62, length( vFloor ) ) *')
+    }
+    m.customProgramCacheKey = () => 'dormo-ground'
+    return m
+  }, [opacity])
+  return <mesh rotation-x={-Math.PI / 2} position={[at[0], 0, at[1]]} material={mat} receiveShadow><planeGeometry args={[reach[0] * 2, reach[1] * 2]} /></mesh>
 }
 
 /** A soft dark pool under a floating slab. */

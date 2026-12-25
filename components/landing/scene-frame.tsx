@@ -26,7 +26,7 @@ type Props = {
  */
 export function SceneFrame({ scene, stills, step = 0, label, progress, act, cover = false, className = '', sizes = '(min-width: 1024px) 60vw, 100vw' }: Props) {
   const { animate, cheer, eager } = useLandingMotion()
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const awake = useSyncExternalStore(() => () => {}, () => true, () => false)
   const capable = useSyncExternalStore(() => () => {}, canDraw, () => true)
   const { phase, open } = useSyncExternalStore(subscribe, getStatus, getServerStatus)
@@ -34,9 +34,10 @@ export function SceneFrame({ scene, stills, step = 0, label, progress, act, cove
   const live = capable && animate && phase !== 'failed'
 
   useEffect(() => {
-    const el = canvas.current
+    const el = frame.current
     if (!live || !el) return
-    const view: View = { scene, canvas: el, width: el.clientWidth, height: el.clientHeight, on: false, near: false, built: false, progress, act, cheer, eager }
+    const [canvas, patch = null] = el.querySelectorAll('canvas')
+    const view: View = { scene, frame: el, canvas, patch, width: el.clientWidth, height: el.clientHeight, on: false, near: false, built: false, progress, act, cheer, eager }
     const size = new ResizeObserver(() => { if (view.width !== el.clientWidth || view.height !== el.clientHeight) { view.width = el.clientWidth; view.height = el.clientHeight; touch() } })
     const near = new IntersectionObserver(([e]) => { view.near = e.isIntersecting }, { rootMargin: '70% 0px' })
     const on = new IntersectionObserver(([e]) => { view.on = e.isIntersecting }, { rootMargin: '6% 0px' })
@@ -51,7 +52,7 @@ export function SceneFrame({ scene, stills, step = 0, label, progress, act, cove
   return (
     <div role="img" aria-label={label} data-scene={scene} data-live={shown} className={`relative ${className}`}>
       {picture && stills.map((s, i) => <Image key={s.src} src={s.src} alt="" width={s.width} height={s.height} sizes={sizes} loading="eager" className={`${fit} transition-opacity duration-300 ${i === step ? '' : 'opacity-0'}`} />)}
-      {live && <canvas ref={canvas} aria-hidden className={`absolute inset-0 size-full transition-opacity duration-300 ${shown ? '' : 'opacity-0'}`} />}
+      {live && <div ref={frame} aria-hidden className={`absolute inset-0 overflow-hidden transition-opacity duration-300 ${shown ? '' : 'opacity-0'}`}><canvas className="absolute left-0 top-0 max-w-none" />{cover && <canvas className="absolute left-0 top-0 max-w-none" />}</div>}
       <noscript><Image src={stills[0].src} alt="" width={stills[0].width} height={stills[0].height} sizes={sizes} className={fit} /></noscript>
     </div>
   )

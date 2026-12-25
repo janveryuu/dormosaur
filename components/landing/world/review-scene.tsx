@@ -6,9 +6,9 @@ import { calm, Dormo, type Mood } from './dormo'
 import { Paper } from './hero-scene'
 import { hop, inOut, outBack, ramp } from './math'
 import { Phone, type Screen } from './phone'
-import { clayMaterial, Clock, Model, NoLamp, Rig, useNarrow, useStand, useTick, type Shot } from './stage'
+import { clayMaterial, Clock, Ground, Model, NoLamp, Rig, useNarrow, useStand, useTick, type Shot } from './stage'
 
-const SHOT: Shot = { at: [0, 64, 0], box: [224, 146], yaw: 0, pitch: 0.07, fov: 20 }
+const SHOT: Shot = { at: [0, 67, 0], box: [226, 158], yaw: 0, pitch: 0.07, fov: 20 }
 const SCREENS = ['/day/8.webp']
 /** The review topics, in the order their props are built. */
 const ACTS = ['all', 'scan', 'time', 'due', 'meals', 'lock'] as const
@@ -62,7 +62,7 @@ export function ReviewScene() {
       <hemisphereLight args={['#FFFFFF', '#C9DCC9', 2.3]} />
       <directionalLight position={[-150, 250, 300]} intensity={2.6} color="#FFF6E6" castShadow shadow-mapSize={[2048, 2048]} shadow-radius={5} shadow-bias={-0.0006} shadow-normalBias={1.2}><orthographicCamera attach="shadow-camera" args={[-130, 130, 120, -120, 1, 900]} /></directionalLight>
       <NoLamp />
-      <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[700, 500]} /><shadowMaterial opacity={0.24} /></mesh>
+      <Ground reach={[114, 104]} opacity={0.24} />
       <Dormo mood={mood} position={[narrow ? 26 : 34, 0, 0]} height={13} />
 
       <group ref={el => { sets.current[0] = el }}>
@@ -76,12 +76,12 @@ export function ReviewScene() {
         <group position={[x + 26, 0, -46]}><Model name="backpack" rotation-y={0.4} scale={0.95} /></group>
       </group>
       <group ref={el => { sets.current[3] = el }}>
-        <group position={[x, 0, 14]}><group rotation-y={0.4} scale={1.42}><Model name="planner" part={0} />{[50, 33, 16].map((y, i) => <group key={i} position={[-16, y, 6]} ref={el => { ticks.current[i] = el }}><Model name="planner" part={i + 1} position={[16, -y, -6]} /></group>)}</group></group>
-        <group position={[x - 34, 0, -30]}><Model name="books" rotation-y={0.3} scale={1.1} /></group>
+        <group position={[x + 6, 0, 14]}><group rotation-y={0.4} scale={1.26}><Model name="planner" part={0} />{[50, 33, 16].map((y, i) => <group key={i} position={[-16, y, 6]} ref={el => { ticks.current[i] = el }}><Model name="planner" part={i + 1} position={[16, -y, -6]} /></group>)}</group></group>
+        <group position={[x - 8, 0, -44]}><Model name="books" rotation-y={0.3} scale={1.1} /></group>
       </group>
       <group ref={el => { sets.current[4] = el }}>
-        <group position={[x + 5, 0, 12]}>
-          <group rotation-y={0.42} scale={1.3}>
+        <group position={[x + 8, 0, 12]}>
+          <group rotation-y={0.42} scale={1.18}>
             <Model name="cooker" part={0} />
             <group ref={lid} position={[0, 38, -24]}><Model name="cooker" part={1} position={[0, -38, 24]} /></group>
             <instancedMesh ref={steam} args={[undefined, undefined, 10]} frustumCulled={false}><icosahedronGeometry args={[0.6, 3]} /><meshBasicMaterial color="#FFFFFF" transparent opacity={0.72} /></instancedMesh>

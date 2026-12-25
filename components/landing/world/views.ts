@@ -4,12 +4,16 @@ import type { MotionValue } from 'framer-motion'
  * The places on the page that show a 3D scene. This file is light: the 3D itself (engine.tsx) is a separate download
  * that starts behind the splash screen.
  */
-export type SceneName = 'hero' | 'scan' | 'day' | 'circles' | 'review' | 'chat' | 'room'
+export type SceneName = 'hero' | 'scan' | 'day' | 'circles' | 'review' | 'chat' | 'guide' | 'room'
 
 export type View = {
   scene: SceneName
-  /** The picture surface in the page. The engine draws every scene in one place and copies it here. */
+  /** The scene's place in the page. */
+  frame: HTMLElement
+  /** The picture surface in it. The engine draws every scene in one place and hands the result over. */
   canvas: HTMLCanvasElement
+  /** A second surface on top, for scenes that stand still except for one part. */
+  patch: HTMLCanvasElement | null
   width: number
   height: number
   /** On screen now, and close enough to be kept fresh. */

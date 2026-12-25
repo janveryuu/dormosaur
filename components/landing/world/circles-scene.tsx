@@ -4,10 +4,10 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { calm, Dormo } from './dormo'
 import { follow, inOut, lerp, outBack, ramp, smooth } from './math'
-import { clayMaterial, panel, Rig, useLabel, useNarrow, useStand, useTick, type Shot } from './stage'
+import { clayMaterial, Ground, panel, Rig, useLabel, useNarrow, useStand, useTick, type Shot } from './stage'
 import { blockGeometry, setGlow, clay } from './models'
 
-const SHOT: Shot = { at: [0, 113, 0], box: [436, 262], yaw: 0, pitch: 0.1, fov: 22 }
+const SHOT: Shot = { at: [0, 107, 0], box: [474, 278], yaw: 0, pitch: 0.1, fov: 22 }
 /** On a phone the two friends stand under their own schedules and hold them up. */
 const NARROW: Shot = { ...SHOT, at: [0, 164, 0], box: [262, 366] }, LIFT = 108
 const W = 96, TOP = 212, HOUR = 24, y = (h: number) => TOP - (h - 8) * HOUR
@@ -56,7 +56,7 @@ export function CirclesScene() {
       <hemisphereLight args={['#E4FFF0', '#3B6A52', 2.1]} />
       <directionalLight position={[-140, 260, 300]} intensity={2.6} color="#FFFFFF" castShadow shadow-mapSize={[2048, 2048]} shadow-radius={5} shadow-bias={-0.0006} shadow-normalBias={1.4}><orthographicCamera attach="shadow-camera" args={[-240, 240, 240, -240, 1, 1200]} /></directionalLight>
       <pointLight ref={light} position={[0, y(12.5) + lift, 70]} color="#FFE3A0" decay={2} intensity={0} />
-      <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[900, 700]} /><shadowMaterial opacity={0.38} /></mesh>
+      <Ground reach={narrow ? [128, 160] : [236, 170]} opacity={0.38} />
       <group ref={left} position-y={lift}><Day name="Maya" slots={MAYA} /></group>
       <group ref={right} position-y={lift}><Day name="Doomosaur" slots={DOOM} /></group>
       <group ref={free} position={[0, y(12.5) + lift, 1]}><mesh geometry={slab} material={glow} /><mesh position-z={16.3}><planeGeometry args={[W * 2 + 10, 21]} /><meshBasicMaterial map={label} transparent toneMapped={false} /></mesh></group>

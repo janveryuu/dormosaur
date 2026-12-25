@@ -15,7 +15,7 @@ const PARTS: Part[] = [
 export function ScanSection() {
   const { ref, progress, step, go } = useTold(AT)
   return (
-    <section id="scanner" ref={ref} className="relative h-[270svh] bg-[#E6EDFB] text-[#0A1710]">
+    <section id="scanner" ref={ref} style={{ scrollMarginTop: '-6rem' }} className="relative h-[270svh] bg-[#E6EDFB] text-[#0A1710]">
       <div className="sticky top-0 isolate h-svh overflow-hidden">
       <ScanBackdrop progress={progress} />
       <div className="mx-auto grid h-svh max-w-[1240px] grid-rows-[auto_1fr] items-center px-5 pb-4 pt-24 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:grid-rows-1 lg:gap-8 lg:pb-0 lg:pt-16">

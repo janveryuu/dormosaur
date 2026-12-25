@@ -73,6 +73,13 @@ export function blockGeometry(w: number, h: number, d: number, color: string, gl
   return geo
 }
 
+// Surfaces turned away from a light get nothing from it, and a lamp that is off gives nothing. The library works both
+// out in full anyway, for every pixel. Skipping them looks the same and leaves the graphics card more time.
+const FACING = 'dot( geometryNormal, directLight.direction ) > 0.0'
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin
+  .replaceAll('directLight.visible && receiveShadow', `directLight.visible && receiveShadow && ${FACING}`)
+  .replaceAll('RE_Direct( directLight,', `if ( directLight.color.r > 0.0 && ${FACING} ) RE_Direct( directLight,`)
+
 const RIM = `
   float rim = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
   totalEmissiveRadiance += diffuseColor.rgb * (rim * rim * rim * 0.22 + uGlow);`

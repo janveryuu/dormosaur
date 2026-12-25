@@ -10,7 +10,7 @@ import { blockGeometry } from './models'
 import { MEETINGS } from './week'
 
 const SCREENS = ['/day/11.webp', '/day/12.webp', '/day/1.webp', '/day/0.webp']
-const SHOT: Shot = { at: [0, 108, 0], box: [384, 312], yaw: 0.34, pitch: 0.25, fov: 20 }
+const SHOT: Shot = { at: [0, 98, 0], box: [402, 362], yaw: 0.34, pitch: 0.25, fov: 20 }
 const LOOP = 13, PHONE_AT = new THREE.Vector3(112, 82, 88), BOARD = new THREE.Vector3(56, 128, -79), PAPER = new THREE.Vector3(48, 112, 12)
 
 /** Where a class sits on the week board, in board coordinates. */
@@ -77,10 +77,11 @@ export function HeroScene() {
 
   const mat = clayMaterial()
   return (
-    <Rig shot={SHOT} drag={0.75} sway={0.06}>
+    <Rig shot={SHOT} drag={0.5} sway={0.06}>
       <Daylight /><NoLamp />
       <Pool size={[430, 280]} y={-13} opacity={0.34} />
-      <Model name="nook" cast={false} />
+      {/* Backgrounds are drawn last (renderOrder), so nothing is painted twice. */}
+      <Model name="nook" cast={false} renderOrder={1} />
       <Sky at={[-104, 164, -88]} size={[80, 112]} />
       <Model name="desk" position={[-26, 0, -18]} />
       <Model name="board" position={[BOARD.x, BOARD.y, BOARD.z]} />

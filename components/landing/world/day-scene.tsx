@@ -5,12 +5,12 @@ import * as THREE from 'three'
 import { calm, Dormo } from './dormo'
 import { clamp, follow, hop, inOut, outBack, ramp } from './math'
 import { Phone, type Screen } from './phone'
-import { Clock, Daylight, Pool, Rig, useStand, useTick, useNarrow, Model, type Shot } from './stage'
+import { Clock, Daylight, Ground, Pool, Rig, useStand, useTick, useNarrow, Model, type Shot } from './stage'
 import { setGlow, clay } from './models'
 
 const SCREENS = ['/day/0.webp', '/day/2.webp', '/day/19.webp', '/day/8.webp']
-const SHOT: Shot = { at: [0, 102, 0], box: [306, 240], yaw: 0, pitch: 0.1, fov: 22 }
-const NARROW: Shot = { ...SHOT, box: [260, 250] }
+const SHOT: Shot = { at: [0, 102, 0], box: [330, 264], yaw: 0, pitch: 0.1, fov: 22 }
+const NARROW: Shot = { ...SHOT, box: [312, 256] }
 
 /** One phone, four parts of a day. It turns once for each, and the things around it change. */
 export function DayScene() {
@@ -19,7 +19,7 @@ export function DayScene() {
   const sets = useRef<(THREE.Group | null)[]>([]), show = useRef([1, 0, 0, 0]), spin = useRef(0), tilt = useRef(0)
   const lid = useRef<THREE.Group>(null), ring = useRef<THREE.Group>(null), ticks = useRef<(THREE.Group | null)[]>([]), steam = useRef<THREE.InstancedMesh>(null)
   const dusk = useRef(0), glow = useRef<THREE.PointLight>(null)
-  const narrow = useNarrow(), left: [number, number, number] = narrow ? [24, 0, 34] : [0, 0, 0], right: [number, number, number] = narrow ? [-22, 0, 34] : [0, 0, 0], back: [number, number, number] = narrow ? [-22, 0, 0] : [0, 0, 0]
+  const narrow = useNarrow(), left: [number, number, number] = narrow ? [33, 0, 34] : [6, 0, 0], right: [number, number, number] = narrow ? [-22, 0, 34] : [0, 0, 0], back: [number, number, number] = narrow ? [-22, 0, 0] : [0, 0, 0]
   const bulb = useMemo(() => clay({ glow: 0 }), [])
   const m4 = useMemo(() => new THREE.Matrix4(), [])
 
@@ -60,11 +60,11 @@ export function DayScene() {
   })
 
   return (
-    <Rig shot={narrow ? NARROW : SHOT} sway={0.1} drag={0.6}>
+    <Rig shot={narrow ? NARROW : SHOT} sway={0.1} drag={0.45}>
       <Daylight from={[-170, 300, 280]} reach={230} dusk={dusk} />
       <pointLight ref={glow} position={[-78, 66, 14]} color="#FFC978" decay={2} intensity={0} />
       <Pool size={[300, 170]} y={-1} opacity={0.32} />
-      <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[900, 700]} /><shadowMaterial opacity={0.14} /></mesh>
+      <Ground reach={narrow ? [150, 150] : [176, 160]} opacity={0.14} />
       <group ref={phone} position={[0, 106, 0]} scale={1.2}><Phone screens={SCREENS} state={screen} /></group>
 
       <group ref={el => { sets.current[0] = el }}>

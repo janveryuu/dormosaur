@@ -2,9 +2,9 @@
 
 import { useRef } from 'react'
 import { calm, Dormo, type Feel, type Mood } from './dormo'
-import { NoLamp, Rig, useStand, useTick, type Shot } from './stage'
+import { Ground, NoLamp, Rig, useStand, useTick, type Shot } from './stage'
 
-const SHOT: Shot = { at: [0, 60, 0], box: [150, 132], yaw: 0, pitch: 0.06, fov: 20 }
+const SHOT: Shot = { at: [0, 55, 0], box: [158, 142], yaw: 0, pitch: 0.06, fov: 20 }
 /** How Dormo answers: `act` is the feeling, a slash, and a count that changes with every question. */
 const DO: Partial<Record<Feel, Partial<Mood>>> = { laugh: { both: 1 }, wink: { wave: 1 }, unsure: { lean: 0.03 }, glad: { wave: 1 } }
 
@@ -29,7 +29,7 @@ export function ChatScene() {
       <hemisphereLight args={['#FFFFFF', '#D5E6EE', 2.35]} />
       <directionalLight position={[-150, 250, 300]} intensity={2.5} color="#FFF6E6" castShadow shadow-mapSize={[2048, 2048]} shadow-radius={5} shadow-bias={-0.0006} shadow-normalBias={1.2}><orthographicCamera attach="shadow-camera" args={[-95, 95, 95, -95, 1, 900]} /></directionalLight>
       <NoLamp />
-      <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[500, 400]} /><shadowMaterial opacity={0.2} /></mesh>
+      <Ground reach={[72, 90]} opacity={0.2} />
       <Dormo mood={mood} height={10} />
     </Rig>
   )
