@@ -71,7 +71,7 @@ export default function Alarms() {
 }
 
 /** When the phone rings next, under the sky of that hour. Dormo sleeps until then. */
-function NextUp({ next, now }: { next: NextRing | null; now: Date }) {
+function NextUp({ next, now }: { next: NextRing<Alarm> | null; now: Date }) {
   const { c, doom } = useTheme()
   const still = useSharedValue(0)
   const sky = next?.at ?? new Date(2026, 0, 1, 23)

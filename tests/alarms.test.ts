@@ -1,10 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { nextRing, ringMinutes } from '../mobile/src/lib/alarms'
-import type { Alarm, ClassEntry } from '../mobile/src/lib/repo'
 
-const cls = (id: string, days: string[], start: string) => ({ id, days, start, end: '23:00', room: '', subject: id, code: '', color: 1 }) as unknown as ClassEntry
-const alarm = (classId: string, lead: 15 | 30 | 60, enabled = true) => ({ id: `al-${classId}`, classId, subject: classId, code: '', time: '', day: '', lead, enabled, color: 1 }) as Alarm
+const cls = (id: string, days: string[], start: string) => ({ id, days, start, end: '23:00', room: '' })
+const alarm = (classId: string, lead: 15 | 30 | 60, enabled = true) => ({ classId, time: '', day: '', lead, enabled })
 // Monday, 28 December 2026.
 const at = (h: number, m = 0, d = 28) => new Date(2026, 11, d, h, m)
 
