@@ -9,7 +9,7 @@ import { androidRelease, formatSize } from '@/lib/android-release'
 import { InstallBackdrop } from './backdrops'
 import { AndroidGlyph, DownloadButton } from './download-button'
 import { AppleGlyph, useDevice, WEB_APP_URL, WebAppButton } from './get-app'
-import { InstallScreen, type Screen } from './install-screens'
+import { InstallGuide, InstallScreen, type Screen } from './install-screens'
 import { useLandingMotion } from './motion'
 import css from './scenes.module.css'
 import { useSeen } from './scroll'
@@ -88,9 +88,10 @@ export function InstallSteps({ apkUrl }: { apkUrl: string }) {
             <InstallBackdrop />
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={device === 'computer' ? 'laptop' : 'phone'} className="absolute inset-0 lg:left-[470px]" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 14 }} transition={{ duration: 0.28, ease }}>
-                <InstallScreen screen={steps[active].screen} device={device} animate={animate} />
+                <InstallScreen screen={steps[active].screen} device={device} />
               </motion.div>
             </AnimatePresence>
+            <InstallGuide screen={steps[active].screen} laptop={device === 'computer'} />
           </div>
 
           <div className="relative p-3 sm:p-5 lg:w-[494px] lg:p-7" onPointerEnter={e => { if (e.pointerType === 'mouse') setOver(true) }} onPointerLeave={() => setOver(false)}>

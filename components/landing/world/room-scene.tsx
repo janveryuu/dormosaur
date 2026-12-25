@@ -1,12 +1,12 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { calm, Dormo } from './dormo'
 import { Sky, slot } from './hero-scene'
 import { clamp } from './math'
-import { clayMaterial, Clock, Rig, useStand, useTick, Model, type Shot } from './stage'
+import { clayMaterial, Clock, covered, Rig, useStand, useTick, Model, type Shot } from './stage'
 import { blockGeometry, setGlow, clay } from './models'
 import { MEETINGS } from './week'
 
@@ -17,13 +17,16 @@ const BITS = 70
 
 /** Lights out soon. Dormo is ready for tomorrow, and jumps when somebody taps Download. */
 export function RoomScene() {
-  const { cheer, eager } = useStand().view
+  const stand = useStand(), { cheer, eager } = stand.view
   const mood = useRef(calm()), jump = useRef(0), seen = useRef(cheer?.get() ?? 0), bits = useRef<THREE.InstancedMesh>(null), popped = useRef(-1)
   const bulb = useMemo(() => clay({ glow: 1.6 }), [])
   const week = useMemo(() => MEETINGS.map(m => { const s = slot(m.day, m.from, m.to); return { ...s, geo: blockGeometry(30, s.h, 5, m.block) } }), [])
   const bit = useMemo(() => new RoundedBoxGeometry(1, 1, 0.36, 2, 0.16), [])
   const string = useRef<THREE.InstancedMesh>(null)
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color() }), [])
+
+  // Nothing but Dormo and his shadow moves here, unless the visitor looks around or the confetti is flying.
+  useEffect(() => { stand.part = (w, h) => (popped.current >= 0 ? null : covered(stand.camera, [-84, -4, -125], [136, 204, 112], w, h)) }, [stand])
 
   useTick((t, dt) => {
     setGlow(bulb, 1.6)
@@ -55,7 +58,7 @@ export function RoomScene() {
       <hemisphereLight args={['#A9C6F2', '#7A6048', 1.55]} />
       <directionalLight position={[-160, 300, 330]} intensity={1.75} color="#FFE3B8" castShadow shadow-mapSize={[1536, 1536]} shadow-radius={6} shadow-bias={-0.0006} shadow-normalBias={1.6}><orthographicCamera attach="shadow-camera" args={[-560, 560, 300, -300, 1, 1400]} /></directionalLight>
       <pointLight position={[182, 118, -40]} intensity={34000} decay={2} color="#FFB95E" />
-      <Model name="room" cast={false} />
+      <Model name="room" cast={false} renderOrder={1} />
       <Sky at={[0, 168, -128]} size={[124, 96]} night />
       <Model name="rug" cast={false} position={[0, 0, 34]} />
       <Model name="bed" position={[-206, 0, -52]} />

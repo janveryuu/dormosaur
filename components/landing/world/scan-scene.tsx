@@ -7,7 +7,7 @@ import { clayMaterial, Clock, Daylight, NoLamp, panel, Pool, Rig, useStand, useT
 import { blockGeometry } from './models'
 import { DAYS, WEEK } from './week'
 
-const SHOT: Shot = { at: [6, -24, 0], box: [350, 356], yaw: 0, pitch: 0.04, fov: 22 }
+const SHOT: Shot = { at: [6, -20, 0], box: [352, 374], yaw: 0, pitch: 0.04, fov: 22 }
 const PAPER = { w: 190, h: 246 }, ROW_H = 30, rowY = (i: number) => 60 - i * (ROW_H + 6)
 const GRID = { w: 280, h: 262, top: 104, head: 26 }, COL = GRID.w / 5
 const hourY = (h: number) => GRID.top - GRID.head - ((h - 8) / 9) * (GRID.h - GRID.head - 14)

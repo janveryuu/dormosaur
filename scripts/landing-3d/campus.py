@@ -1,7 +1,7 @@
 """Dormo's campus in soft clay, photographed as the landing page's backgrounds.
 
 blender -b --factory-startup --python-use-system-env --python scripts/landing-3d/campus.py -- <out folder> <shot ...> [--draft]
-Shots: hero, day-0 to day-3 (morning, noon, sunset, night), garden, clouds, puff-0 to puff-2
+Shots: hero, day-0 to day-3 (morning, noon, sunset, night), garden, clouds, dawn and dawn-rim (splash screen), puff-0 to puff-2
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -159,6 +159,59 @@ def clouds(view=(2400, 620), draft=False):
     look((0, 120, -400), 1150, 0, .09, 18, view if not draft else tuple(v // 2 for v in view), (0, .06))
 
 
+def fern(rng, n=7, big=1.):
+    """A tuft of soft, rounded leaves."""
+    b = []
+    for i in range(n):
+        a = i / n * 6.28 + rng.uniform(-.3, .3); L = rng.uniform(58, 84) * big; d = A(np.cos(a), 0, np.sin(a)); P = [d * L * t + A(0, L * (.95 * t - .72 * t * t), 0) for t in np.linspace(0, 1, 9)]; b.append(tube(P, [2.6 * big] * 5 + [2.2 * big] * 2 + [1.4 * big, .8 * big], 7, 2).paint('#3F9A62', .1))
+        for t in np.linspace(.2, .97, 11):
+            c = d * L * t + A(0, L * (.95 * t - .72 * t * t), 0); side = A(-d[2], 0, d[0]); w = 19 * big * np.sin(np.pi * min(1, t * .86 + .12)) + 3
+            for s in (-1, 1): b.append(tube([c, c + side * s * w * .55 + d * 4 + A(0, 1, 0), c + side * s * w + d * 10 - A(0, 4, 0)], [2.4 * big, 3.6 * big, .7 * big], 7, 2).paint('#5DB377', .12, '#A5E09A', lambda p, n: n[:, 1] * .8))
+    return join(b)
+
+
+def straw(front=False):
+    """A nest: hundreds of soft straws wound into a ring. `front` keeps only the half nearest the visitor."""
+    b = []
+    for i in range(250):
+        rng = np.random.default_rng(800 + i); a, span, r, t = rng.uniform(0, 6.28), rng.uniform(.5, 1.15), rng.uniform(0, 1) ** .8, rng.uniform(0, 6.28); R, up, slope = 104 + 25 * r * np.cos(t), 21 + 20 * r * np.sin(t), rng.uniform(-9, 9)
+        if front and np.sin(a + span / 2) < .2: continue
+        P = [((R + 4 * np.sin(k * 5 + i)) * np.cos(a + span * k), max(2, up + slope * (k - .5)), (R + 4 * np.sin(k * 5 + i)) * np.sin(a + span * k) * .82) for k in np.linspace(0, 1, 7)]
+        b.append(tube(P, [1.1, 2.7, 3.1, 3.1, 3.1, 2.7, 1.1], 7, 2).paint(('#E9B765', '#F6D08A', '#D99C4C', '#F9DDA2', '#C98A42')[i % 5], .12))
+    return join(b)
+
+
+def mushroom(): return join([lathe([(0, 0), (9, 0), (6.5, 12), (6.5, 26), (0, 28)], 20, 3, 3).paint('#FFF4DE', .1), lathe([(0, 22), (25, 22), (23, 32), (13, 43), (0, 46)], 32, 6, 4).paint('#E9785C', .35)] + [ball((14 * np.cos(a), 38 - 2 * (i % 2), 14 * np.sin(a)), (4.4, 2.4, 4.4), 10, 7).paint('#FFFFFF', .2) for i, a in enumerate(np.linspace(0, 6.28, 7)[:-1])])
+def grass(rng): return join([tube([(x, 0, z), (x + rng.uniform(-4, 4), 11, z), (x + rng.uniform(-11, 11), rng.uniform(20, 32), z + rng.uniform(-6, 6))], [2.2, 1.7, .4], 6, 2).paint('#6DB878', .1, '#B9E59B', lambda p, n: p[:, 1] / 26) for x, z in rng.uniform(-13, 13, (15, 2))])
+
+
+DAWN = dict(sun=((-520, 330, -760), 4.6, '#FFC98F'), sky=('#FFE9DA', '#CDE6C6', .8))
+def dawn(view=(2400, 1800), draft=False, rim=False):
+    """The splash screen: a nest on a grassy rise at first light. The page puts the egg between this and `rim`, the front of the nest."""
+    global ground
+    s = clear(); s.render.film_transparent = True; sun(DAWN['sun'][0], DAWN['sun'][1], DAWN['sun'][2], .16); sun((-300, 700, 900), 1.5, '#FFF0DC', .5); sky(*DAWN['sky']); fog = (1500, 4300, '#FCE4CC', .97); stuff = clay('stuff', fog=fog); kit = Kit(stuff, stuff, stuff); rng = np.random.default_rng(4); flat = ground
+    ground = lambda x, z: flat(x, z) * .62 + 130 * np.exp(-(x / 560) ** 2 - ((z - 120) / 430) ** 2) + 34 * np.exp(-((np.abs(x) - 1150) / 420) ** 2 - ((z - 60) / 380) ** 2); g = lambda x, z: float(ground(np.array([x]), np.array([z]))[0]); base = g(0, 130); camera = lambda: look((0, 250, 130), 1950, 0, .085, 24, view if not draft else tuple(v // 2 for v in view), (0, -.075))
+    if rim: put(straw(True), stuff, Matrix.Translation((0, base - 5, 130))); camera(); ground = flat; return
+    put(land(None), stuff); kit.set('nest', straw, (0, base - 5, 130)); kit.set('bed', lambda: field(ell((0, 8, 0), (98, 15, 80)), (-104, -10, -86), (104, 30, 86), 5, 1200).paint('#C98A42', .05, '#E9B765', lambda p, n: .5 + .5 * np.sin(p[:, 0] / 3) * np.sin(p[:, 2] / 4)), (0, base - 4, 130))
+    trees = {k + str(i): (lambda k=k, i=i: tree(k, np.random.default_rng(i))) for k in ('round', 'tall') for i in range(3)}; trees['pink0'] = lambda: tree('pink', np.random.default_rng(9)); trees['gold0'] = lambda: tree('gold', np.random.default_rng(7)); names = list(trees); taken = []
+    for x, z, k, n in ((-1010, -120, 2.7, 'round0'), (-1260, 60, 2.9, 'pink0'), (-820, -520, 2.4, 'tall0'), (1000, -100, 2.6, 'round1'), (1270, 40, 3.0, 'tall1'), (800, -540, 2.2, 'pink0'), (-1500, -260, 3.2, 'tall2'), (1520, -240, 3.1, 'round2'), (-560, -760, 1.9, 'round2'), (560, -800, 1.8, 'tall2'), (-690, -230, 1.7, 'gold0'), (690, -260, 1.6, 'round0')): kit.set(n, trees[n], (x, g(x, z) - 4, z), k, x)
+    for _ in range(1500):
+        z = -rng.uniform(900, 3000); x = rng.uniform(-1, 1) * (900 - z * .7)
+        if len(taken) > 150 or any((x - a) ** 2 + (z - b) ** 2 < 105 ** 2 for a, b in taken) or abs(x) < 130 - z * .05: continue
+        n = names[int(rng.integers(0, 8))]; kit.set(n, trees[n], (x, g(x, z) - 2, z), rng.uniform(1.0, 1.9), x); taken.append((x, z))
+    for i, (x, z, k) in enumerate(((-250, 60, 1.25), (-330, 210, 1.05), (262, 70, 1.3), (345, 225, 1.0), (-560, 250, 1.7), (590, 240, 1.75), (-900, 300, 2.3), (930, 290, 2.2), (-150, -40, .9), (170, -50, .95), (-330, 640, 1.5), (350, 650, 1.55), (-160, 800, 1.3), (190, 830, 1.35))): kit.set(f'fern{i % 3}', lambda i=i: fern(np.random.default_rng(i + 30)), (x, g(x, z) - 4, z), k, x)
+    bush = lambda: field(melt(9, ell((-26, 14, 0), (24, 20, 20)), ell((6, 20, -4), (28, 27, 24)), ell((34, 12, 4), (20, 16, 18))), (-56, -10, -34), (60, 54, 34), 2.4, 1400).paint('#5DB377', .06, '#98DB94', lambda p, n: n[:, 1] * .8)
+    for x, z, k in ((-720, 120, 2.0), (740, 110, 2.1), (-460, -190, 1.5), (470, -200, 1.4), (-1120, 330, 2.6), (1150, 340, 2.6)): kit.set('bush', bush, (x, g(x, z) - 4, z), k, x)
+    for x, z, k in ((-205, 235, .95), (-178, 262, .62), (232, 262, 1.1), (262, 292, .7), (-640, 400, 1.5), (660, 420, 1.4)): kit.set('mushroom', mushroom, (x, g(x, z) - 2, z), k, x)
+    flower = lambda c: (lambda: join([tube([(0, 0, 0), (0, 13, 0)], 1.1, 5, 1).paint('#4E9E62')] + [ball((4.4 * np.cos(a), 14.4, 4.4 * np.sin(a)), (3.7, 2.1, 3.7), 9, 6).paint(c, .1) for a in np.linspace(0, 6.28, 6)[:-1]] + [ball((0, 15.8, 0), 2.7, 8, 6).paint('#F7C244', .1)]))
+    for i in range(620):
+        z = rng.uniform(-420, 900); x = rng.uniform(-1, 1) * (1300 - max(0, z) * .9)
+        if (x / 165) ** 2 + ((z - 130) / 130) ** 2 < 1: continue
+        if i % 3: kit.set(f'grass{i % 4}', lambda i=i: grass(np.random.default_rng(i)), (x, g(x, z) - 1, z), rng.uniform(.8, 1.5), rng.uniform(0, 6))
+        else: c = i // 3 % 3; kit.set(f'flower{c}', flower(('#FFFFFF', '#F7A8A0', '#FFE08A')[c]), (x, g(x, z), z), rng.uniform(1.0, 1.8), rng.uniform(0, 6))
+    camera(); ground = flat
+
+
 def puff(seed):
     clear(); sun((-700, 620, 300), 2.0, '#FFF3E2', .25); sky('#E2EEFA', '#BFD8EE', .88); put(cloud(seed, 1.1), clay('c', sub=.3)); look((0, 30, 0), 900, 0, .02, 12, (720, 330))
 
@@ -168,6 +221,7 @@ if __name__ == '__main__':
     for name in shots:
         if name == 'hero': campus('morning', -430, (2400, 800), .22, ((0, 275, -400), 2100, .012, 20.8), draft)
         elif name.startswith('day-'): campus(('morning', 'noon', 'sunset', 'night')[int(name[4])], draft=draft)
+        elif name in ('dawn', 'dawn-rim'): dawn(draft=draft, rim=name == 'dawn-rim')
         elif name == 'garden': garden(draft=draft)
         elif name == 'clouds': clouds(draft=draft)
         else: puff(int(name[5]) + 3)

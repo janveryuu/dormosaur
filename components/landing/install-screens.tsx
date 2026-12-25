@@ -1,18 +1,19 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValue } from 'framer-motion'
 import { Check, Copy, FileText, Lock, Mail, MoreHorizontal, Plus, Share, ShieldCheck, SquarePlus } from 'lucide-react'
 import Image from 'next/image'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { androidRelease, formatSize } from '@/lib/android-release'
+import { SceneFrame, still } from './scene-frame'
 import css from './scenes.module.css'
 import { ease } from './shared'
 
 export type Screen = 'download' | 'allow' | 'week' | 'safari' | 'share' | 'signin' | 'upload' | 'both'
 
-/** Dormo beside the visitor's own kind of device, playing one install step. Pictures only: the steps are written next to it. */
-export function InstallScreen({ screen, device, animate }: { screen: Screen; device: 'android' | 'iphone' | 'computer'; animate: boolean }) {
-  const laptop = device === 'computer', pose = screen === 'week' || screen === 'both' ? 'cheer' : 'show'
+/** The visitor's own kind of device, playing one install step. Pictures only: the steps are written next to it. */
+export function InstallScreen({ screen, device }: { screen: Screen; device: 'android' | 'iphone' | 'computer' }) {
+  const laptop = device === 'computer'
   return (
     <>
       <div className={`absolute left-1/2 ${laptop ? 'top-[62px] origin-top -translate-x-1/2 max-sm:top-9 max-sm:scale-[0.62] sm:max-lg:scale-95 lg:left-[318px] lg:top-[112px]' : 'top-7 origin-top -translate-x-[62%] max-sm:top-6 max-sm:-translate-x-[66%] max-sm:scale-[0.86] lg:left-[248px] lg:top-[52px] lg:-translate-x-1/2'}`}>
@@ -27,11 +28,21 @@ export function InstallScreen({ screen, device, animate }: { screen: Screen; dev
           </Swap></Handset>
         )}
       </div>
-      <div className={`absolute bottom-3 right-2 ${laptop ? 'w-[190px] max-sm:-right-3 max-sm:w-[142px] lg:bottom-5 lg:right-2 lg:w-[236px]' : 'w-[250px] max-sm:-right-9 max-sm:w-[186px] lg:bottom-9 lg:right-2 lg:w-[322px]'}`}>
-        <span className="absolute inset-x-[16%] bottom-[1%] h-[11%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(30_70_20/0.42),transparent)]" />
-        {(['show', 'cheer'] as const).map(p => <motion.div key={p} className={p === 'show' ? 'relative' : 'absolute inset-0'} initial={false} animate={{ opacity: p === pose ? 1 : 0, y: p === pose ? 0 : 6 }} transition={{ duration: animate ? 0.22 : 0, ease }}><Image src={`/landing/pose/${p}.webp`} alt="" width={1440} height={1312} sizes="(min-width: 1024px) 322px, 250px" className="h-auto w-full" /></motion.div>)}
-      </div>
     </>
+  )
+}
+
+const ACTS = ['point', 'check', 'cheer'] as const, STILLS = ACTS.map(a => still(`guide-${a}`, 900, 876))
+const DOES: Partial<Record<Screen, 0 | 1 | 2>> = { allow: 1, share: 1, upload: 1, week: 2, both: 2 }
+
+/** Dormo, live, standing by the device. He acts out the step on its screen. */
+export function InstallGuide({ screen, laptop }: { screen: Screen; laptop: boolean }) {
+  const kind = DOES[screen] ?? 0, act = useMotionValue(`${ACTS[kind]}/${screen}`)
+  useEffect(() => { act.set(`${ACTS[kind]}/${screen}`) }, [act, kind, screen])
+  return (
+    <div className={`pointer-events-none absolute bottom-0 right-0 origin-bottom-right transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${laptop ? 'scale-[0.78] max-sm:translate-x-3 lg:scale-[0.74]' : 'max-sm:translate-x-7'}`}>
+      <SceneFrame scene="guide" stills={STILLS} step={kind} act={act} sizes="(min-width: 1024px) 420px, 320px" label="Dormo pointing at the screen and showing what to tap." className="h-[222px] w-[228px] sm:h-[312px] sm:w-[320px] lg:h-[409px] lg:w-[420px]" />
+    </div>
   )
 }
 
