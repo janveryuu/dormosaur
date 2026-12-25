@@ -28,7 +28,7 @@ const FAQS: Item[] = [
   { q: 'Is my data private?', pose: 'calm', lead: 'Dormosaur never sells student timetables or shares them with advertisers or data brokers.', more: 'Your account backs up your classes, alarms, tasks, and meal plans so you can recover them after reinstalling or switching phones. We process scan files to read your classes or due dates.', doc: { href: '/docs/privacy', label: 'Read privacy and data details' } },
   { q: 'Can I use it on iPhone or a computer?', pose: 'cheer', lead: 'Yes. Open app.dormosaur.xyz in Safari, Chrome, or any browser and sign in.', more: 'On iPhone, tap Share, then Add to Home Screen, so it opens full screen and can send class alarms (iOS 16.4 or later). Home screen widgets and schedule wallpapers need the Android app. Your account syncs, so you can switch between phone and browser anytime.' },
 ]
-const FREE = ['Your schedule, tasks, and all 200 recipes', 'Class alarms 15 minutes before class', 'Today’s meal plan', 'One AI schedule scan, one syllabus scan, and five Ask Dormo messages a day']
+const FREE = ['Your schedule, tasks, and all 200 recipes', 'Class alarms 15 minutes before class', 'A meal plan for the next 3 days', '3 AI schedule scans, 3 syllabus scans, and 15 Ask Dormo messages a day']
 const PRO = ['Unlimited scans', '100 Ask Dormo messages a day', 'Alarms 30 or 60 minutes before class', 'Weekly meal planning with grocery list export', 'Extra wallpaper themes without a watermark']
 
 /** Questions as a chat with Dormo. Tapping one sends it, and his answer opens underneath. */

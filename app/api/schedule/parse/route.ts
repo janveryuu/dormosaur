@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     let result
     if (body.image !== undefined) {
       if (typeof body.image !== 'string' || !body.image.startsWith('data:')) throw new ScanError('invalid_image')
-      // Free accounts get one AI scan; Pro is unlimited. Failed scans are refunded below.
+      // Free accounts get 3 AI scans; Pro is unlimited. Failed scans are refunded below.
       refund = await consumeFeature(userId, 'schedule_scan')
       result = await scanSchedule({ image: body.image })
     } else {

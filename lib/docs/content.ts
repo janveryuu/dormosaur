@@ -51,7 +51,7 @@ export const pages: DocPage[] = [
       { h2: 'App map' },
       { p: 'The tab bar has **Today**, **Schedule**, **Kitchen**, and **Settings**, plus a separate **+** button. Use **+** to scan your schedule, paste text, import a file, add a class by hand, add a task, or scan a syllabus.' },
       { p: 'The last tab, **Settings**, also has **Class alarms**, **Scan a schedule**, and **Schedule wallpaper**.' },
-      { callout: 'note', title: 'Free download and optional Pro', body: 'Dormosaur is free to download and has no ads. Free accounts get one AI schedule scan and one syllabus scan. Dormosaur Pro includes unlimited scans. See the [FAQ](/docs/faq#is-dormosaur-free) for what each plan includes.' },
+      { callout: 'note', title: 'Free download and optional Pro', body: 'Dormosaur is free to download and has no ads. Free accounts get 3 AI schedule scans and 3 syllabus scans. Dormosaur Pro includes unlimited scans. See the [FAQ](/docs/faq#is-dormosaur-free) for what each plan includes.' },
     ],
     next: ['getting-started'],
   },
@@ -416,7 +416,7 @@ export const pages: DocPage[] = [
     description: 'Check what’s free, what works offline, and which devices can run Dormosaur.',
     body: [
       { h2: 'Is Dormosaur free?' },
-      { p: 'Dormosaur is free to download and has no ads. The free plan includes your schedule, tasks, class alarms 15 minutes before class, today’s meal plan, and all 200 recipes. You also get one AI schedule scan, one syllabus scan, and five Ask Dormo messages a day. **Dormosaur Pro** includes unlimited scans, 100 Ask Dormo messages a day, alarms 30 or 60 minutes before class, weekly meal planning with grocery list export, and extra wallpaper themes without a watermark.' },
+      { p: 'Dormosaur is free to download and has no ads. The free plan includes your schedule, tasks, class alarms 15 minutes before class, a meal plan for the next 3 days, and all 200 recipes. You also get 3 AI schedule scans, 3 syllabus scans, and 15 Ask Dormo messages a day. **Dormosaur Pro** includes unlimited scans, 100 Ask Dormo messages a day, alarms 30 or 60 minutes before class, weekly meal planning with grocery list export, and extra wallpaper themes without a watermark.' },
       { h2: 'Why is it an APK and not on the Play Store?' },
       { p: 'We ship the Android app directly while we prepare store listings. See [Install the APK](/docs/install).' },
       { h2: 'Can I import my schedule from a photo?' },
