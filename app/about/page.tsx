@@ -74,7 +74,7 @@ export default function AboutPage() {
         <section className="space-y-5">
           <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#0A1710]">Free download and optional Pro</h2>
           <p className="text-[16px] leading-[1.75] text-[#2F4036]">
-            Dormosaur is free to download and has no ads. The free plan includes one AI schedule scan, class alarms
+            Dormosaur is free to download and has no ads. The free plan includes 3 AI schedule scans, class alarms
             15 minutes before class, tasks, and all 200 recipes. Dormosaur Pro includes unlimited scans, alarms
             30 or 60 minutes before class, weekly meal planning, and extra wallpaper themes. Pro plans do not renew
             automatically. Dormosaur never sells student timetables or personal data.
