@@ -16,7 +16,7 @@ import { haptic } from './index'
 
 /** The campus behind the tab headers, in the light of the student's own clock. Pixel art, like Dormo in the app; 3D stays on the website. */
 type Light = 'morning' | 'noon' | 'sunset' | 'night'
-const SCENES: Record<Light, { land: number; sky: [string, string, string]; dim: [string, string, string]; ink: string; soft: string; at: [number, number] }> = {
+export const SCENES: Record<Light, { land: number; sky: [string, string, string]; dim: [string, string, string]; ink: string; soft: string; at: [number, number] }> = {
   morning: { land: require('@/assets/home/campus-morning.png'), sky: ['#9AD5F2', '#C6E8F1', '#E4F3EA'], dim: ['#1B4F6B', '#2F6F80', '#5B8C80'], ink: '#0C2B1D', soft: '#1F4735', at: [0.83, 58] },
   noon: { land: require('@/assets/home/campus-noon.png'), sky: ['#83CBF3', '#BFE6F4', '#FBF3D2'], dim: ['#154C70', '#266580', '#648879'], ink: '#0C2B1D', soft: '#1F4735', at: [0.84, 46] },
   sunset: { land: require('@/assets/home/campus-sunset.png'), sky: ['#F49A88', '#FBBE9E', '#FFDDC2'], dim: ['#6B2F3F', '#9A4D48', '#B9705A'], ink: '#3B1218', soft: '#5C2A2A', at: [0.8, 112] },

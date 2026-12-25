@@ -12,7 +12,8 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { CapeHeader, SmashCard } from '@/event/pieces'
 import { useSeason } from '@/event/season'
 import { MEALS, type ClassEntry, type Deadline } from '@/lib/repo'
-import { formatRecipeTime, recipeBySlug, recipes } from '@/lib/recipes'
+import { mealtimeAt, recipesFor } from '@/lib/kitchen'
+import { formatRecipeTime, recipeBySlug } from '@/lib/recipes'
 import { changeKind, dateKey, resolveDay, type Change } from '@/lib/live'
 import { friendStatus, useCircle } from '@/lib/circle'
 import { AvatarStack } from '@/ui/friend-avatar'
@@ -53,27 +54,9 @@ export default function Today() {
   const endOfDay = new Date(now); endOfDay.setHours(23, 59, 59, 999)
   const dueToday = open.filter(d => new Date(d.due) <= endOfDay).length
   // The meal the student is heading for: the one planned for this part of the day, or the next one after it.
-  const hour = now.getHours() + now.getMinutes() / 60
-  const mealtime = hour < 10.5 ? 'Breakfast' : hour < 15 ? 'Lunch' : 'Dinner'
+  const mealtime = mealtimeAt(now)
   const meal = mealPlan.filter(m => m.day === today && MEALS.indexOf(m.meal) >= MEALS.indexOf(mealtime)).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal))[0]
-  const mainMeals = recipes.filter(item => item.meal === 'Breakfast' || item.meal === 'Lunch' || item.meal === 'Dinner')
-  const normKey = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
-  const userApps = profile?.appliances?.length ? new Set(profile.appliances.map(normKey)) : null
-  const diet = (profile?.dietary_preference || '').toLowerCase()
-  const dietSafe = (item: (typeof recipes)[number]) => {
-    if (!diet || diet === 'none' || diet === 'unspecified') return true
-    const hay = `${item.title} ${item.allergens.join(' ')} ${item.ingredients.map(i => i.name).join(' ')}`.toLowerCase()
-    if (diet.includes('vegan')) return !/(egg|milk|cheese|butter|cream|meat|pork|beef|chicken|fish|tuna|sardine|shrimp)/.test(hay)
-    if (diet.includes('vegetarian')) return !/(meat|pork|beef|chicken|fish|tuna|sardine|shrimp|bacon|ham|hotdog|corned)/.test(hay)
-    if (diet.includes('pork') || diet.includes('halal')) return !/(pork|bacon|ham|chorizo|longganisa)/.test(hay)
-    if (diet.includes('dairy') || diet.includes('lactose')) return !/(milk|cheese|butter|cream|yogurt)/.test(hay)
-    return true
-  }
-  const filteredSuggested = mainMeals.filter(item => {
-    const appOk = !userApps || item.appliance === 'No cook' || userApps.has(normKey(item.appliance))
-    return appOk && dietSafe(item)
-  })
-  const allowed = filteredSuggested.length ? filteredSuggested : mainMeals
+  const allowed = recipesFor(profile)
   const timely = allowed.filter(item => item.meal === mealtime)
   const suggestedRecipes = timely.length ? timely : allowed
   const recipe = (meal && recipeBySlug.get(meal.recipeSlug)) || suggestedRecipes[now.getDate() % suggestedRecipes.length]

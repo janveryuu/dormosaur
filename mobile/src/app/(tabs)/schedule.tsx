@@ -1,10 +1,10 @@
 import { router } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
-import { Platform, RefreshControl, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native'
+import { Platform, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, rise } from '@/design/motion'
-import { elevation, radius, type, useTheme } from '@/design/theme'
+import { elevation, radius, useTheme } from '@/design/theme'
 import { changeKind, dateKey, resolveDay, type Change } from '@/lib/live'
 import { DAYS, type ClassEntry } from '@/lib/repo'
 import { classesOn, dayOf, formatRange, formatTime, minutesOf, splitDuration } from '@/lib/time'
@@ -12,11 +12,12 @@ import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
 import { Button, Empty, Press, Segmented, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
-import { CampusStatusBar, useColumnWidth } from '@/ui/campus'
-import { Check, ChevronRight, ScanLine, X } from '@/ui/icons'
+import { CampusScene, CampusStatusBar, useColumnWidth, useSkyInk } from '@/ui/campus'
+import { Check, ChevronRight, ScanLine } from '@/ui/icons'
 import { ChangesGlyph, PinGlyph, SearchGlyph, TeacherGlyph, type TabIcon } from '@/ui/icons/dormo-icons'
 import { displayName } from '@/ui/next-card'
-import { DAY_NAMES, DayStrip, RoundButton, SHUT, ScheduleHeader, useSheet, weekDates } from '@/ui/schedule-header'
+import { DockSearch, DockedHeader, RoundButton, SHUT, useSheet } from '@/ui/docked-header'
+import { DAY_NAMES, DayStrip, weekDates } from '@/ui/schedule-header'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
 
 const HOUR = 66
@@ -42,6 +43,7 @@ export default function Schedule() {
   const { life } = useLife()
   const now = useNow(30000)
   const today = dayOf(now)
+  const sky = useSkyInk(now)
   const [view, setView] = useState<'week' | 'day'>('week')
   const [day, setDay] = useState<string>(today)
   const [q, setQ] = useState<string | null>(null)
@@ -112,12 +114,13 @@ export default function Schedule() {
         )}
       </Animated.ScrollView>
 
-      <ScheduleHeader now={now} week={`${shortDate(week[0].date)} – ${shortDate(week[6].date)}`} line={line} scroll={scroll} hiding={pulling} onHeight={setHeaderH}>
+      <DockedHeader title="Schedule" eyebrow={`${shortDate(week[0].date)} – ${shortDate(week[6].date)}`} line={line} {...sky} scene={<CampusScene now={now} scroll={scroll} far />} scroll={scroll} hiding={pulling} onHeight={setHeaderH}
+        art={require('@/assets/images/student-dormosaur.webp')} artLabel="Dormo, holding up your class calendar. Tap to make him duck.">
         {regular.length > 0 && (
           <>
             <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }}>
               {searching ? (
-                <SearchField q={q} onChange={setQ} onClose={() => setQ(null)} />
+                <DockSearch q={q} onChange={setQ} onClose={() => setQ(null)} placeholder="Class, room or teacher" label="Find a class" />
               ) : (
                 <>
                   <View style={{ flex: 1 }}><Segmented tall value={view} onChange={v => show(v)} options={[{ value: 'week', label: 'Week' }, { value: 'day', label: 'Day' }]} /></View>
@@ -132,7 +135,7 @@ export default function Schedule() {
             <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
           </>
         )}
-      </ScheduleHeader>
+      </DockedHeader>
       <CampusStatusBar scroll={scroll} now={now} edge={SHUT} color={sheet} />
     </View>
   )
@@ -350,21 +353,6 @@ const Fact = ({ icon: Icon, text, color, bold }: { icon: TabIcon; text: string; 
 )
 
 // ─── Search and changes ──────────────────────────────────────────────────────
-
-function SearchField({ q, onChange, onClose }: { q: string; onChange: (s: string) => void; onClose: () => void }) {
-  const { c } = useTheme()
-  return (
-    <>
-      <View style={{ flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.pill, backgroundColor: c.fill, paddingLeft: 14, paddingRight: 8 }}>
-        <SearchGlyph size={20} color={c.ink2} />
-        <TextInput autoFocus value={q} onChangeText={onChange} placeholder="Class, room or teacher" accessibilityLabel="Find a class" placeholderTextColor={c.ink2} selectionColor={c.green} returnKeyType="search" autoCorrect={false}
-          style={[type.callout, { flex: 1, color: c.ink, height: '100%', paddingVertical: 0 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
-        {!!q && <Press onPress={() => onChange('')} hitSlop={10} accessibilityLabel="Clear search" style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}><X size={17} color={c.ink2} strokeWidth={2.6} /></Press>}
-      </View>
-      <Press onPress={onClose} hitSlop={8} accessibilityLabel="Close search" style={{ height: 44, justifyContent: 'center' }}><T v="callout" color={c.green} style={{ fontWeight: '600' }}>Cancel</T></Press>
-    </>
-  )
-}
 
 /** Every course once, with all its days, narrowed as you type. */
 function Results({ classes, q }: { classes: ClassEntry[]; q: string }) {

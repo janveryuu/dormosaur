@@ -86,6 +86,26 @@ export const DoneIcon: ColorIcon = ({ size }) => (
   </Art>
 )
 
+export const BasketIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-basket" from="#FFC98A" to="#D9822F" /><Fade id="di-green" from="#6BE3A6" to="#12905A" /><Fade id="di-red" from="#FF9C7C" to="#E2513B" /></Defs>
+    <Path d="M12.5 22C12.5 12 17 5.5 24 5.5S35.5 12 35.5 22" stroke="#B5641F" strokeWidth="3.6" strokeLinecap="round" />
+    <Circle cx="17.5" cy="19" r="6.5" fill="url(#di-red)" /><Circle cx="30" cy="18" r="7.5" fill="url(#di-green)" />
+    <Path d="M6 21.5h36a2.6 2.6 0 0 1 2.5 3.2l-3 13.2a7 7 0 0 1-6.8 5.5H13.3a7 7 0 0 1-6.8-5.5l-3-13.2A2.6 2.6 0 0 1 6 21.5z" fill="url(#di-basket)" />
+    <Path d="M16.5 28.5l1.2 8.5M24 28.5V37M31.5 28.5L30.3 37" stroke="#FFF3E0" strokeWidth="3" strokeLinecap="round" />
+  </Art>
+)
+
+/** Pro: a gold crown. */
+export const CrownIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-crown" from="#FFF0B8" to="#E3A92E" /></Defs>
+    <Path d="M6.2 17.2l9 6.3a1.4 1.4 0 0 0 2-.4l5.6-10.5a1.4 1.4 0 0 1 2.4 0l5.6 10.5a1.4 1.4 0 0 0 2 .4l9-6.3a1.4 1.4 0 0 1 2.2 1.4l-3.3 16.2a3.4 3.4 0 0 1-3.3 2.7H10.6a3.4 3.4 0 0 1-3.3-2.7L4 18.6a1.4 1.4 0 0 1 2.2-1.4z" fill="url(#di-crown)" />
+    <Circle cx="24" cy="8.6" r="3.7" fill="url(#di-crown)" /><Circle cx="4.6" cy="13.6" r="2.9" fill="url(#di-crown)" /><Circle cx="43.4" cy="13.6" r="2.9" fill="url(#di-crown)" />
+    <Path d="M13.5 31.6h21" stroke="#A86F12" strokeWidth="3" strokeLinecap="round" opacity={0.55} />
+  </Art>
+)
+
 // ─── Tab bar ─────────────────────────────────────────────────────────────────
 
 const SOFT = 0.34
@@ -175,8 +195,22 @@ export const PinGlyph: TabIcon = ({ size, color }) => (
 
 export const TeacherGlyph: TabIcon = ({ size, color }) => (
   <Two size={size}>
-    <Path d="M3.8 19.300c0-3.7 3.6-6 8.2-6s8.2 2.3 8.2 6c0 1.3-1 2.1-2.2 2.100H6c-1.2 0-2.2-.8-2.2-2.100z" fill={color} opacity={0.42} />
+    <Path d="M3.8 19.3c0-3.7 3.6-6 8.2-6s8.2 2.3 8.2 6c0 1.3-1 2.1-2.2 2.1H6c-1.2 0-2.2-.8-2.2-2.1z" fill={color} opacity={0.42} />
     <Circle cx="12" cy="7.3" r="4.7" fill={color} />
+  </Two>
+)
+
+export const FilterGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M4 7.5h16M4 16.5h16" stroke={color} strokeWidth="2.8" strokeLinecap="round" opacity={SOFT} />
+    <Circle cx="15.5" cy="7.5" r="3.3" fill={color} /><Circle cx="8.5" cy="16.5" r="3.3" fill={color} />
+  </Two>
+)
+
+export const TrashGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M5.5 8.5h13l-.8 10a3 3 0 0 1-3 2.8H9.3a3 3 0 0 1-3-2.8z" fill={color} opacity={0.42} />
+    <Path d="M4.2 6.3h15.6M9.3 5.8V4.7c0-.9.7-1.6 1.6-1.6h2.2c.9 0 1.6.7 1.6 1.6v1.1" stroke={color} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
   </Two>
 )
 
