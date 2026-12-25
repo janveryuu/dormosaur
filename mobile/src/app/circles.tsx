@@ -60,7 +60,7 @@ const activity = (name: string) => ACTIVITIES.find((a) => a.name === name) ?? AC
 export default function Circles() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const { phase } = useSeason()
+  const { takeover } = useSeason()
   const params = useLocalSearchParams<{ code?: string; focus?: string }>()
   const { me, snap, status, refresh, run, mine, firstName, now } = useCircle()
   const [busy, setBusy] = useState('')
@@ -146,7 +146,7 @@ export default function Circles() {
         />
       </Animated.View>
 
-      {phase === 'live' && (
+      {takeover && (
         <Press onPress={() => router.push('/smash')} scale={0.98} accessibilityLabel="Open the throne room">
           <View pointerEvents="none"><ThroneCard compact /></View>
         </Press>

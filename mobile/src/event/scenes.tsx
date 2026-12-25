@@ -133,12 +133,15 @@ function Farewell({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Shows the right scene, once, and only on Today: never over a scan, an alarm or a class link. */
+/**
+ * Shows the right scene, once, and only on Today: never over a scan, an alarm or a class link.
+ * Students who kept the original theme never see the ending: the event was never theirs.
+ */
 export function SeasonScenes() {
   const { phase, saved, ready } = useSeason()
   const path = usePathname()
   const [scene, setScene] = useState<'takeover' | 'farewell' | null>(null)
-  const due = !ready || path !== '/today' ? null : phase === 'live' && !saved.met ? 'takeover' : phase === 'ended' ? 'farewell' : null
+  const due = !ready || path !== '/today' ? null : phase === 'live' && !saved.met ? 'takeover' : phase === 'ended' && saved.theme ? 'farewell' : null
   // Latched, because finishing a scene flips the state that made it due while the curtain is still lifting.
   if (due && !scene) setScene(due)
   const done = useCallback(() => setScene(null), [])

@@ -44,6 +44,8 @@ type Season = {
   day: string
   throne: Courtier[]
   online: boolean
+  /** The event is live and this student picked the Doomosaur theme. Off means the original app, untouched. */
+  takeover: boolean
   update: (patch: Partial<Saved>) => void
   refresh: () => Promise<void>
   /** Sends a finished siege. Resolves to the new throne, or null if it was kept for later. */
@@ -160,9 +162,9 @@ function Store({ owner, demo, keeper, children }: { owner?: string; demo: boolea
   useEffect(() => { muteSounds(!saved.sound) }, [saved.sound])
 
   const value = useMemo<Season>(() => ({
-    phase, ready, throne, online, update, refresh, claim,
+    phase, ready, throne, online, update, refresh, claim, takeover: skin,
     saved: keeper ? { ...saved, farewell: true } : saved,
     day: manilaDay(now),
-  }), [phase, ready, saved, throne, online, update, refresh, claim, keeper, now])
+  }), [phase, ready, saved, throne, online, update, refresh, claim, keeper, now, skin])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

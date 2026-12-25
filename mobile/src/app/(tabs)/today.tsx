@@ -29,7 +29,7 @@ export default function Today() {
   const { c, dark, doom } = useTheme()
   const insets = useSafeAreaInsets()
   const { profile, classes, deadlines, mealPlan, saveDeadline, refresh } = useApp()
-  const { phase } = useSeason()
+  const { takeover } = useSeason()
   const [masked, setMasked] = useState(false)
   const [pulling, setPulling] = useState(false)
   const scroll = useSharedValue(0)
@@ -108,7 +108,7 @@ export default function Today() {
         )}
       </Animated.View>
 
-      {phase === 'live' && <Animated.View entering={rise(2)} style={{ marginTop: -16 }}><SmashCard /></Animated.View>}
+      {takeover && <Animated.View entering={rise(2)} style={{ marginTop: -16 }}><SmashCard /></Animated.View>}
 
       {/* Shortcuts */}
       <Animated.View entering={rise(2)} style={{ flexDirection: 'row', gap: 10 }}>
