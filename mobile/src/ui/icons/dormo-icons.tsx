@@ -1,0 +1,136 @@
+import type { ReactNode } from 'react'
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
+
+/**
+ * Dormosaur's own icons, drawn for this app.
+ * Full colour for places you go (48 grid), two-tone for the tab bar (24 grid).
+ */
+type ColorIcon = (p: { size?: number }) => ReactNode
+export type TabIcon = (p: { size?: number; color: string }) => ReactNode
+
+function Fade({ id, from, to }: { id: string; from: string; to: string }) {
+  return <LinearGradient id={id} x1="0" y1="0" x2="0.35" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient>
+}
+const Art = ({ size = 34, children }: { size?: number; children: ReactNode }) => <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">{children}</Svg>
+
+export const TasksIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-task" from="#4FD08F" to="#0F7A49" /><Fade id="di-clip" from="#FFE08A" to="#F2A51D" /></Defs>
+    <Rect x="7" y="6.5" width="34" height="38" rx="10" fill="url(#di-task)" />
+    <Rect x="12" y="13" width="24" height="26.5" rx="5.5" fill="#FFFFFF" />
+    <Path d="M16.4 21.6l2.2 2.2 4-4.6M16.4 31.4l2.2 2.2 4-4.6" stroke="#15834F" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M27 22h4.6M27 31.8h4.6" stroke="#B4DEC7" strokeWidth="2.8" strokeLinecap="round" />
+    <Rect x="16" y="2.8" width="16" height="8.4" rx="4.2" fill="url(#di-clip)" />
+  </Art>
+)
+
+export const AlarmIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-bell" from="#FFD873" to="#F0A01C" /><Fade id="di-alarm" from="#FF9C7C" to="#E2513B" /></Defs>
+    <Path d="M13.4 38.4l-3.6 4.4M34.6 38.4l3.6 4.4" stroke="#B83B2A" strokeWidth="4" strokeLinecap="round" />
+    <Circle cx="11.6" cy="11.4" r="7" fill="url(#di-bell)" /><Circle cx="36.4" cy="11.4" r="7" fill="url(#di-bell)" />
+    <Circle cx="24" cy="25.6" r="18.2" fill="url(#di-alarm)" />
+    <Circle cx="24" cy="25.6" r="13" fill="#FFF9EC" />
+    <Path d="M24 18.4v7.4l5 3.2" stroke="#3B1B16" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+  </Art>
+)
+
+export const WidgetsIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-w1" from="#4FD08F" to="#0F7A49" /><Fade id="di-w2" from="#8CC8FF" to="#3E84E6" /><Fade id="di-w3" from="#FFE08A" to="#F2A51D" /><Fade id="di-w4" from="#FF9C7C" to="#E2513B" /></Defs>
+    <Rect x="5" y="5" width="21" height="21" rx="6.5" fill="url(#di-w1)" /><Rect x="29" y="5" width="14" height="14" rx="5" fill="url(#di-w3)" />
+    <Rect x="5" y="29" width="14" height="14" rx="5" fill="url(#di-w4)" /><Rect x="22" y="29" width="21" height="14" rx="5" fill="url(#di-w2)" />
+    <Rect x="29" y="22" width="14" height="4" rx="2" fill="#C9E7D6" />
+    <Path d="M10.6 15.8l3.6 3.4 6-7" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M27.4 36h10.2" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+  </Art>
+)
+
+export const ScanIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-page" from="#8CC8FF" to="#3478DE" /><Fade id="di-beam" from="#6BE3A6" to="#12905A" /></Defs>
+    <Rect x="10.5" y="4" width="27" height="40" rx="7.5" fill="url(#di-page)" />
+    <Path d="M17 13h14M17 19h9M17 35h11" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+    <Rect x="3" y="23.6" width="42" height="6.4" rx="3.2" fill="url(#di-beam)" />
+    <Path d="M8 26.8h20" stroke="#D9FBE8" strokeWidth="1.8" strokeLinecap="round" />
+  </Art>
+)
+
+/** Copilot is Dormo in a chat bubble. */
+export const CopilotIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-skin" from="#8ADBC6" to="#358C79" /><Fade id="di-fin" from="#D7F07A" to="#8CC63B" /></Defs>
+    <Path d="M11 15.6a5 5 0 0 1 7.4-6.4 6.2 6.2 0 0 1 11.2 0A5 5 0 0 1 37 15.6z" fill="url(#di-fin)" />
+    <Path d="M18 10.4h12c8.3 0 14 5.7 14 13.4s-5.7 13.4-14 13.4h-7.4l-7.9 6.4c-1.2 1-2.9.1-2.9-1.4v-6.6C6.9 33.6 4 29.2 4 23.8 4 16.1 9.7 10.4 18 10.4z" fill="url(#di-skin)" />
+    <Circle cx="16.4" cy="22" r="4.7" fill="#FFFFFF" /><Circle cx="31.6" cy="22" r="4.7" fill="#FFFFFF" />
+    <Circle cx="17" cy="22.4" r="3" fill="#10261D" /><Circle cx="31" cy="22.4" r="3" fill="#10261D" />
+    <Circle cx="18.1" cy="21.1" r="1.1" fill="#FFFFFF" /><Circle cx="32.1" cy="21.1" r="1.1" fill="#FFFFFF" />
+    <Path d="M20.4 28.4a4.2 4.2 0 0 0 7.2 0z" fill="#E4535B" stroke="#10261D" strokeWidth="1.6" strokeLinejoin="round" />
+    <Circle cx="10.8" cy="28" r="1.9" fill="#F9C2A0" /><Circle cx="37.2" cy="28" r="1.9" fill="#F9C2A0" />
+  </Art>
+)
+
+export const FreeIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-sun" from="#FFE48F" to="#F5A623" /></Defs>
+    {[0, 45, 90, 135, 180, 225, 270, 315].map(a => <Rect key={a} x="21.7" y="2.6" width="4.6" height="8.4" rx="2.3" fill="#FFC145" transform={`rotate(${a} 24 24)`} />)}
+    <Circle cx="24" cy="24" r="10.8" fill="url(#di-sun)" />
+  </Art>
+)
+
+export const DoneIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-done" from="#5BDB9B" to="#0F7A49" /></Defs>
+    <Circle cx="24" cy="24" r="19.5" fill="url(#di-done)" />
+    <Path d="M15.6 24.8l5.8 5.7 11.4-12.4" stroke="#FFFFFF" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+  </Art>
+)
+
+// ─── Tab bar ─────────────────────────────────────────────────────────────────
+
+const SOFT = 0.34
+const Two = ({ size = 25, children }: { size?: number; children: ReactNode }) => <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">{children}</Svg>
+
+/** Eight soft teeth, worked out once. */
+const COG = `M${Array.from({ length: 96 }, (_, i) => {
+  const a = (i / 96) * Math.PI * 2
+  const r = 9.15 + 1.25 * Math.tanh(1.9 * Math.cos(a * 8))
+  return `${(12 + r * Math.sin(a)).toFixed(2)} ${(12 - r * Math.cos(a)).toFixed(2)}`
+}).join('L')}Z`
+
+export const HomeTab: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M4.6 9.8h14.8v7.7a3.8 3.8 0 0 1-3.8 3.8H8.4a3.8 3.8 0 0 1-3.8-3.8z" fill={color} opacity={SOFT} />
+    <Path d="M3.2 10.9l7.3-6.5a2.25 2.25 0 0 1 3 0l7.3 6.5" stroke={color} strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M9.7 21.3v-4.5a2.3 2.3 0 0 1 4.6 0v4.5z" fill={color} />
+  </Two>
+)
+
+export const CalendarTab: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M3 10.2h18v6.6a4.6 4.6 0 0 1-4.6 4.6H7.6A4.6 4.6 0 0 1 3 16.8z" fill={color} opacity={SOFT} />
+    <Path d="M7.6 4.2h8.8A4.6 4.6 0 0 1 21 8.8v1.4H3V8.8a4.6 4.6 0 0 1 4.6-4.6z" fill={color} />
+    <Path d="M7.9 2.9v2.6M16.1 2.9v2.6" stroke={color} strokeWidth="2.3" strokeLinecap="round" />
+    <Rect x="6.6" y="13.2" width="5" height="4.8" rx="1.5" fill={color} />
+    <Circle cx="15.9" cy="14.5" r="1.25" fill={color} />
+  </Two>
+)
+
+export const KitchenTab: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M6.3 16.6v-3.3A4.7 4.7 0 0 1 7.1 4.7a5.7 5.7 0 0 1 9.8 0 4.7 4.7 0 0 1 .8 8.6v3.3z" fill={color} opacity={SOFT} />
+    <Path d="M10.1 11.2v3M13.9 11.2v3" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+    <Rect x="6.3" y="17" width="11.4" height="4.5" rx="1.9" fill={color} />
+  </Two>
+)
+
+export const SettingsTab: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d={COG} fill={color} opacity={SOFT} />
+    <Circle cx="12" cy="12" r="3.5" fill={color} />
+  </Two>
+)
+
+export const PlusIcon: TabIcon = ({ size, color }) => (
+  <Two size={size}><G stroke={color} strokeWidth="3" strokeLinecap="round"><Path d="M12 4.8v14.4M4.8 12h14.4" /></G></Two>
+)
