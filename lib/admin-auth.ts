@@ -95,7 +95,8 @@ const resolveAdminUser = cache(async (): Promise<{ user: AdminUser | null; reaso
   }
 })
 
-function assertSameOrigin(req: Request) {
+/** Refuses browser requests that come from another website. */
+export function assertSameOrigin(req: Request) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return
   const fetchSite = (req.headers.get('sec-fetch-site') || '').toLowerCase()
   if (fetchSite === 'cross-site') {

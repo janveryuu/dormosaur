@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { getUserProfile, seedNewUser } from '@/lib/db'
-import { safeNextPath } from '@/lib/auth-errors'
+import { giftNextPath, safeNextPath } from '@/lib/auth-errors'
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
@@ -15,10 +15,16 @@ export async function GET(request: Request) {
   // Sign-ins started from the web sign-in page always return to the admin console; the
   // admin guard decides access there. Onboarding state belongs to the app, not the console.
   const wantsAdmin = Boolean(nextParam?.startsWith('/admin'))
-  const afterSignIn = wantsAdmin ? `${origin}${defaultNext}` : `${origin}/?confirmed=1`
+  const gift = giftNextPath(nextParam)
+  const afterSignIn = gift ? `${origin}${gift}${gift.includes('?') ? '' : '?step=claim'}`
+    : wantsAdmin ? `${origin}${defaultNext}` : `${origin}/?confirmed=1`
+  // A gift visitor whose link was opened in another browser is confirmed but not signed in here: let them sign in.
+  const onFailure = gift ? `${origin}${gift.split('?')[0]}?step=signin` : `${origin}/sign-in?error=confirmation_expired`
 
-  if (!code && !(tokenHash && (type === 'email' || type === 'signup'))) {
-    return NextResponse.redirect(`${origin}/sign-in?error=confirmation_expired`)
+  const emailLink = type === 'email' || type === 'signup' || (type === 'recovery' && gift) ? type : null
+
+  if (!code && !(tokenHash && emailLink)) {
+    return NextResponse.redirect(onFailure)
   }
 
   try {
@@ -44,8 +50,8 @@ export async function GET(request: Request) {
       },
     )
 
-    const { error, data } = tokenHash && (type === 'email' || type === 'signup')
-      ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+    const { error, data } = tokenHash && emailLink
+      ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: emailLink })
       : await supabase.auth.exchangeCodeForSession(code!)
 
     if (!error && data?.user) {
@@ -99,5 +105,5 @@ export async function GET(request: Request) {
   }
 
   // Graceful fallback redirect on any code failure
-  return NextResponse.redirect(`${origin}/sign-in?error=confirmation_expired`)
+  return NextResponse.redirect(onFailure)
 }

@@ -15,6 +15,10 @@ export type ActivityLogParams = {
     | 'payment_rejected'
     | 'user_suspended'
     | 'user_reinstated'
+    | 'gift_created'
+    | 'gift_claimed'
+    | 'gift_cancelled'
+    | 'gift_emailed'
   description: string
   relatedUserId?: string
   performedBy?: string

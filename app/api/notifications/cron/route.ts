@@ -5,6 +5,7 @@ import { sendClassReminder } from '@/lib/notification-service'
 import { getClasses, getAlarms, getDeadlines } from '@/lib/db'
 import { dueReminders } from '@/lib/reminder-events'
 import { clockAt, validTimeZone } from '@/lib/copilot/time'
+import { sendGiftReminders } from '@/lib/gifts/email'
 import { validExpoPushToken } from '@/lib/push-validation'
 
 export const runtime = 'nodejs'
@@ -92,6 +93,8 @@ export async function GET(req: Request) {
         if (result.successCount) notificationsDispatched++
       }
     } catch { console.warn('[Reminder Cron]', { category: 'pro_expiry_failed' }) }
+    // Emailed gift cards nobody has claimed yet: one reminder before the claim-by date.
+    try { await sendGiftReminders(now) } catch { console.warn('[Reminder Cron]', { category: 'gift_reminders_failed' }) }
     return NextResponse.json({ success: failures === 0, usersProcessed, notificationsDispatched, failures }, { status: failures ? 503 : 200 })
   } catch { console.warn('[Reminder Cron]', { category: 'cron_failed' }); return NextResponse.json({ error: 'Scheduled reminders could not complete. Please retry shortly.' }, { status: 503 }) }
 }

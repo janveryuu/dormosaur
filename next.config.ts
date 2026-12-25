@@ -11,6 +11,9 @@ const scannerFiles = [
   './node_modules/pdfjs-dist/standard_fonts/**',
 ]
 
+// Gift card pictures are drawn on the server from these sheets and fonts.
+const giftImageFiles = ['./public/gifts/scenes/*.webp', './assets/gift-fonts/*.ttf']
+
 const isDev = process.env.NODE_ENV === 'development'
 
 // Browser build of the student app (mobile/, Expo web). Local Expo dev server in development.
@@ -38,6 +41,8 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/api/schedule/parse': scannerFiles,
     '/api/deadlines/parse': scannerFiles,
+    '/api/admin/gifts/*/image': giftImageFiles,
+    '/gift/*/card': giftImageFiles,
   },
   images: {
     unoptimized: false,

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isValidEmailFormat } from '@/lib/email-utils'
-import { authErrorMessage } from '@/lib/auth-errors'
+import { authErrorMessage, giftNextPath } from '@/lib/auth-errors'
 import { apiError, boundedText, clientIp, consumeRateLimit, InputError, readJson } from '@/lib/api-security'
 
 const CONFIRMATION_RESPONSE = {
@@ -29,6 +29,8 @@ export async function POST(req: Request) {
 
     consumeRateLimit(`signup:email:${email}`, 3, 10 * 60_000)
 
+    // Signing up from a gift card: the email link leads back to that gift.
+    const gift = typeof body.gift === 'string' ? giftNextPath(`/gift/${body.gift}`) : null
     const appUrl = process.env.NEXT_PUBLIC_APP_URL
     const origin = appUrl && /^https?:\/\//.test(appUrl) ? new URL(appUrl).origin : new URL(req.url).origin
     const supabase = await createClient()
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
       password,
       options: {
         data: { name },
-        emailRedirectTo: `${origin}/api/auth/callback`,
+        emailRedirectTo: `${origin}/api/auth/callback${gift ? `?next=${gift}` : ''}`,
       },
     })
 
