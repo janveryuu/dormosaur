@@ -147,7 +147,7 @@ export default function Pay() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <NavHeader title={d.step === 1 ? `Pay ₱${plan.amount}` : 'Upload receipt'} onBack={d.step === 2 ? () => set({ step: 1 }) : undefined} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
         <Steps step={d.step} />
