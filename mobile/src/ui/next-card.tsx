@@ -4,6 +4,7 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { Plate } from '@/event/pieces'
 import type { NextClass } from '@/lib/time'
 import { formatRange, formatTime, splitDuration } from '@/lib/time'
+import { BookGlyph, CalendarTab, ClockGlyph } from './icons/dormo-icons'
 import { Press, T } from './index'
 
 /** "PALMA, MARK JUSTINE E." → "Palma, Mark Justine E." (leaves mixed-case input alone). */
@@ -36,6 +37,7 @@ export function NextCard({ next, now }: { next: NextClass; now: Date }) {
   const trailing = next.live
     ? `${countdown(next.endsAt.getTime() - now.getTime())} left`
     : dayGap === 0 ? `in ${countdown(next.startsAt.getTime() - now.getTime())}` : ''
+  const Glyph = next.live ? BookGlyph : dayGap === 0 ? ClockGlyph : CalendarTab
   const progress = next.live ? Math.min(1, Math.max(0, (now.getTime() - next.startsAt.getTime()) / (next.endsAt.getTime() - next.startsAt.getTime()))) : 0
   const facts = [e.room && { label: 'Room', text: e.room }, e.instructor && { label: 'Teacher', text: displayName(e.instructor) }].filter(x => !!x)
 
@@ -45,7 +47,7 @@ export function NextCard({ next, now }: { next: NextClass; now: Date }) {
       style={[{ borderRadius: radius.xl, padding: 20, gap: 16 }, !doom && [{ backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 3)]]}>
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 26 }}>
-          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.bar }} />
+          <Glyph size={21} color={p.onSoft} />
           <T v="subhead" color={p.ink2} style={{ fontWeight: '600', flex: 1 }}>{status}</T>
           {!!trailing && (
             <View style={{ paddingHorizontal: 11, minHeight: 28, borderRadius: 14, justifyContent: 'center', backgroundColor: p.soft }}>

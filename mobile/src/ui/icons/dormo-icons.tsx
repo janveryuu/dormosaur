@@ -131,6 +131,22 @@ export const SettingsTab: TabIcon = ({ size, color }) => (
   </Two>
 )
 
+// ─── Class status: in class, up next (another day uses the calendar) ──────────
+
+export const BookGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M12 6.8C9.6 4.9 6.3 4.3 3.6 4.7A1.8 1.8 0 0 0 2 6.5v10.3c0 1.1 1 1.9 2.1 1.8 2.7-.3 5.6.3 7.9 2.1z" fill={color} />
+    <Path d="M12 6.8c2.4-1.9 5.7-2.5 8.4-2.1A1.8 1.8 0 0 1 22 6.5v10.3c0 1.1-1 1.9-2.1 1.8-2.7-.3-5.6.3-7.9 2.1z" fill={color} opacity={0.45} />
+  </Two>
+)
+
+export const ClockGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Circle cx="12" cy="12" r="9.5" fill={color} opacity={SOFT} />
+    <Path d="M12 6.9V12l3.4 2.2" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
 export const PlusIcon: TabIcon = ({ size, color }) => (
   <Two size={size}><G stroke={color} strokeWidth="3" strokeLinecap="round"><Path d="M12 4.8v14.4M4.8 12h14.4" /></G></Two>
 )

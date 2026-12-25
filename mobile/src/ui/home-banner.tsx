@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
-import { router, useIsFocused } from 'expo-router'
+import { useIsFocused } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native'
@@ -13,22 +13,21 @@ import { useTheme } from '@/design/theme'
 import { ART } from '@/event/pieces'
 import { useSeason } from '@/event/season'
 import { greeting } from '@/lib/time'
-import { Avatar } from './avatar'
-import { Press, T, haptic } from './index'
+import { T, haptic } from './index'
 
 /** The campus at the top of Today, in the light of the student's own clock. Pixel art, like Dormo in the app; 3D stays on the website. */
 type Light = 'morning' | 'noon' | 'sunset' | 'night'
 const SCENES: Record<Light, { land: number; sky: [string, string, string]; dim: [string, string, string]; ink: string; soft: string; at: [number, number] }> = {
-  morning: { land: require('@/assets/home/campus-morning.png'), sky: ['#9AD5F2', '#C6E8F1', '#E4F3EA'], dim: ['#1B4F6B', '#2F6F80', '#5B8C80'], ink: '#0C2B1D', soft: '#1F4735', at: [0.8, 106] },
-  noon: { land: require('@/assets/home/campus-noon.png'), sky: ['#83CBF3', '#BFE6F4', '#FBF3D2'], dim: ['#154C70', '#266580', '#648879'], ink: '#0C2B1D', soft: '#1F4735', at: [0.82, 92] },
-  sunset: { land: require('@/assets/home/campus-sunset.png'), sky: ['#F49A88', '#FBBE9E', '#FFDDC2'], dim: ['#6B2F3F', '#9A4D48', '#B9705A'], ink: '#3B1218', soft: '#5C2A2A', at: [0.8, 140] },
-  night: { land: require('@/assets/home/campus-night.png'), sky: ['#081A30', '#122E4D', '#22456A'], dim: ['#050F1D', '#0C2239', '#193653'], ink: '#FFFFFF', soft: '#D5E3F1', at: [0.82, 100] },
+  morning: { land: require('@/assets/home/campus-morning.png'), sky: ['#9AD5F2', '#C6E8F1', '#E4F3EA'], dim: ['#1B4F6B', '#2F6F80', '#5B8C80'], ink: '#0C2B1D', soft: '#1F4735', at: [0.83, 58] },
+  noon: { land: require('@/assets/home/campus-noon.png'), sky: ['#83CBF3', '#BFE6F4', '#FBF3D2'], dim: ['#154C70', '#266580', '#648879'], ink: '#0C2B1D', soft: '#1F4735', at: [0.84, 46] },
+  sunset: { land: require('@/assets/home/campus-sunset.png'), sky: ['#F49A88', '#FBBE9E', '#FFDDC2'], dim: ['#6B2F3F', '#9A4D48', '#B9705A'], ink: '#3B1218', soft: '#5C2A2A', at: [0.8, 112] },
+  night: { land: require('@/assets/home/campus-night.png'), sky: ['#081A30', '#122E4D', '#22456A'], dim: ['#050F1D', '#0C2239', '#193653'], ink: '#FFFFFF', soft: '#D5E3F1', at: [0.83, 58] },
 }
 const lightAt = (now: Date): Light => {
   const h = now.getHours() + now.getMinutes() / 60
   return h < 5.25 || h >= 18.5 ? 'night' : h < 10.5 ? 'morning' : h < 16.5 ? 'noon' : 'sunset'
 }
-const STARS = [[0.6, 14, 0.9], [0.68, 40, 0.8], [0.73, 8, 1.2], [0.79, 30, 0.9], [0.95, 88, 1.2], [0.97, 6, 0.8], [0.66, 78, 1.1], [0.92, 134, 0.8], [0.7, 122, 1], [0.6, 148, 0.8], [0.52, 6, 0.8]]
+const STARS = [[0.6, 14, 0.9], [0.68, 40, 0.8], [0.73, 8, 1.2], [0.79, 30, 0.9], [0.95, 88, 1.2], [0.97, 6, 0.8], [0.71, 92, 1.1], [0.92, 134, 0.8], [0.7, 122, 1], [0.6, 148, 0.8], [0.52, 6, 0.8]]
 
 /** Share of the campus picture cropped off the left, so the clock tower stands under the greeting. */
 const CROP = 0.29
@@ -85,7 +84,7 @@ export function HomeBanner({ name, now, line, scroll, hiding }: Props) {
           <Image source={night ? require('@/assets/home/moon.png') : require('@/assets/home/sun.png')} style={{ position: 'absolute', width: orb, height: orb, left: scene.at[0] * width - orb / 2, top: scene.at[1] - orb / 2, opacity: dark && !night ? 0.8 : 1 }} accessible={false} />
           {!night && (
             <>
-              <Animated.View style={[{ position: 'absolute', left: width * 0.6, top: 98 }, cloudA]}><Image source={require('@/assets/home/cloud-a.png')} style={{ width: 76 * CELL, height: 29 * CELL, opacity: dark ? 0.4 : light === 'sunset' ? 0.7 : 0.95 }} accessible={false} /></Animated.View>
+              <Animated.View style={[{ position: 'absolute', left: width * 0.62, top: 84 }, cloudA]}><Image source={require('@/assets/home/cloud-a.png')} style={{ width: 76 * CELL, height: 29 * CELL, opacity: dark ? 0.4 : light === 'sunset' ? 0.7 : 0.95 }} accessible={false} /></Animated.View>
               <Animated.View style={[{ position: 'absolute', left: width * 0.56, top: 6 }, cloudB]}><Image source={require('@/assets/home/cloud-b.png')} style={{ width: 46 * CELL, height: 19 * CELL, opacity: dark ? 0.3 : 0.7 }} accessible={false} /></Animated.View>
             </>
           )}
@@ -97,16 +96,10 @@ export function HomeBanner({ name, now, line, scroll, hiding }: Props) {
         <LinearGradient colors={[c.grouped + '00', c.grouped + 'B0', c.grouped]} locations={[0, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: UNDER + 14 }} />
       </View>
 
-      <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 122, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <T v="subhead" color={soft} style={{ fontWeight: '600' }}>{now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</T>
-          <T v="largeTitle" color={ink} accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} style={{ marginTop: 2 }}>{greeting(now)}{name ? `,\n${name}` : ''}</T>
-          <T v="subhead" color={soft} style={{ marginTop: 4, fontWeight: '600' }}>{line}</T>
-        </View>
-        <Press onPress={() => router.navigate('/settings')} accessibilityLabel="Your profile and settings" scale={0.9} hitSlop={4}
-          style={{ width: 46, height: 46, borderRadius: 23, padding: 2, backgroundColor: dark || night ? 'rgba(255,255,255,0.3)' : '#FFFFFF' }}>
-          <View style={{ borderRadius: 21, backgroundColor: c.card }}><Avatar size={42} /></View>
-        </Press>
+      <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 122 }}>
+        <T v="subhead" color={soft} style={{ fontWeight: '600' }}>{now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</T>
+        <T v="largeTitle" color={ink} accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} style={{ marginTop: 2 }}>{greeting(now)}{name ? `,\n${name}` : ''}</T>
+        <T v="subhead" color={soft} style={{ marginTop: 4, fontWeight: '600' }}>{line}</T>
       </View>
 
       <Dormo hiding={hiding} />
