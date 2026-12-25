@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Check } from '@/ui/icons'
 import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, useTheme } from '@/design/theme'
 import { DAYS, uid, type ClassEntry, type SubjectColor } from '@/lib/repo'
@@ -37,7 +37,7 @@ export default function ClassEditor() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <SheetHeader title={existing ? 'Edit class' : 'New class'} action={saving ? 'Saving' : 'Save'} actionDisabled={!valid || saving} onAction={save} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         {/* Live preview */}

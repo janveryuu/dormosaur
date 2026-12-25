@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/design/theme'
 import { uid, type Deadline, type DeadlineType, type SubjectColor } from '@/lib/repo'
 import { useApp } from '@/state/app'
 import { Button, Chip, Field, SheetHeader, T, haptic } from '@/ui'
+import { TASK_TYPES } from '@/ui/blocks'
+import { TrashGlyph } from '@/ui/icons/dormo-icons'
 import { PickerField } from '@/ui/picker-field'
 
-const TYPES: { v: DeadlineType; l: string }[] = [
-  { v: 'assignment', l: '📚 Assignment' }, { v: 'exam', l: '📝 Exam' }, { v: 'quiz', l: '❓ Quiz' }, { v: 'project', l: '🧪 Project' }, { v: 'other', l: '📌 Other' },
-]
+const TYPES = Object.entries(TASK_TYPES) as [DeadlineType, (typeof TASK_TYPES)[DeadlineType]][]
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export default function TaskEditor() {
@@ -50,14 +50,14 @@ export default function TaskEditor() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <SheetHeader title={existing ? 'Edit task' : 'New task'} action={saving ? 'Saving' : 'Save'} actionDisabled={!title.trim() || saving} onAction={save} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <Field label="Title" value={title} onChangeText={setTitle} placeholder="Lab report" autoFocus={!existing} />
         <View style={{ gap: 8 }}>
           <T v="footnote" color={c.ink2} style={{ fontWeight: '600', marginLeft: 4 }}>Type</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {TYPES.map(t => <Chip key={t.v} label={t.l} on={type === t.v} onPress={() => setType(t.v)} />)}
+            {TYPES.map(([v, { label, Icon }]) => <Chip key={v} icon={Icon} label={label} on={type === v} onPress={() => setType(v)} />)}
           </View>
         </View>
         {codes.length > 0 && (
@@ -74,7 +74,7 @@ export default function TaskEditor() {
           <View style={{ flex: 1 }}><PickerField label="Time" mode="time" value={time} onChange={setTime} /></View>
         </View>
         {existing && (
-          <Button title="Delete task" kind="danger" disabled={saving} style={{ marginTop: 8 }} onPress={() =>
+          <Button title="Delete task" icon={TrashGlyph} kind="danger" disabled={saving} style={{ marginTop: 8 }} onPress={() =>
             Alert.alert('Delete task?', existing.title, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => {
               if (saving) return
               setSaving(true)

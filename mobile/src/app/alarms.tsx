@@ -9,18 +9,17 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { nextRing, ringMinutes, type NextRing } from '@/lib/alarms'
 import { syncAlarmNotifications } from '@/lib/notifications'
 import { openPaywall } from '@/lib/pro'
-import { DAYS, type Alarm, type ClassEntry } from '@/lib/repo'
+import { type Alarm, type ClassEntry } from '@/lib/repo'
 import { formatTime, minutesOf, splitDuration } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
 import { Empty, NavHeader, Press, T, haptic, webThumb } from '@/ui'
 import { AlarmNotice } from '@/ui/alarm-notice'
-import { useNow } from '@/ui/blocks'
+import { DayDots, useNow } from '@/ui/blocks'
 import { CampusScene, useSkyInk } from '@/ui/campus'
 import { ChevronDown } from '@/ui/icons'
 import { CrownIcon } from '@/ui/icons/dormo-icons'
 import { useMyPro } from '@/ui/pro-gate'
-import { DAY_NAMES } from '@/ui/schedule-header'
 
 const LEADS: Alarm['lead'][] = [15, 30, 60]
 const clock = (minutes: number) => formatTime(`${Math.floor(minutes / 60)}:${minutes % 60}`)
@@ -106,7 +105,7 @@ function NextUp({ next, now }: { next: NextRing<Alarm> | null; now: Date }) {
 }
 
 function AlarmRow({ alarm, entry, at, last }: { alarm: Alarm; entry?: ClassEntry; at: number; last: boolean }) {
-  const { c, subject, doom } = useTheme()
+  const { c, subject } = useTheme()
   const { saveAlarm } = useApp()
   const { isPro } = useMyPro()
   const [open, setOpen] = useState(false)
@@ -133,16 +132,7 @@ function AlarmRow({ alarm, entry, at, last }: { alarm: Alarm; entry?: ClassEntry
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: dim }}>
-          <View accessible accessibilityLabel={days.map(d => DAY_NAMES[d as keyof typeof DAY_NAMES]).join(', ')} style={{ flex: 1, flexDirection: 'row', gap: 3 }}>
-            {DAYS.map(d => {
-              const has = days.includes(d)
-              return (
-                <View key={d} style={{ width: 23, height: 23, borderRadius: doom ? 4 : 12, alignItems: 'center', justifyContent: 'center', backgroundColor: has ? tone.bg : 'transparent' }}>
-                  <T color={has ? tone.ink : c.ink3} maxFontSizeMultiplier={1.1} style={{ fontSize: 12, lineHeight: 16, fontWeight: has ? '800' : '500' }}>{d[0]}</T>
-                </View>
-              )
-            })}
-          </View>
+          <DayDots days={days} tone={tone} />
           <Press onPress={() => setOpen(!open)} hitSlop={{ top: 6, bottom: 6 }} scale={0.95} accessibilityState={{ expanded: open }} accessibilityLabel={`Rings ${alarm.lead} minutes before class. Change`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingLeft: 13, paddingRight: 9, borderRadius: radius.pill, backgroundColor: c.fill }}>
             <T v="footnote" maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{alarm.lead} min before</T>

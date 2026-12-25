@@ -142,6 +142,62 @@ export const PrivacyIcon: ColorIcon = ({ size }) => (
   </Art>
 )
 
+export const PhotoIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-sky" from="#A6DBFF" to="#4A93EC" /><Fade id="di-mount" from="#6BE3A6" to="#0F7A49" /></Defs>
+    <Rect x="4" y="7" width="40" height="34" rx="9" fill="url(#di-sky)" />
+    <Circle cx="15" cy="17.4" r="4.4" fill="#FFE08A" />
+    <Path d="M4 34.6l9.4-9.2a3.6 3.6 0 0 1 5 0l4.8 4.7 5.6-6.6a3.6 3.6 0 0 1 5.4-.1L44 33.2A9 9 0 0 1 35 41H13a9 9 0 0 1-9-6.4z" fill="url(#di-mount)" />
+  </Art>
+)
+
+export const FileIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-file" from="#FF9C7C" to="#DB4632" /></Defs>
+    <Path d="M15.5 3.5H28L40 15.5v21a8 8 0 0 1-8 8H15.5a8 8 0 0 1-8-8v-25a8 8 0 0 1 8-8z" fill="url(#di-file)" />
+    <Path d="M28 3.5L40 15.5h-7.6A4.4 4.4 0 0 1 28 11.1z" fill="#FFD9CC" />
+    <Path d="M15.5 23.5h16.5M15.5 30h16.5M15.5 36.5h9" stroke="#FFFFFF" strokeWidth="3.1" strokeLinecap="round" />
+  </Art>
+)
+
+export const CameraIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-cam" from="#7C8D9C" to="#33424F" /><Fade id="di-lens" from="#A6DBFF" to="#2F6FD0" /></Defs>
+    <Path d="M16.7 8.9A5 5 0 0 1 21 6.4h6a5 5 0 0 1 4.3 2.5l1.5 2.6H36a8.5 8.5 0 0 1 8.5 8.5v13.5A8.5 8.5 0 0 1 36 42H12a8.5 8.5 0 0 1-8.5-8.5V20a8.5 8.5 0 0 1 8.5-8.5h3.2z" fill="url(#di-cam)" />
+    <Circle cx="24" cy="26.2" r="10.6" fill="#FFFFFF" /><Circle cx="24" cy="26.2" r="7.6" fill="url(#di-lens)" />
+    <Circle cx="21.4" cy="23.6" r="2.1" fill="#FFFFFF" opacity={0.9} /><Circle cx="37.6" cy="18.4" r="2" fill="#FFD873" />
+  </Art>
+)
+
+export const PasteIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-board" from="#FFD08A" to="#D98A2B" /><Fade id="di-hold" from="#B9C6CF" to="#6E808D" /></Defs>
+    <Rect x="7" y="6.5" width="34" height="38" rx="9" fill="url(#di-board)" /><Rect x="12" y="13" width="24" height="26.5" rx="4.5" fill="#FFFFFF" />
+    <Path d="M17 21.4h14M17 27.4h14M17 33.4h8" stroke="#8FA39A" strokeWidth="2.9" strokeLinecap="round" />
+    <Rect x="16" y="2.8" width="16" height="8.8" rx="4.4" fill="url(#di-hold)" />
+  </Art>
+)
+
+export const DinnerIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-pot" from="#FF9C7C" to="#D8432F" /><Fade id="di-lid" from="#FFC2AC" to="#F07A5E" /></Defs>
+    <Path d="M3.6 26.4h40.8" stroke="#A93423" strokeWidth="5" strokeLinecap="round" />
+    <Path d="M8 23.6h32V34a9.6 9.6 0 0 1-9.6 9.6H17.6A9.6 9.6 0 0 1 8 34z" fill="url(#di-pot)" />
+    <Path d="M7.6 21.4C8.6 14 15.4 9.6 24 9.6S39.4 14 40.4 21.4c.1 1-.7 1.9-1.7 1.9H9.3c-1 0-1.8-.9-1.7-1.9z" fill="url(#di-lid)" />
+    <Circle cx="24" cy="7.6" r="3.6" fill="#FFD873" />
+    <Path d="M14.4 30.4v3.4a4 4 0 0 0 2.4 3.6" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" opacity={0.65} />
+  </Art>
+)
+
+export const StudyIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-bk1" from="#B79CFF" to="#5B4BD6" /><Fade id="di-bk2" from="#FFE08A" to="#F2A51D" /><Fade id="di-bk3" from="#5BDB9B" to="#0F7A49" /></Defs>
+    <Rect x="9" y="5" width="29" height="12" rx="4" fill="url(#di-bk2)" /><Rect x="29" y="8.4" width="9" height="5.2" rx="1.6" fill="#FFF7E2" />
+    <Rect x="4" y="18.4" width="34" height="12" rx="4" fill="url(#di-bk3)" /><Rect x="4" y="21.8" width="9" height="5.2" rx="1.6" fill="#E4FBEF" />
+    <Rect x="8" y="31.8" width="36" height="12" rx="4" fill="url(#di-bk1)" /><Rect x="35" y="35.2" width="9" height="5.2" rx="1.6" fill="#EFEAFF" />
+  </Art>
+)
+
 // ─── Tab bar ─────────────────────────────────────────────────────────────────
 
 const SOFT = 0.34
@@ -287,6 +343,58 @@ export const CoinGlyph: TabIcon = ({ size, color }) => (
   <Two size={size}>
     <Circle cx="12" cy="12" r="9.5" fill={color} opacity={SOFT} />
     <Path d="M9.3 17.4V7h3.4a3.3 3.3 0 0 1 0 6.6H9.3M7.2 9.2h9.6M7.2 11.5h9.6" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
+// ─── Tasks: what kind of work it is ───────────────────────────────────────────
+
+export const HomeworkGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M8 2.6h5.8l5.6 5.6v9A4.2 4.2 0 0 1 15.2 21.4H8.8a4.2 4.2 0 0 1-4.2-4.2V6A3.4 3.4 0 0 1 8 2.6z" fill={color} opacity={SOFT} />
+    <Path d="M8.6 12h6.8M8.6 16h4.2" stroke={color} strokeWidth="2.3" strokeLinecap="round" />
+    <Path d="M13.8 2.6l5.6 5.6h-3.6a2 2 0 0 1-2-2z" fill={color} />
+  </Two>
+)
+
+export const ExamGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5" fill={color} opacity={SOFT} />
+    <Path d="M8 12.5l2.8 2.8 5.4-6" stroke={color} strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
+export const QuizGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Circle cx="12" cy="12" r="9.5" fill={color} opacity={SOFT} />
+    <Path d="M9.2 9.7a2.9 2.9 0 1 1 4.4 2.5c-1 .6-1.6 1.1-1.6 2" stroke={color} strokeWidth="2.3" strokeLinecap="round" />
+    <Circle cx="12" cy="17.2" r="1.4" fill={color} />
+  </Two>
+)
+
+export const ProjectGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M2.8 13.4l8-4.2a2.6 2.6 0 0 1 2.4 0l8 4.2c.8.4.8 1.5 0 1.9l-8 4.4a2.6 2.6 0 0 1-2.4 0l-8-4.4c-.8-.4-.8-1.5 0-1.9z" fill={color} opacity={SOFT} />
+    <Path d="M2.8 8.2l8-4.2a2.6 2.6 0 0 1 2.4 0l8 4.2c.8.4.8 1.5 0 1.9l-8 4.4a2.6 2.6 0 0 1-2.4 0l-8-4.4c-.8-.4-.8-1.5 0-1.9z" fill={color} />
+  </Two>
+)
+
+export const FlagGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M6 4.4c3.8-2 7 1.6 11.6.2.8-.2 1.6.4 1.6 1.2v7c0 .6-.4 1-.9 1.2-4.8 1.6-8-1.8-12.3.2z" fill={color} opacity={0.5} />
+    <Path d="M5.6 3.4v17.4" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+  </Two>
+)
+
+// ─── Copilot ─────────────────────────────────────────────────────────────────
+
+export const SendGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}><Path d="M12 19.4V5.4M5.8 11.2L12 5l6.2 6.2" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></Two>
+)
+
+export const NewChatGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M8 4h8a5 5 0 0 1 5 5v4.6a5 5 0 0 1-5 5h-3.6l-3.7 2.9c-.7.5-1.6.1-1.6-.8v-2.2A5 5 0 0 1 3 13.6V9a5 5 0 0 1 5-5z" fill={color} opacity={SOFT} />
+    <Path d="M12 8v6.6M8.7 11.3h6.6" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
   </Two>
 )
 

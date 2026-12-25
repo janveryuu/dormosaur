@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { ChevronLeft, type LucideIcon } from '@/ui/icons'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronLeft } from '@/ui/icons'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import {
   ActivityIndicator, Platform, Pressable, Text as RNText, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
@@ -11,6 +11,9 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { springSnappy } from '@/design/motion'
 import { elevation, radius, type, useTheme, type TypeName } from '@/design/theme'
+
+/** The line icons and Dormosaur's own both fit. */
+export type AnyIcon = ComponentType<{ size?: number; color: string; strokeWidth?: number }>
 
 export const haptic = {
   tap: () => { if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}) },
@@ -58,7 +61,7 @@ export function Press({ style, scale = 0.96, haptics = true, onPressIn, onPressO
 
 type ButtonProps = Omit<PressProps, 'children'> & {
   title: string
-  icon?: LucideIcon
+  icon?: AnyIcon
   kind?: 'primary' | 'secondary' | 'ghost' | 'danger'
   size?: 'lg' | 'md' | 'sm'
   loading?: boolean
@@ -89,7 +92,7 @@ export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loadi
 }
 
 /** Round icon-only button (44pt touch target). */
-export function IconButton({ icon: Icon, label, onPress, tone = 'fill', size = 40 }: { icon: LucideIcon; label: string; onPress?: () => void; tone?: 'fill' | 'green' | 'clear'; size?: number }) {
+export function IconButton({ icon: Icon, label, onPress, tone = 'fill', size = 40 }: { icon: AnyIcon; label: string; onPress?: () => void; tone?: 'fill' | 'green' | 'clear'; size?: number }) {
   const { c } = useTheme()
   const bg = tone === 'green' ? c.green : tone === 'fill' ? c.fill : 'transparent'
   return (
@@ -120,7 +123,7 @@ export function Group({ title, children, footer }: { title?: string; children: R
 }
 
 export function Row({ icon: Icon, iconBg, title, value, onPress, right, last, destructive }: {
-  icon?: LucideIcon; iconBg?: string; title: string; value?: string; onPress?: () => void; right?: ReactNode; last?: boolean; destructive?: boolean
+  icon?: AnyIcon; iconBg?: string; title: string; value?: string; onPress?: () => void; right?: ReactNode; last?: boolean; destructive?: boolean
 }) {
   const { c } = useTheme()
   const body = (
@@ -187,12 +190,12 @@ export function Segmented<V extends string>({ value, options, onChange, tall }: 
   )
 }
 
-export function Chip({ label, on, onPress, icon: Icon }: { label: string; on?: boolean; onPress?: () => void; icon?: LucideIcon }) {
+export function Chip({ label, on, onPress, icon: Icon }: { label: string; on?: boolean; onPress?: () => void; icon?: AnyIcon }) {
   const { c } = useTheme()
   return (
     <Press onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} scale={0.94} accessibilityState={{ selected: on }}
       style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? c.green : c.fill }}>
-      {Icon && <Icon size={15} color={on ? c.onGreen : c.ink2} strokeWidth={2.4} />}
+      {Icon && <Icon size={17} color={on ? c.onGreen : c.ink2} strokeWidth={2.4} />}
       <T v="subhead" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{label}</T>
     </Press>
   )
@@ -229,6 +232,7 @@ export function NavHeader({ title, right, onBack }: { title?: string; right?: Re
 /** Header for modal sheets: grabber-friendly title + action. */
 export function SheetHeader({ title, action, onAction, actionDisabled }: { title: string; action?: string; onAction?: () => void | boolean | Promise<void | boolean>; actionDisabled?: boolean }) {
   const { c } = useTheme()
+  const insets = useSafeAreaInsets()
   // One tap only: a double tap used to save twice and close the sheet twice (GO_BACK error).
   const [busy, setBusy] = useState(false)
   const mountedRef = useRef(true)
@@ -241,7 +245,7 @@ export function SheetHeader({ title, action, onAction, actionDisabled }: { title
     }
   }, [])
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? insets.top + 14 : 20, paddingBottom: 8 }}>
       <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button"><T v="body" color={c.green}>Cancel</T></Pressable>
       <T v="headline" center style={{ flex: 1 }}>{title}</T>
       {action ? (
