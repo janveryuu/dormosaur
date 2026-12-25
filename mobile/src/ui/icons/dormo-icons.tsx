@@ -198,6 +198,104 @@ export const StudyIcon: ColorIcon = ({ size }) => (
   </Art>
 )
 
+/** Type it in yourself. */
+export const PencilIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-pencil" from="#FFE08A" to="#F2A51D" /><Fade id="di-rubber" from="#FF9C7C" to="#E2513B" /></Defs>
+    <Path d="M6 42.6l3-11.4L20.4 42.6 8.4 44.4A2.1 2.1 0 0 1 6 42.6z" fill="#FFE9CF" />
+    <Path d="M6.9 39l4.9 4.9-3.4.5A2.1 2.1 0 0 1 6 42.6z" fill="#3B2A1A" />
+    <Path d="M9 31.2L29.2 11 40.6 22.4 20.4 42.6z" fill="url(#di-pencil)" />
+    <Path d="M14.6 36.8l20.2-20.2" stroke="#FFF3CE" strokeWidth="3" strokeLinecap="round" opacity={0.8} />
+    <Path d="M29.2 11l3.2-3.2L43.8 19.2l-3.2 3.2z" fill="#DCE6E1" />
+    <Path d="M32.4 7.8l1.8-1.8a6.2 6.2 0 0 1 8.8 0l2.6 2.6a6.2 6.2 0 0 1 0 8.8l-1.8 1.8z" fill="url(#di-rubber)" />
+  </Art>
+)
+
+/** A calendar day on the move. */
+export const ClassChangeIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-cal" from="#FF9C7C" to="#E2513B" /><Fade id="di-move" from="#5BDB9B" to="#0F7A49" /></Defs>
+    <Rect x="4" y="7" width="36" height="34" rx="9" fill="#DCE9F6" />
+    <Path d="M13 7h18a9 9 0 0 1 9 9v2.6H4V16a9 9 0 0 1 9-9z" fill="url(#di-cal)" />
+    <Path d="M13.4 4.4v6M30.6 4.4v6" stroke="#8E2F20" strokeWidth="3.6" strokeLinecap="round" />
+    <Rect x="10" y="24" width="8" height="8" rx="2.8" fill="#8FB4DC" />
+    <Circle cx="33.4" cy="33.4" r="11.6" fill="url(#di-move)" />
+    <Path d="M27.8 33.4h10.4M34.2 29l4.4 4.4-4.4 4.4" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </Art>
+)
+
+export const SchoolIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-roof" from="#FF9C7C" to="#D8452F" /><Fade id="di-wall" from="#FFF3DC" to="#F1CF9C" /><Fade id="di-lawn" from="#5BDB9B" to="#0F7A49" /></Defs>
+    <Path d="M24 11V3.6" stroke="#8A5A2B" strokeWidth="2.6" strokeLinecap="round" /><Path d="M24.6 3.4l8.2 2.3a.8.8 0 0 1 0 1.5l-8.2 2.3z" fill="#2FAE6B" />
+    <Rect x="4.5" y="22" width="39" height="19" rx="3.4" fill="url(#di-wall)" />
+    <Path d="M14 21.6L22.4 12a2.1 2.1 0 0 1 3.2 0l8.4 9.6V41H14z" fill="url(#di-wall)" />
+    <Path d="M11.6 23.4L22.2 11.2a2.4 2.4 0 0 1 3.6 0l10.6 12.2" stroke="url(#di-roof)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <Circle cx="24" cy="22.4" r="3.7" fill="#3478DE" /><Path d="M24 20.6v2l1.3.9" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
+    <Path d="M20 41v-7.4a4 4 0 0 1 8 0V41z" fill="#8A4B24" />
+    <Rect x="7.8" y="27.6" width="4.4" height="6" rx="1.6" fill="#6FAEE8" /><Rect x="35.8" y="27.6" width="4.4" height="6" rx="1.6" fill="#6FAEE8" />
+    <Rect x="2.5" y="39.6" width="43" height="5" rx="2.5" fill="url(#di-lawn)" />
+  </Art>
+)
+
+/** Dorm life: a bed made up for the night. */
+export const DormIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-quilt" from="#4FD08F" to="#0F7A49" /><Fade id="di-frame" from="#D9965A" to="#8A4B24" /></Defs>
+    <Path d="M36 5.2a7.6 7.6 0 1 0 6.6 11.4A6.2 6.2 0 0 1 36 5.2z" fill="#FFD873" />
+    <Rect x="3" y="12" width="5.4" height="31" rx="2.7" fill="url(#di-frame)" /><Rect x="39.6" y="24" width="5.4" height="19" rx="2.7" fill="url(#di-frame)" />
+    <Rect x="5" y="33" width="38" height="5.4" rx="1.6" fill="url(#di-frame)" />
+    <Rect x="8.4" y="21" width="14" height="9.6" rx="4.4" fill="#DCE9F6" />
+    <Path d="M18 24.6h16.4a7 7 0 0 1 7 7v2.6H8.4v-3.4h5.2a4.4 4.4 0 0 0 4.4-4.4z" fill="url(#di-quilt)" />
+    <Path d="M25 24.8v9M33 24.8v9" stroke="#8FE7BB" strokeWidth="2.4" opacity={0.7} />
+  </Art>
+)
+
+/** Commuter: a jeepney, seen head on. */
+export const CommuteIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-jeep" from="#8CC8FF" to="#3478DE" /><Fade id="di-sign" from="#FFE08A" to="#F2A51D" /></Defs>
+    <Rect x="7" y="38" width="8" height="7" rx="2.6" fill="#22302A" /><Rect x="33" y="38" width="8" height="7" rx="2.6" fill="#22302A" />
+    <Path d="M13.6 9h20.8a5 5 0 0 1 4.9 4.1L42 27.4v9.2A4.4 4.4 0 0 1 37.6 41H10.4A4.4 4.4 0 0 1 6 36.6v-9.2l2.7-14.3A5 5 0 0 1 13.6 9z" fill="url(#di-jeep)" />
+    <Rect x="11" y="3.4" width="26" height="8.4" rx="3.2" fill="url(#di-sign)" /><Path d="M16.4 7.6h15.2" stroke="#8A5A12" strokeWidth="2.4" strokeLinecap="round" />
+    <Path d="M14.6 14.6h18.8a2.2 2.2 0 0 1 2.2 1.8l1.4 7.6H11l1.4-7.6a2.2 2.2 0 0 1 2.2-1.8z" fill="#E8F5FF" />
+    <Circle cx="11.6" cy="31.6" r="3.2" fill="#FFF0B8" /><Circle cx="36.4" cy="31.6" r="3.2" fill="#FFF0B8" />
+    <Path d="M18.6 30h10.8M18.6 34h10.8" stroke="#DCE6E1" strokeWidth="2.6" strokeLinecap="round" />
+  </Art>
+)
+
+/** Send an invite: a paper plane. */
+export const InviteIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-wing" from="#6BE3A6" to="#12905A" /></Defs>
+    <Path d="M41.8 4.6L4.9 17.3a2.4 2.4 0 0 0-.2 4.4l13.6 6.6z" fill="url(#di-wing)" />
+    <Path d="M43.4 6.2L30.7 43.1a2.4 2.4 0 0 1-4.4.2l-6.6-13.6z" fill="url(#di-wing)" />
+    <Path d="M43.6 4.4L18.3 28.3v9.5a1.7 1.7 0 0 0 3 1.1l4.4-5.4-6-3.8z" fill="#0B5A37" />
+    <Path d="M43.4 6.2a1.9 1.9 0 0 0-1.6-1.6L18.3 28.3l1.4 1.4z" fill="#D9FBE8" />
+  </Art>
+)
+
+export const KeyIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-key" from="#FFE99F" to="#E79A16" /></Defs>
+    <Path d="M23.4 21.4l4.4-4.4L44 33.2v6.6a3 3 0 0 1-3 3h-5v-4.4h-4.6v-4.6H27v-3.2z" fill="url(#di-key)" />
+    <Path d="M16.8 3.6a13.2 13.2 0 1 1 0 26.4 13.2 13.2 0 0 1 0-26.4zm-3.2 5.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z" fill="url(#di-key)" fillRule="evenodd" />
+    <Path d="M28.6 22.4l11 11" stroke="#FFF6D6" strokeWidth="2.6" strokeLinecap="round" opacity={0.8} />
+  </Art>
+)
+
+/** Hang out: something cold to share. */
+export const HangoutIcon: ColorIcon = ({ size }) => (
+  <Art size={size}>
+    <Defs><Fade id="di-tea" from="#F7D3A6" to="#C07A3C" /><Fade id="di-lid" from="#FFB1C4" to="#E4678A" /></Defs>
+    <Path d="M25 14.4l4.6-10.6" stroke="#2FAE6B" strokeWidth="4" strokeLinecap="round" />
+    <Path d="M10.6 16h26.8l-3 24.2a4.6 4.6 0 0 1-4.6 4H18.2a4.6 4.6 0 0 1-4.6-4z" fill="url(#di-tea)" />
+    <Path d="M14.4 20l2 15.6" stroke="#FFF3E0" strokeWidth="2.6" strokeLinecap="round" opacity={0.75} />
+    <Rect x="7.6" y="11.4" width="32.8" height="7.4" rx="3.7" fill="url(#di-lid)" />
+    <Circle cx="19.4" cy="39" r="2.7" fill="#4A2412" /><Circle cx="26" cy="39.6" r="2.7" fill="#4A2412" /><Circle cx="22.8" cy="33.6" r="2.7" fill="#4A2412" /><Circle cx="30" cy="34.4" r="2.7" fill="#4A2412" />
+  </Art>
+)
+
 // ─── Tab bar ─────────────────────────────────────────────────────────────────
 
 const SOFT = 0.34
@@ -395,6 +493,77 @@ export const NewChatGlyph: TabIcon = ({ size, color }) => (
   <Two size={size}>
     <Path d="M8 4h8a5 5 0 0 1 5 5v4.6a5 5 0 0 1-5 5h-3.6l-3.7 2.9c-.7.5-1.6.1-1.6-.8v-2.2A5 5 0 0 1 3 13.6V9a5 5 0 0 1 5-5z" fill={color} opacity={SOFT} />
     <Path d="M12 8v6.6M8.7 11.3h6.6" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+  </Two>
+)
+
+// ─── Circles, sharing and saving ──────────────────────────────────────────────
+
+export const MoreGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}><Circle cx="5" cy="12" r="2.2" fill={color} /><Circle cx="12" cy="12" r="2.2" fill={color} /><Circle cx="19" cy="12" r="2.2" fill={color} /></Two>
+)
+
+export const AddFriendGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M2 19.4c0-3.5 3.3-5.6 7.6-5.6s7.6 2.1 7.6 5.6c0 1.2-.9 2-2.1 2h-11c-1.2 0-2.1-.8-2.1-2z" fill={color} opacity={0.42} />
+    <Circle cx="9.6" cy="7.6" r="4.5" fill={color} />
+    <Path d="M19 6.2v6.4M15.8 9.4h6.4" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+  </Two>
+)
+
+export const OfflineGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M2.8 9.6a13.6 13.6 0 0 1 18.4 0M6.4 13.7a8.4 8.4 0 0 1 11.2 0" stroke={color} strokeWidth="2.5" strokeLinecap="round" opacity={0.42} />
+    <Circle cx="12" cy="18.4" r="2.1" fill={color} />
+    <Path d="M4.4 3.6l15.4 16.6" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+  </Two>
+)
+
+export const HiddenGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M1.9 12.9a2 2 0 0 1 0-1.8C3.7 7.7 7.5 5.2 12 5.2s8.3 2.5 10.1 5.9c.3.6.3 1.2 0 1.8-1.8 3.4-5.6 5.9-10.1 5.9S3.7 16.3 1.9 12.900z" fill={color} opacity={SOFT} />
+    <Circle cx="12" cy="12" r="3.1" fill={color} />
+    <Path d="M4.6 3.800l14.8 16.4" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+  </Two>
+)
+
+export const LockGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M7.6 10.600V8a4.4 4.4 0 0 1 8.8 0v2.6" stroke={color} strokeWidth="2.5" strokeLinecap="round" opacity={0.55} />
+    <Rect x="4.2" y="10.2" width="15.6" height="11.2" rx="4" fill={color} />
+  </Two>
+)
+
+export const ShareGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M7 9.800h10a3 3 0 0 1 3 3v5.600a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5.600a3 3 0 0 1 3-3z" fill={color} opacity={SOFT} />
+    <Path d="M12 14.800V3.600M7.9 7.400L12 3.300l4.1 4.1" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
+export const SaveGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M3.6 15.200h16.800v1.900a4 4 0 0 1-4 4H7.600a4 4 0 0 1-4-4z" fill={color} opacity={0.5} />
+    <Path d="M12 3.400v10.800M7.4 9.900l4.6 4.6 4.6-4.6" stroke={color} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
+export const CameraGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M8.5 4.2h7a1.9 1.9 0 0 1 1.6.9l1 1.6h.4A3.7 3.7 0 0 1 22.2 10.4v6.3a3.7 3.7 0 0 1-3.7 3.7h-13a3.7 3.7 0 0 1-3.7-3.7v-6.3a3.7 3.7 0 0 1 3.7-3.7h.4l1-1.6a1.9 1.9 0 0 1 1.6-.9z" fill={color} opacity={0.42} />
+    <Circle cx="12" cy="13.3" r="4" fill={color} />
+  </Two>
+)
+
+export const CopyGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Rect x="3" y="3" width="13" height="13" rx="4" fill={color} opacity={0.42} /><Rect x="8" y="8" width="13" height="13" rx="4" fill={color} />
+  </Two>
+)
+
+export const QrGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Rect x="3.6" y="3.6" width="6.4" height="6.4" rx="2" stroke={color} strokeWidth="2.4" /><Rect x="14" y="3.6" width="6.4" height="6.4" rx="2" stroke={color} strokeWidth="2.4" /><Rect x="3.6" y="14" width="6.4" height="6.4" rx="2" stroke={color} strokeWidth="2.4" />
+    <Rect x="13" y="13" width="3.7" height="3.7" rx="1.2" fill={color} /><Rect x="18" y="18" width="3.7" height="3.7" rx="1.2" fill={color} /><Rect x="18" y="13" width="3.7" height="3.7" rx="1.2" fill={color} opacity={0.5} /><Rect x="13" y="18" width="3.7" height="3.7" rx="1.2" fill={color} opacity={0.5} />
   </Two>
 )
 

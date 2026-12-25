@@ -3,13 +3,13 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Asset, requestPermissionsAsync } from 'expo-media-library'
 import * as Sharing from 'expo-sharing'
-import { Copy, Download, Send } from '@/ui/icons'
 import { useRef, useState, type ComponentRef } from 'react'
 import { Platform, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { captureRef } from 'react-native-view-shot'
 import { radius, useTheme } from '@/design/theme'
 import { BottomSheet } from './bottom-sheet'
+import { CopyGlyph, SaveGlyph, SendGlyph } from './icons/dormo-icons'
 import { Button, T, haptic } from './index'
 import { notice } from './notice'
 
@@ -65,7 +65,7 @@ export function InviteCardSheet({ code, name, left, open, onClose, onCancel }: {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
             <Image source={require('@/assets/mascots/dormosaur-greeting.webp')} style={{ width: 64, height: 64 }} contentFit="contain" accessible={false} />
             <View style={{ flex: 1 }}>
-              <T v="overline" color="#1F8F57" style={{ textTransform: 'uppercase' }}>Dormosaur Circles</T>
+              <T v="subhead" color="#2E5C45" style={{ fontWeight: '600' }}>Dormosaur Circles</T>
               <T v="title2" color={INK} numberOfLines={2}>Add {name} as a friend</T>
             </View>
           </View>
@@ -83,14 +83,14 @@ export function InviteCardSheet({ code, name, left, open, onClose, onCancel }: {
         </LinearGradient>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {Platform.OS !== 'web' && <Button size="md" kind="secondary" icon={Download} title="Save" style={{ flex: 1 }} loading={busy === 'save'} disabled={!!busy} onPress={save} />}
-        <Button size="md" icon={Send} title="Share" style={{ flex: 1 }} loading={busy === 'share'} disabled={!!busy} onPress={share} />
+        {Platform.OS !== 'web' && <Button size="md" kind="secondary" icon={SaveGlyph} title="Save" style={{ flex: 1 }} loading={busy === 'save'} disabled={!!busy} onPress={save} />}
+        <Button size="md" icon={SendGlyph} title="Share" style={{ flex: 1 }} loading={busy === 'share'} disabled={!!busy} onPress={share} />
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button size="sm" kind="ghost" icon={Copy} title="Copy code" style={{ flex: 1 }} onPress={() => Clipboard.setStringAsync(code).then(() => { haptic.success(); notice('Code copied') })} />
+        <Button size="sm" kind="ghost" icon={CopyGlyph} title="Copy code" style={{ flex: 1 }} onPress={() => Clipboard.setStringAsync(code).then(() => { haptic.success(); notice('Code copied') })} />
         <Button size="sm" kind="ghost" title="Cancel code" style={{ flex: 1 }} onPress={onCancel} />
       </View>
-      <T v="caption" color={c.ink3} center>Only share with people you know. Anyone with the code can add you.</T>
+      <T v="footnote" color={c.ink2} center>Only share with people you know. Anyone with the code can add you.</T>
     </BottomSheet>
   )
 }

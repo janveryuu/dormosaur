@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,7 +10,7 @@ import { dateKey } from '@/lib/live'
 import type { Deadline } from '@/lib/repo'
 import { clockOf, relativeDue, splitDuration } from '@/lib/time'
 import { useApp } from '@/state/app'
-import { Button, Empty, NavHeader, Press, T, haptic } from '@/ui'
+import { Button, Empty, NavHeader, Panel, Press, T, haptic } from '@/ui'
 import { TASK_TYPES, TaskRow, useNow } from '@/ui/blocks'
 import { ChevronDown, ChevronRight } from '@/ui/icons'
 import { PlusIcon, ScanIcon } from '@/ui/icons/dormo-icons'
@@ -110,11 +110,6 @@ export default function Tasks() {
       </View>
     </View>
   )
-}
-
-function Panel({ children }: { children: ReactNode }) {
-  const { c } = useTheme()
-  return <View style={[{ borderRadius: radius.xl, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>{children}</View>
 }
 
 /** The closest deadline and how long is left, washed in its class colour. */

@@ -1,6 +1,9 @@
 "use no memo"
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { OverlapWidget } from 'react-native-android-widget/src/widgets/OverlapWidget'
+import { SvgWidget } from 'react-native-android-widget/src/widgets/SvgWidget'
+import { TextWidget } from 'react-native-android-widget/src/widgets/TextWidget'
 import { SvgXml } from 'react-native-svg'
 
 /**
@@ -27,10 +30,11 @@ function render(node: ReactNode, key?: number | string): ReactNode {
     if (!isValidElement(out)) return render(out, key)
     el = out as typeof el
   }
-  const name = el.type.__name__
+  // Compared with the components themselves: the library's internal names differ (OverlapWidget is a "FrameLayoutWidget").
+  const kind: unknown = el.type
   const p = el.props
   const st = (p.style ?? {}) as Record<string, unknown>
-  if (name === 'TextWidget') {
+  if (kind === TextWidget) {
     const t = p.text as string
     const ts: TextStyle = {
       fontSize: st.fontSize as number,
@@ -44,10 +48,10 @@ function render(node: ReactNode, key?: number | string): ReactNode {
     }
     return <Text key={key} style={ts} numberOfLines={(p.maxLines as number) ?? 1} allowFontScaling={false}>{t}</Text>
   }
-  if (name === 'SvgWidget') {
+  if (kind === SvgWidget) {
     return <SvgXml key={key} xml={p.svg as string} width={st.width as number} height={st.height as number} />
   }
-  if (name === 'OverlapWidget') {
+  if (kind === OverlapWidget) {
     const kids = ([] as ReactNode[]).concat(p.children ?? [])
     return (
       <View key={key} style={[boxStyle(st), { overflow: 'hidden' }]}>

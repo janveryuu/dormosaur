@@ -1,17 +1,23 @@
 import * as ImagePicker from 'expo-image-picker'
+import { LinearGradient } from 'expo-linear-gradient'
 import { router, useNavigation, usePreventRemove } from 'expo-router'
-import { Camera, Check, ChevronRight, Home, Image as ImageIcon, School as SchoolIcon, Trash2, TrainFront, type LucideIcon } from '@/ui/icons'
-import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native'
-import Animated from 'react-native-reanimated'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native'
+import Animated, { useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, rise } from '@/design/motion'
 import { elevation, radius, useTheme } from '@/design/theme'
 import { avatar, useAvatar } from '@/lib/avatar'
 import { YEARS } from '@/lib/schools'
 import { useApp } from '@/state/app'
-import { Button, Field, NavHeader, Press, T, haptic } from '@/ui'
+import { Button, Chip, Field, NavHeader, Panel, Press, T, haptic } from '@/ui'
 import { Avatar, initialsOf } from '@/ui/avatar'
+import { useNow } from '@/ui/blocks'
+import { BottomSheet, SheetOption } from '@/ui/bottom-sheet'
+import { CampusScene, useSkyInk } from '@/ui/campus'
+import { Check, ChevronRight } from '@/ui/icons'
+import { CameraGlyph, CameraIcon, CommuteIcon, DormIcon, PhotoIcon, SchoolIcon, TrashGlyph } from '@/ui/icons/dormo-icons'
+import { useKeyboardOpen } from '@/ui/keyboard'
 import { SchoolSearch } from '@/ui/school-search'
 
 const NAME_MAX = 40
@@ -19,7 +25,7 @@ const NAME_MAX = 40
 const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M} '’.-]*$/u
 const tidy = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-/** Edit photo, name, school, year level and dorm. Opened from the You tab. */
+/** Edit photo, name, school, year level and dorm. Opened from Settings. */
 export default function Profile() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
@@ -45,6 +51,7 @@ export default function Profile() {
   const [photoBusy, setPhotoBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const typing = useKeyboardOpen()
 
   const cleanName = tidy(name)
   const nameError = !cleanName ? 'Please enter your name.' : !NAME_OK.test(cleanName) ? 'Use letters only. Apostrophes and hyphens are fine.' : ''
@@ -118,102 +125,95 @@ export default function Profile() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <NavHeader title="Profile" />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 24, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
-        {/* Photo */}
-        <Animated.View entering={rise(0)} style={{ alignItems: 'center', gap: 10 }}>
-          <Press onPress={() => setPhotoOpen(true)} disabled={photoBusy} scale={0.95} accessibilityLabel="Change profile picture">
-            <View style={[{ borderRadius: 64, padding: 4, backgroundColor: c.card }, elevation(c, 2)]}>
-              <Avatar size={112} />
-              {photoBusy && (
-                <View style={{ position: 'absolute', inset: 4, borderRadius: 56, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
-                  <ActivityIndicator color="#fff" />
-                </View>
-              )}
-            </View>
-            <View style={[{ position: 'absolute', right: 2, bottom: 2, width: 36, height: 36, borderRadius: 18, backgroundColor: c.green, borderWidth: 3, borderColor: c.grouped, alignItems: 'center', justifyContent: 'center' }]}>
-              <Camera size={16} color={c.onGreen} strokeWidth={2.4} />
-            </View>
-          </Press>
-          <Pressable onPress={() => setPhotoOpen(true)} disabled={photoBusy} hitSlop={8} accessibilityRole="button">
-            <T v="subhead" color={c.green} style={{ fontWeight: '700' }}>{photo ? 'Change photo' : 'Add a photo'}</T>
-          </Pressable>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 26, paddingBottom: dirty || saved ? 36 : insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
+        <Animated.View entering={rise(0)}>
+          <IdCard name={cleanName} school={school} meta={[year, isDorm ? tidy(dorm) || 'Dorm life' : 'Commuter'].filter(Boolean).join(' · ')} busy={photoBusy} hasPhoto={!!photo} onPhoto={() => setPhotoOpen(true)} />
         </Animated.View>
 
-        {/* Name */}
         <Animated.View entering={rise(1)} style={{ gap: 6 }}>
           <Field label="Name" value={name} onChangeText={t => setName(t.slice(0, NAME_MAX))} maxLength={NAME_MAX} placeholder="Your name"
             autoComplete="name" textContentType="name" autoCapitalize="words" autoCorrect={false} returnKeyType="done" />
-          {!!name && !!nameError && <T v="footnote" color={c.danger} style={{ marginLeft: 4 }}>{nameError}</T>}
+          {!!nameError && <T v="footnote" color={c.danger} accessibilityLiveRegion="polite" style={{ marginLeft: 4 }}>{nameError}</T>}
         </Animated.View>
 
-        {/* School */}
         <Animated.View entering={rise(2)} style={{ gap: 6 }}>
           <Label>School</Label>
           <Press onPress={() => setSchoolOpen(true)} scale={0.98} accessibilityLabel={school ? `School: ${school}. Tap to change` : 'Choose your school'}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.fill }}>
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <SchoolIcon size={18} color={c.green} />
-            </View>
-            <T v="body" color={school ? c.ink : c.ink3} numberOfLines={2} style={{ flex: 1, fontWeight: school ? '600' : '400' }}>{school || 'Choose your school'}</T>
-            <ChevronRight size={18} color={c.ink3} />
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.fill }}>
+            <SchoolIcon size={36} />
+            <T v="body" color={school ? c.ink : c.ink2} numberOfLines={2} style={{ flex: 1, fontWeight: school ? '600' : '400' }}>{school || 'Choose your school'}</T>
+            <ChevronRight size={19} color={c.ink3} strokeWidth={2.6} />
           </Press>
         </Animated.View>
 
-        {/* Year */}
         <Animated.View entering={rise(3)} style={{ gap: 8 }}>
           <Label>Year level</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {YEARS.map(y => {
-              const on = year === y
-              return (
-                <Press key={y} onPress={() => { haptic.select(); setYear(on ? '' : y) }} scale={0.94} accessibilityState={{ selected: on }} accessibilityLabel={y}
-                  style={{ paddingHorizontal: 16, height: 42, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? c.green : c.fill }}>
-                  {on && <Check size={15} color={c.onGreen} strokeWidth={3} />}
-                  <T v="subhead" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{y}</T>
-                </Press>
-              )
-            })}
+            {YEARS.map(y => <Chip key={y} label={y} on={year === y} onPress={() => setYear(year === y ? '' : y)} />)}
           </View>
         </Animated.View>
 
-        {/* Dorm */}
         <Animated.View entering={rise(4)} style={{ gap: 8 }}>
           <Label>Where do you stay?</Label>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Choice icon={Home} title="Dorm life" sub="I live in a dorm" on={isDorm} onPress={() => setIsDorm(true)} />
-            <Choice icon={TrainFront} title="Commuter" sub="I travel to school" on={!isDorm} onPress={() => setIsDorm(false)} />
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 12 }}>
+            <Choice icon={<DormIcon size={42} />} title="Dorm life" sub="I live in a dorm" on={isDorm} onPress={() => setIsDorm(true)} />
+            <Choice icon={<CommuteIcon size={42} />} title="Commuter" sub="I travel to school" on={!isDorm} onPress={() => setIsDorm(false)} />
           </View>
           {isDorm && (
-            <Animated.View entering={fade(0, 200)} style={{ marginTop: 6 }}>
-              <Field label="Dorm name (optional)" value={dorm} onChangeText={setDorm} maxLength={60} placeholder="e.g. Rizal Hall, Room 204" autoCapitalize="words" />
+            <Animated.View entering={fade(0, 200)} style={{ marginTop: 8 }}>
+              <Field label="Dorm name (optional)" value={dorm} onChangeText={setDorm} maxLength={60} placeholder="Rizal Hall, Room 204" autoCapitalize="words" />
             </Animated.View>
           )}
         </Animated.View>
-
-        <Button title={saved ? 'Saved' : 'Save changes'} icon={saved ? Check : undefined} onPress={save} loading={saving && !saved}
-          disabled={saving || saved || !dirty || !!nameError} style={{ marginTop: 4 }} />
       </ScrollView>
 
-      {/* School picker */}
+      {/* Shows up once there is something to save, and stays above the keyboard. */}
+      {(dirty || saved) && (
+        <Animated.View entering={fade(0, 200)} style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: typing ? 10 : Math.max(insets.bottom, 10) + 8 }}>
+          <LinearGradient pointerEvents="none" colors={[c.grouped + '00', c.grouped]} style={{ position: 'absolute', left: 0, right: 0, top: -28, height: 28 }} />
+          <Button title={saved ? 'Saved' : 'Save changes'} icon={saved ? Check : undefined} onPress={save} loading={saving && !saved} disabled={!!nameError} />
+        </Animated.View>
+      )}
+
       <Modal visible={schoolOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSchoolOpen(false)}>
         <SchoolSheet current={school} onClose={() => setSchoolOpen(false)} onPick={n => { haptic.select(); setSchool(n); setSchoolOpen(false) }} />
       </Modal>
 
-      {/* Photo options */}
-      <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={() => setPhotoOpen(false)} accessibilityLabel="Close">
-          <Pressable style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 12, paddingBottom: insets.bottom + 12, gap: 4 }}>
-            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.fillStrong, marginBottom: 8 }} />
-            <SheetItem icon={Camera} title="Take a photo" onPress={() => pickPhoto('camera')} />
-            <SheetItem icon={ImageIcon} title="Choose from library" onPress={() => pickPhoto('library')} />
-            {photo && <SheetItem icon={Trash2} title="Remove photo" destructive onPress={removePhoto} />}
-            <Press onPress={() => setPhotoOpen(false)} scale={0.98} style={{ height: 52, borderRadius: radius.md, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
-              <T v="headline">Cancel</T>
-            </Press>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet open={photoOpen} onClose={() => setPhotoOpen(false)} title="Profile photo">
+        <Panel>
+          <SheetOption icon={<PhotoIcon size={36} />} title="Choose a photo" onPress={() => pickPhoto('library')} />
+          <SheetOption icon={<CameraIcon size={36} />} title="Take a photo" last={!photo} onPress={() => pickPhoto('camera')} />
+          {!!photo && <SheetOption icon={<TrashGlyph size={27} color={c.danger} />} title="Remove photo" danger last onPress={removePhoto} />}
+        </Panel>
+      </BottomSheet>
     </KeyboardAvoidingView>
+  )
+}
+
+/** The student's card, on campus. It follows every edit below it. */
+function IdCard({ name, school, meta, busy, hasPhoto, onPhoto }: { name: string; school: string; meta: string; busy: boolean; hasPhoto: boolean; onPhoto: () => void }) {
+  const { c, doom } = useTheme()
+  const now = useNow(60000)
+  const still = useSharedValue(0)
+  const sky = useSkyInk(now)
+  const { ink, soft } = doom ? { ink: c.ink, soft: c.ink2 } : sky
+  return (
+    <Panel level={2} style={{ minHeight: 184, overflow: 'hidden', borderWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 }}>
+      {!doom && <CampusScene now={now} scroll={still} far card />}
+      <View style={{ flex: 1, gap: 3 }}>
+        <T v="title1" color={ink} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{name || 'Your name'}</T>
+        <T v="subhead" color={ink} numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>{school || 'Your school'}</T>
+        <T v="footnote" color={soft} numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>{busy ? 'Saving your photo' : meta}</T>
+      </View>
+      <Press onPress={onPhoto} disabled={busy} scale={0.94} accessibilityLabel={hasPhoto ? 'Change profile photo' : 'Add a profile photo'}>
+        <View style={{ width: 112, height: 112, borderRadius: 56, padding: 4, backgroundColor: c.card }}>
+          <View style={{ borderRadius: 52, backgroundColor: c.card }}><Avatar size={104} /></View>
+        </View>
+        <View style={{ position: 'absolute', right: -2, bottom: -2, width: 40, height: 40, borderRadius: 20, backgroundColor: c.green, borderWidth: 3, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+          <CameraGlyph size={21} color={c.onGreen} />
+        </View>
+      </Press>
+    </Panel>
   )
 }
 
@@ -241,34 +241,19 @@ function SchoolSheet({ current, onPick, onClose }: { current: string; onPick: (n
   )
 }
 
-function Choice({ icon: Icon, title, sub, on, onPress }: { icon: LucideIcon; title: string; sub: string; on: boolean; onPress: () => void }) {
+function Choice({ icon, title, sub, on, onPress }: { icon: ReactNode; title: string; sub: string; on: boolean; onPress: () => void }) {
   const { c } = useTheme()
   return (
-    <Press onPress={() => { haptic.select(); onPress() }} scale={0.96} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={title}
-      style={{ flex: 1, padding: 14, gap: 8, borderRadius: radius.lg, backgroundColor: on ? c.greenSoft : c.fill, borderWidth: 1.5, borderColor: on ? c.green : 'transparent' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Icon size={22} color={on ? c.green : c.ink2} />
-        <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? c.green : c.ink3, backgroundColor: on ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-          {on && <Check size={12} color={c.onGreen} strokeWidth={3.5} />}
-        </View>
+    <Press onPress={() => { haptic.select(); onPress() }} haptics={false} scale={0.96} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${sub}`}
+      style={[{ flex: 1, padding: 16, gap: 12, borderRadius: radius.lg, backgroundColor: on ? c.greenSoft : c.card, borderWidth: 2, borderColor: on ? c.green : c.scheme === 'dark' ? c.line : 'transparent' }, !on && elevation(c, 1)]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {icon}
+        {on && <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}><Check size={14} color={c.onGreen} strokeWidth={3.5} /></View>}
       </View>
-      <View>
-        <T v="callout" style={{ fontWeight: '700' }}>{title}</T>
+      <View style={{ gap: 1 }}>
+        <T v="headline">{title}</T>
         <T v="footnote" color={c.ink2}>{sub}</T>
       </View>
-    </Press>
-  )
-}
-
-function SheetItem({ icon: Icon, title, onPress, destructive }: { icon: LucideIcon; title: string; onPress: () => void; destructive?: boolean }) {
-  const { c } = useTheme()
-  return (
-    <Press onPress={onPress} scale={0.98} accessibilityLabel={title}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, height: 56, paddingHorizontal: 12, borderRadius: radius.md }}>
-      <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: destructive ? c.dangerSoft : c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={18} color={destructive ? c.danger : c.green} />
-      </View>
-      <T v="body" color={destructive ? c.danger : c.ink} style={{ fontWeight: '600' }}>{title}</T>
     </Press>
   )
 }

@@ -1,10 +1,10 @@
 import type { Aura, GlassStyle } from './data'
 
-/** Text and accent colours for each glass style. */
+/** Text and accent colours for each glass style. `label` is for small headings: Aura's accent disappears on the wallpaper it came from. */
 export function palette(style: GlassStyle, aura: Aura) {
-  if (style === 'midnight') return { ink: '#F2F6F3', soft: '#B8C6BE', accent: '#7DF0B5', track: '#FFFFFF', warn: '#FFC53D', shadow: false }
-  if (style === 'aura') return { ink: '#FFFFFF', soft: '#F1E8EE', accent: aura.accent, track: '#FFFFFF', warn: '#FFD66B', shadow: true }
-  return { ink: '#FFFFFF', soft: '#F2F5F3', accent: '#FFFFFF', track: '#FFFFFF', warn: '#FFD66B', shadow: true }
+  if (style === 'midnight') return { ink: '#F2F6F3', soft: '#B8C6BE', accent: '#7DF0B5', label: '#7DF0B5', track: '#FFFFFF', warn: '#FFC53D', shadow: false }
+  if (style === 'aura') return { ink: '#FFFFFF', soft: '#F1E8EE', accent: aura.accent, label: '#FFFFFF', track: '#FFFFFF', warn: '#FFD66B', shadow: true }
+  return { ink: '#FFFFFF', soft: '#F2F5F3', accent: '#FFFFFF', label: '#FFFFFF', track: '#FFFFFF', warn: '#FFD66B', shadow: true }
 }
 
 const n = (v: number) => Math.round(v * 10) / 10

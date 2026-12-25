@@ -63,7 +63,7 @@ export function NextClassWidget({ s, w, h, now = new Date() }: Props) {
   return (
     <Glass s={s} w={w} h={h}>
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Txt text={label} size={10} color={p.accent} weight="800" spacing={0.08} upper shadow={p.shadow} />
+        <Txt text={label} size={10} color={p.label} weight="800" spacing={0.08} upper shadow={p.shadow} />
         <SvgWidget svg={ringSvg(ring, d.today.length ? d.done / d.today.length : 0, p.accent, d.today.length ? `${d.done}/${d.today.length}` : '–', p.ink)} style={{ width: ring, height: ring }} />
       </FlexWidget>
       <FlexWidget style={{ flex: 1, flexDirection: 'column', justifyContent: 'flex-end' }}>
@@ -82,7 +82,7 @@ export function DayCountWidget({ s, w, h, now = new Date() }: Props) {
   const day = now.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })
   return (
     <Glass s={s} w={w} h={h}>
-      <Txt text={day} size={10} color={p.accent} weight="800" spacing={0.08} upper shadow={p.shadow} />
+      <Txt text={day} size={10} color={p.label} weight="800" spacing={0.08} upper shadow={p.shadow} />
       <FlexWidget style={{ flex: 1, flexDirection: 'column', justifyContent: 'flex-end' }}>
         <Txt text={String(d.left.length)} size={Math.min(44, w / 3.6)} color={p.ink} weight="800" shadow={p.shadow} />
         <Txt text={!d.today.length ? 'no classes today' : d.left.length === 1 ? 'class left' : 'classes left'} size={12} color={p.ink} weight="600" shadow={p.shadow} />
@@ -108,7 +108,7 @@ function Rows({ s, list, max, nowMin, w }: { s: WidgetSnapshot; list: ReturnType
               <Txt text={e.subject} size={13} color={p.ink} weight="700" shadow={p.shadow} />
             </FlexWidget>
             <FlexWidget style={{ width: Math.round(w * 0.24), alignItems: 'flex-end' }}>
-              <Txt text={live ? 'Now' : e.room || ''} size={11} color={live ? p.accent : p.soft} weight={live ? '800' : '500'} shadow={p.shadow} />
+              <Txt text={live ? 'Now' : e.room || ''} size={11} color={live ? p.label : p.soft} weight={live ? '800' : '500'} shadow={p.shadow} />
             </FlexWidget>
           </FlexWidget>
         )
@@ -139,7 +139,7 @@ export function TimelineWidget({ s, w, h, now = new Date() }: Props) {
   return (
     <Glass s={s} w={w} h={h} path="schedule">
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Txt text={'Today · ' + now.toLocaleDateString('en-US', { weekday: 'long' })} size={10} color={p.accent} weight="800" spacing={0.08} upper shadow={p.shadow} />
+        <Txt text={'Today · ' + now.toLocaleDateString('en-US', { weekday: 'long' })} size={10} color={p.label} weight="800" spacing={0.08} upper shadow={p.shadow} />
         <Txt text={d.today.length ? `${d.left.length} left` : 'Free day'} size={10} color={p.soft} weight="800" spacing={0.08} upper shadow={p.shadow} />
       </FlexWidget>
       <FlexWidget style={{ height: 8 }} />
@@ -148,7 +148,7 @@ export function TimelineWidget({ s, w, h, now = new Date() }: Props) {
       {upcoming.length ? (
         <Rows s={s} list={upcoming} max={h > 170 ? 3 : 2} nowMin={d.nowMin} w={inner} />
       ) : (
-        <Txt text={d.today.length ? 'Classes done for today 🎉' : 'No classes today. Rest, cook or get ahead.'} size={13} color={p.ink} weight="600" shadow={p.shadow} max={2} />
+        <Txt text={d.today.length ? 'Classes done for today' : 'No classes today. Rest, cook or get ahead.'} size={13} color={p.ink} weight="600" shadow={p.shadow} max={2} />
       )}
     </Glass>
   )
@@ -191,7 +191,7 @@ export function PlannerWidget({ s, w, h, now = new Date() }: Props) {
   const upcoming = d.today.filter((x) => minutesOf(x.end) > d.nowMin && x.id !== e?.id)
   return (
     <Glass s={s} w={w} h={h} pad={16} radius={28}>
-      <Txt text={dateLine(now)} size={10} color={p.accent} weight="800" spacing={0.08} upper shadow={p.shadow} />
+      <Txt text={dateLine(now)} size={10} color={p.label} weight="800" spacing={0.08} upper shadow={p.shadow} />
       <FlexWidget style={{ height: 6 }} />
       {e ? (
         <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>
@@ -215,7 +215,7 @@ export function PlannerWidget({ s, w, h, now = new Date() }: Props) {
       <FlexWidget style={{ width: 'match_parent', height: 1, backgroundColor: 'rgba(255, 255, 255, 0.14)' }} />
       <FlexWidget style={{ height: 8 }} />
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', flexGap: 5 }} {...OPEN('tasks')}>
-        <Txt text="Due soon" size={10} color={p.accent} weight="800" spacing={0.08} upper shadow={p.shadow} />
+        <Txt text="Due soon" size={10} color={p.label} weight="800" spacing={0.08} upper shadow={p.shadow} />
         {d.tasks.length ? (
           d.tasks.slice(0, 2).map((t) => {
             const when = dueLabel(t.due, now)
