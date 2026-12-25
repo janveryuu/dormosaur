@@ -1,0 +1,33 @@
+/* Six backdrops for the review banner, one per topic. Transform and opacity only. */
+.back { transition: opacity 0.45s ease; }
+.back[data-on='false'] { opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s 0.45s }
+.back[data-on='false'] *, .rest * { animation-play-state: paused !important }
+.back * { transform-box: fill-box; transform-origin: center }
+
+/* Dormo walks over to the other side when the layout flips. */
+.stage { transition: transform 0.7s cubic-bezier(0.65, 0, 0.25, 1) }
+
+.fall { animation: fall var(--time, 7s) linear var(--wait, 0s) infinite both }
+@keyframes fall { from { transform: translateY(-70px) rotate(0) } to { transform: translateY(560px) rotate(var(--spin, 300deg)) } }
+.swing { transform-origin: 50% 0 !important; animation: swing 2.6s ease-in-out var(--wait, 0s) infinite alternate }
+@keyframes swing { from { transform: rotate(-6deg) } to { transform: rotate(6deg) } }
+
+.sweep { animation: sweep 3.4s cubic-bezier(0.5, 0, 0.5, 1) infinite alternate }
+@keyframes sweep { from { transform: translateY(0) } to { transform: translateY(430px) } }
+
+.hand { transform-box: view-box !important; animation: turn var(--time, 10s) linear infinite }
+@keyframes turn { to { transform: rotate(360deg) } }
+.rays { transform-box: view-box !important; animation: turn 80s linear infinite }
+
+.done { stroke-dasharray: 60; animation: done 5s ease-out var(--wait, 0s) infinite both }
+@keyframes done { 0% { stroke-dashoffset: 60 } 9%, 82% { stroke-dashoffset: 0; opacity: 1 } 90%, 100% { stroke-dashoffset: 0; opacity: 0 } }
+
+.steam { stroke-dasharray: 70 260; animation: steam 4.2s linear var(--wait, 0s) infinite both }
+@keyframes steam { 0% { stroke-dashoffset: 70; opacity: 0 } 25%, 70% { opacity: 0.85 } 100% { stroke-dashoffset: -210; opacity: 0 } }
+
+.star { animation: star 2.8s ease-in-out var(--wait, 0s) infinite alternate }
+@keyframes star { from { opacity: 0.25; transform: scale(0.7) } to { opacity: 1; transform: none } }
+.ping { animation: ping 3.2s ease-out var(--wait, 0s) infinite both }
+@keyframes ping { 0% { transform: scale(0.35); opacity: 0 } 20% { opacity: 0.5 } 100% { transform: scale(1); opacity: 0 } }
+
+@media (prefers-reduced-motion: reduce) { .back *, .stage { animation: none !important; transition: none } .back .steam, .back .ping { opacity: 0.4 } }

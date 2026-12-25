@@ -1,0 +1,18 @@
+/* Only transforms and opacity move here, so the browser can animate everything off the main thread. */
+.drift { animation: drift var(--time, 90s) ease-in-out infinite alternate; will-change: transform }
+@keyframes drift { from { transform: translate3d(calc(var(--far, 60px) * -1), 0, 0) } to { transform: translate3d(var(--far, 60px), 0, 0) } }
+
+.float { animation: float var(--time, 9s) ease-in-out var(--wait, 0s) infinite alternate }
+@keyframes float { from { transform: translate3d(0, 7px, 0) rotate(var(--tilt, 0deg)) } to { transform: translate3d(0, -7px, 0) rotate(calc(var(--tilt, 0deg) + 2deg)) } }
+
+.fly { animation: fly var(--time, 11s) ease-in-out var(--wait, 0s) infinite alternate }
+@keyframes fly { 0% { transform: translate3d(0, 0, 0) } 35% { transform: translate3d(26px, -30px, 0) } 70% { transform: translate3d(-14px, -54px, 0) } 100% { transform: translate3d(20px, -84px, 0) } }
+.blink { animation: blink var(--blink, 3.4s) ease-in-out var(--wait, 0s) infinite }
+@keyframes blink { 0%, 100% { opacity: 0.12 } 45%, 60% { opacity: 1 } }
+
+.twinkle { animation: twinkle 4.6s ease-in-out infinite alternate }
+@keyframes twinkle { from { opacity: 0.45 } to { opacity: 1 } }
+
+/* Off screen, or paused by the visitor. */
+.still *, .still { animation-play-state: paused !important }
+@media (prefers-reduced-motion: reduce) { .drift, .float, .fly, .blink, .twinkle { animation: none } .blink { opacity: 0.8 } }

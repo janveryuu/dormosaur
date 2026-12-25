@@ -44,7 +44,7 @@ export function DownloadButton({ apkUrl, size = 'lg', dark = false, onStart }: {
       transition={spring}
       className={`group relative inline-flex items-center gap-3 overflow-hidden rounded-full font-semibold outline-none focus-visible:ring-4 focus-visible:ring-[#34C77B]/50 ${
         busy ? 'cursor-default' : ''
-      } ${lg ? 'h-[60px] w-[280px] max-w-full whitespace-nowrap pl-3 pr-6 text-[17px]' : 'h-10 px-4 text-sm'} ${
+      } ${lg ? 'h-[60px] w-[280px] max-w-full lg:w-[250px] whitespace-nowrap pl-3 pr-6 text-[17px]' : 'h-10 px-4 text-sm'} ${
         dark ? 'bg-white text-[#0A1710]' : 'bg-[#0E7A4A] text-white shadow-[0_18px_40px_-14px_rgba(14,122,74,0.85)]'
       }`}
     >

@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "mobile/**",
   ]),
   { files: ["showreel/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
+  // three.js objects are changed in place on every frame; that is how the library works.
+  { files: ["components/landing/world/**/*.{ts,tsx}"], rules: { "react-hooks/immutability": "off" } },
   {
     files: ["remotion/**/*.{ts,tsx}"],
     rules: {

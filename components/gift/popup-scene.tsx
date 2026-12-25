@@ -25,7 +25,7 @@ export function PopupScene({ occasion, up = true, pop = false, sizes, onPlay, ex
         {SHEETS.map(({ id, depth, delay }) => (
           <div key={id} className={s.layer} style={{ '--depth': depth * 2, '--delay': `${delay}s` } as React.CSSProperties}>
             {/* Already compressed and sized; the optimizer would only add a delay before the reveal. */}
-            <Image key={id === 'dormo' ? hops : id} className={id === 'dormo' && hops ? s.hop : undefined} src={`/gifts/scenes/${occasion}-${id}.webp`} alt="" fill sizes={sizes} unoptimized priority={!!onPlay} draggable={false} />
+            <Image key={id === 'dormo' ? hops : id} className={id === 'dormo' && hops ? s.hop : undefined} src={`/gifts/scenes/${occasion}-${id === 'dormo' ? 'dormo-paws' : id}.webp`} alt="" fill sizes={sizes} unoptimized priority={!!onPlay} draggable={false} />
             {id === 'front' && extra}
           </div>
         ))}

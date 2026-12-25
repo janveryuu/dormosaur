@@ -1,0 +1,62 @@
+/* The six little scenes. Transform and opacity only. `.play` is set while a card is on screen. */
+.scene * { transform-box: fill-box; transform-origin: center }
+.scene:not(.play) * { animation-play-state: paused !important }
+
+.rise { animation: rise var(--loop, 7s) cubic-bezier(0.22, 1, 0.36, 1) var(--at, 0s) infinite both }
+@keyframes rise { 0% { opacity: 0; transform: translateY(16px) scale(0.92) } 8%, 90% { opacity: 1; transform: none } 97%, 100% { opacity: 0; transform: translateY(-4px) } }
+
+.dots { animation: dots 7s linear 1.1s infinite both }
+@keyframes dots { 0%, 1% { opacity: 0 } 3%, 14% { opacity: 1 } 16%, 100% { opacity: 0 } }
+.dot { animation: dot 0.9s ease-in-out var(--at, 0s) infinite alternate }
+@keyframes dot { from { transform: translateY(2px); opacity: 0.45 } to { transform: translateY(-3px); opacity: 1 } }
+.grow { transform-origin: left center !important; animation: grow 7s cubic-bezier(0.22, 1, 0.36, 1) 2.7s infinite both }
+@keyframes grow { 0% { transform: scaleX(0) } 10%, 90% { transform: none } 100% { transform: scaleX(0) } }
+
+.beam { animation: beam 6s cubic-bezier(0.5, 0, 0.4, 1) infinite both }
+@keyframes beam { 0%, 4% { transform: translateY(-4px); opacity: 0 } 9% { opacity: 1 } 44% { transform: translateY(142px); opacity: 1 } 50%, 100% { transform: translateY(146px); opacity: 0 } }
+.found { transform-origin: left center !important; animation: found 6s cubic-bezier(0.22, 1, 0.36, 1) var(--at, 0s) infinite both }
+@keyframes found { 0% { transform: scaleX(0); opacity: 0 } 5%, 78% { transform: none; opacity: 1 } 84%, 100% { opacity: 0 } }
+.flag { animation: flag 6s cubic-bezier(0.3, 1.5, 0.5, 1) var(--at, 0s) infinite both }
+@keyframes flag { 0% { transform: translate(-70px, 6px) scale(0.2) rotate(-24deg); opacity: 0 } 9%, 76% { transform: none; opacity: 1 } 84%, 100% { transform: translateY(8px) scale(0.9); opacity: 0 } }
+
+.drop { animation: drop 6.4s cubic-bezier(0.5, 0, 0.7, 1) var(--at, 0s) infinite both }
+@keyframes drop { 0% { transform: translate(var(--x, 0), -112px) rotate(-26deg); opacity: 0 } 3% { opacity: 1 } 11% { transform: translate(0, 5px) rotate(4deg); opacity: 1 } 14%, 82% { transform: none; opacity: 1 } 90%, 100% { transform: translateY(30px); opacity: 0 } }
+.bag { transform-origin: center bottom !important; animation: bag 6.4s ease-in-out infinite }
+@keyframes bag { 0%, 9%, 21%, 33%, 45%, 57%, 100% { transform: none } 12%, 24%, 36%, 48% { transform: scale(1.03, 0.965) } }
+.tick { stroke-dasharray: 26; animation: tick 6.4s ease-out var(--at, 0s) infinite both }
+@keyframes tick { 0% { stroke-dashoffset: 26 } 6%, 86% { stroke-dashoffset: 0; opacity: 1 } 92%, 100% { stroke-dashoffset: 0; opacity: 0 } }
+
+.lose { animation: lose 6s ease-in-out var(--at, 0s) infinite both }
+@keyframes lose { 0%, 22% { opacity: 1; transform: none } 34%, 82% { opacity: 0.16; transform: translateY(5px) } 94%, 100% { opacity: 1; transform: none } }
+.cut { stroke-dasharray: 130; animation: cut 6s ease-out infinite both }
+@keyframes cut { 0%, 36% { stroke-dashoffset: 130 } 46%, 82% { stroke-dashoffset: 0; opacity: 1 } 90%, 100% { stroke-dashoffset: 0; opacity: 0 } }
+.stay { animation: stay 6s ease-in-out var(--at, 0s) infinite }
+@keyframes stay { 0%, 44%, 66%, 100% { transform: none } 53% { transform: scale(1.09) } }
+.badge { animation: badge 6s cubic-bezier(0.3, 1.6, 0.5, 1) infinite both }
+@keyframes badge { 0%, 46% { transform: scale(0) } 56%, 84% { transform: none } 92%, 100% { transform: scale(0) } }
+
+.carry { animation: carry 5.6s cubic-bezier(0.45, 0, 0.35, 1) var(--at, 0s) infinite both }
+@keyframes carry { 0% { transform: translate(0, 0) scale(1); opacity: 0 } 7% { opacity: 1 } 38% { transform: translate(var(--mx), var(--my)) scale(0.55); opacity: 1 } 46% { transform: translate(var(--mx), var(--my)) scale(0.55); opacity: 1 } 76%, 92% { transform: translate(var(--tx), 0) scale(1); opacity: 1 } 100% { transform: translate(var(--tx), 0) scale(1); opacity: 0 } }
+.puff { animation: puff 2.8s ease-in-out infinite alternate }
+@keyframes puff { to { transform: translateY(-5px) scale(1.03) } }
+
+/* Typing, then the answer, in the questions section. */
+.typing { animation: typing 0.8s linear both }
+@keyframes typing { 0% { opacity: 0; transform: translateY(8px) } 18%, 84% { opacity: 1; transform: none } 100% { opacity: 0; transform: none } }
+.reply { transform-origin: left top; animation: reply 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.68s both }
+@keyframes reply { from { opacity: 0; transform: translateY(8px) scale(0.98) } }
+
+/* How long the current install step has left. */
+.left { transform-origin: left center; animation: left var(--long, 6s) linear both }
+@keyframes left { from { transform: scaleX(0) } }
+.press { animation: press 2.4s ease-in-out infinite }
+@keyframes press { 0%, 40%, 100% { transform: scale(1); opacity: 0 } 52% { transform: scale(0.7); opacity: 0.55 } 78% { transform: scale(1.5); opacity: 0 } }
+.halt, .rest * { animation-play-state: paused !important }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *, .press, .left, .reply, .typing { animation: none !important }
+  .scene .dots, .scene .beam, .scene .cut, .press, .typing { opacity: 0 }
+}
+/* The page's own pause switch shows each scene finished rather than frozen halfway. */
+.done * { animation: none !important }
+.done .dots, .done .beam, .done .cut { opacity: 0 }

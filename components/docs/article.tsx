@@ -127,7 +127,7 @@ export function Article({ page }: { page: DocPage }) {
           )}
         </nav>
 
-        <h1 className="text-[44px] leading-[1.02] tracking-[-0.01em] text-[#0A1710] sm:text-[56px]" style={{ fontFamily: 'var(--font-serif-display), Georgia, serif' }}>
+        <h1 className="text-[44px] leading-[1.02] tracking-[-0.01em] text-[#0A1710] sm:text-[56px]">
           {page.title}
         </h1>
         <p className="mt-4 text-[19px] leading-relaxed text-[#56645B]">{page.description}</p>

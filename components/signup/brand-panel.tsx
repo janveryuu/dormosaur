@@ -68,7 +68,7 @@ export function BrandPanel() {
         </div>
       </div>
 
-      {/* Social Proof Footer Banner (Step 4 Requirement: 5,000+ students) */}
+      {/* Social Proof Footer Banner */}
       <div className="auth-brand-proof relative z-10 flex items-center gap-3 p-4 backdrop-blur-md">
         <div className="flex -space-x-2">
           {['M', 'J', 'R'].map((initial) => (
@@ -81,8 +81,8 @@ export function BrandPanel() {
           ))}
         </div>
         <p className="text-[13.5px] text-primary-foreground/72">
-          Joined by <span className="font-bold text-primary-foreground">5,000+</span>{' '}
-          students this semester
+          Used by <span className="font-bold text-primary-foreground">14,000+</span>{' '}
+          students
         </p>
       </div>
     </div>

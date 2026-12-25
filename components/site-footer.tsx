@@ -1,6 +1,7 @@
 import { APK_PATH } from '@/lib/android-release'
 import Image from 'next/image'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
 type Link = { label: string; href: string; download?: boolean }
 
@@ -33,7 +34,7 @@ const columns: { title: string; links: Link[] }[] = [
       { label: 'About', href: '/about' },
       { label: 'Features', href: '/#features' },
       { label: 'Schedule scanner', href: '/#scanner' },
-      { label: 'Install the APK', href: '/docs/install' },
+      { label: 'Install Dormosaur', href: '/docs/install' },
       { label: 'FAQ', href: '/docs/faq' },
       { label: 'Download for Android', href: APK_URL, download: true },
     ],
@@ -54,7 +55,7 @@ const link =
   'inline-flex min-h-9 items-center rounded-sm text-[15px] text-[#D5E1D6] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A3DCB8]'
 
 /** Site-wide footer: brand block, four link columns, and Dormo peeking up from the bottom edge. */
-export function SiteFooter() {
+export function SiteFooter({ children }: { children?: ReactNode }) {
   return (
     <footer className="relative isolate overflow-clip bg-[#0D2018] px-4 text-[#F0F6EE] sm:px-6">
       <div className="mx-auto max-w-[1100px]">
@@ -64,7 +65,7 @@ export function SiteFooter() {
               <Image src="/dormosaur-icon.png" alt="" width={36} height={36} className="rounded-[11px]" />
               <span className="text-[26px] font-bold tracking-[-0.04em]">Dormosaur</span>
             </Link>
-            <p className="mt-3 max-w-[26ch] text-[15px] leading-relaxed text-[#B8CCBD]">Your class schedule, alarms, and dorm recipes in one Android app.</p>
+            <p className="mt-3 max-w-[26ch] text-[15px] leading-relaxed text-[#B8CCBD]">Your class schedule, alarms, and dorm recipes on Android and in any browser.</p>
             <Link href="/docs/contact" className={`${link} mt-3`}>Contact Dormosaur</Link>
           </div>
 
@@ -90,13 +91,14 @@ export function SiteFooter() {
 
         <div className="relative flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 py-6 text-sm text-[#8FA896]">
           <p>© {new Date().getFullYear()} Dormosaur</p>
-          <p>Free to download · No ads</p>
+          <p>Free to download, with no ads</p>
+          {children && <div className="sm:ml-auto">{children}</div>}
         </div>
       </div>
 
       {/* Dormo peeking up from the bottom edge */}
-      <div aria-hidden className="pointer-events-none mx-auto h-[150px] w-[260px] overflow-hidden sm:h-[190px] sm:w-[330px]">
-        <div className="h-[300px] w-full bg-gradient-to-b from-[#1F3A2C] to-[#132A1F] [mask:url('/dormo-jumping.png')_center_top/contain_no-repeat] sm:h-[380px]" />
+      <div aria-hidden className="pointer-events-none mx-auto w-[250px] sm:w-[310px]">
+        <Image src="/landing/pose/peek.webp" alt="" width={1440} height={995} sizes="310px" className="block h-auto w-full" />
       </div>
     </footer>
   )

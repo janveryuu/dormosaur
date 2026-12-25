@@ -152,7 +152,7 @@ function blobRow(x1, x2, y, rad, col) { const k = 7; return range(k, i => c(x1 +
 
 /** Dormo as a die-cut sticker: his render, a cream paper rim, his prop, one shadow. */
 async function dormo(s) {
-  const src = `public/gifts/dormo/${s.pose}.webp`, scale = 760 / 720, w = 760, h = Math.round(656 * scale), pad = 190
+  const src = `public/landing/pose/${s.pose}.webp`, scale = 760 / 720, w = 760, h = Math.round(656 * scale), pad = 190
   const base = await sharp(src).resize(w, h).extend({ top: pad, bottom: 40, left: 40, right: 40, background: '#0000' }).png().toBuffer()
   const m = await sharp(base).metadata()
   const prop = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${m.width}" height="${m.height}"><defs>${shadow('s1', 5, 5, 0.32, s.ink)}${shadow('s2', 12, 12, 0.36, s.ink)}${shadow('s3', 3, 2, 0.3, s.ink)}</defs><g transform="translate(40 ${pad}) scale(${scale})">${s.prop()}</g></svg>`)).png().toBuffer()
@@ -178,10 +178,10 @@ for (const [id, s] of Object.entries(SCENES)) {
     }
     await img.webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(`${OUT}/${id}-${layer}.webp`)
   }
-  await render(await dormo(s)).webp({ quality: 86, alphaQuality: 92, effort: 6 }).toFile(`${OUT}/${id}-dormo.webp`)
+  await render(await dormo(s)).webp({ quality: 86, alphaQuality: 92, effort: 6 }).toFile(`${OUT}/${id}-dormo-paws.webp`)
   // One flat picture for email, where stacked sheets are not possible.
   mkdirSync('public/gifts/email', { recursive: true })
-  const flat = await sharp(`${OUT}/${id}-sky.webp`).composite(['back', 'mid', 'dormo', 'front'].map(l => ({ input: `${OUT}/${id}-${l}.webp` }))).png().toBuffer()
+  const flat = await sharp(`${OUT}/${id}-sky.webp`).composite(['back', 'mid', 'dormo-paws', 'front'].map(l => ({ input: `${OUT}/${id}-${l}.webp` }))).png().toBuffer()
   await sharp(flat).extract({ left: 0, top: 130, width: W, height: H - 130 }).resize(1040).jpeg({ quality: 82, mozjpeg: true }).toFile(`public/gifts/email/${id}.jpg`)
   console.log(id)
 }

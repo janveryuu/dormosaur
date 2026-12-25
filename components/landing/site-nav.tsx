@@ -1,11 +1,11 @@
 'use client'
 
-import { motion, useScroll } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DownloadButton } from './download-button'
 import { useDevice, WebAppButton } from './get-app'
 import { spring } from './shared'
@@ -20,17 +20,20 @@ const NAV_LINKS = [
  * Floating pill navigation bar shared across the landing, about, and support pages.
  */
 export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; alwaysPill?: boolean }) {
-  const { scrollY } = useScroll()
   const pathname = usePathname()
+  const top = useRef<HTMLSpanElement>(null)
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const device = useDevice()
   const webFirst = device === 'ios' || device === 'other'
 
   useEffect(() => {
-    if (alwaysPill) return
-    return scrollY.on('change', v => setScrolled(v > 40))
-  }, [scrollY, alwaysPill])
+    const el = top.current
+    if (alwaysPill || !el) return
+    const o = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting))
+    o.observe(el)
+    return () => o.disconnect()
+  }, [alwaysPill])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -44,13 +47,16 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
   const pill = alwaysPill || scrolled
 
   return (
+    <>
+    {/* Marks the top of the page: once it scrolls away, the bar becomes a pill. */}
+    <span ref={top} aria-hidden className="absolute left-0 top-0 h-10 w-px" />
     <div className="fixed inset-x-0 top-3 z-50 flex flex-col items-center px-4">
       <motion.nav
         layout
         transition={spring}
         className={`flex w-full items-center gap-3 rounded-full border transition-colors duration-300 sm:gap-6 ${
           pill
-            ? 'max-w-[680px] border-black/[0.08] bg-white/85 py-2 pl-3 pr-2 shadow-[0_10px_40px_-14px_rgba(10,23,16,0.22)] backdrop-blur-xl'
+            ? 'max-w-[680px] border-black/[0.08] bg-white py-2 pl-3 pr-2 shadow-[0_10px_40px_-14px_rgba(10,23,16,0.22)]'
             : 'max-w-[1100px] border-transparent bg-transparent py-3 pl-2 pr-2'
         }`}
         aria-label="Main"
@@ -87,7 +93,7 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
             onClick={() => setMenuOpen(o => !o)}
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
-            className="grid size-10 cursor-pointer place-items-center rounded-full border border-black/[0.08] bg-white/85 text-black/80 sm:hidden"
+            className="grid size-11 cursor-pointer place-items-center rounded-full border border-black/[0.08] bg-white/85 text-black/80 sm:hidden"
           >
             {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -98,7 +104,7 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
         <div
           role="region"
           aria-label="Mobile navigation"
-          className="mt-2 flex w-full max-w-[420px] flex-col gap-1 rounded-3xl border border-black/[0.08] bg-white/95 p-3 shadow-xl backdrop-blur-xl sm:hidden"
+          className="mt-2 flex w-full max-w-[420px] flex-col gap-1 rounded-3xl border border-black/[0.08] bg-white p-3 shadow-xl sm:hidden"
         >
           {NAV_LINKS.map(item => {
             const active = pathname === item.href || pathname?.startsWith(`${item.href}/`)
@@ -119,5 +125,6 @@ export function SiteNav({ apkUrl, alwaysPill = false }: { apkUrl: string; always
         </div>
       )}
     </div>
+    </>
   )
 }

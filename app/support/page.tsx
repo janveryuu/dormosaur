@@ -1,18 +1,10 @@
 import { APK_PATH } from '@/lib/android-release'
 import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
-import { Instrument_Serif } from 'next/font/google'
 import Link from 'next/link'
 import { SiteNav } from '@/components/landing/site-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { CommonAnswers, SupportForm } from '@/components/support/support-form'
-
-const serif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif-display',
-})
 
 const APK_URL = APK_PATH
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@dormosaur.app'
@@ -44,7 +36,7 @@ const GUIDE_LINKS = [
 export default function SupportPage() {
   return (
     <div
-      className={`${serif.variable} min-h-dvh bg-white text-[#0A1710] selection:bg-[#34C77B]/30`}
+      className={`min-h-dvh bg-white text-[#0A1710] selection:bg-[#34C77B]/30`}
       style={{ fontFamily: 'var(--font-geist), -apple-system, system-ui, sans-serif' }}
     >
       <SiteNav apkUrl={APK_URL} alwaysPill />
@@ -53,7 +45,6 @@ export default function SupportPage() {
         <header>
           <h1
             className="text-[46px] leading-[1.02] tracking-[-0.02em] text-[#0A1710] sm:text-[60px]"
-            style={{ fontFamily: 'var(--font-serif-display), Georgia, serif' }}
           >
             How can we help?
           </h1>

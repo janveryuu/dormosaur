@@ -22,7 +22,7 @@ Work from `C:/Users/LEGION/Documents/DORMOSAUR`. Use the current Expo app in `mo
 
 - **Mobile source.** `mobile/src/app/(tabs)/{today,schedule,kitchen}.tsx`, `mobile/src/app/{scan,tasks}.tsx`, and `mobile/src/app/recipe/[slug].tsx`.
 - **Brand and food.** `mobile/assets/images/icon.png`, `mobile/assets/mascots/`, and `mobile/assets/kitchen/`. Use app colors from `mobile/src/design/theme.tsx`. Use bundled Plus Jakarta Sans for editorial typography from `showreel/assets/fonts/` and keep the native type in the screen captures.
-- **Existing shot references.** `public/landing/app-today-v2.webp` and `public/landing/screens/app-{schedule,tasks,kitchen}-v2.webp`.
+- **Existing shot references.** The app captures in `public/day/`.
 - **Production scaffold.** Read `showreel/AGENTS.md` and inspect `showreel/` before building a new editable composition in a dedicated launch-film folder.
 - **Claims.** The checked mobile catalog has 200 recipes and 200 photos. Say “200 dorm-friendly recipes.” Show costs as estimates per serving. For Grocery, use the recipe’s **Add missing to grocery** action. Weekly meal-plan grocery sync is a separate Pro feature. Use **Download free for Android** as the CTA.
 

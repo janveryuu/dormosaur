@@ -26,7 +26,7 @@ async function scene(id: OccasionId, w: number, h: number, dormo: { scale: numbe
   const dw = Math.round(1200 * dormo.scale), dh = Math.round(1000 * dormo.scale)
   const x = Math.round((w - dw) / 2 + dormo.dx), y = Math.round(h - 38 * k - dh * 0.962)
   const cropX = Math.max(0, -x), cropY = Math.max(0, -y)
-  const him = sharp(file('dormo')).resize(dw, dh).extract({ left: cropX, top: cropY, width: Math.min(dw - cropX, w - Math.max(0, x)), height: Math.min(dh - cropY, h - Math.max(0, y)) }).png({ compressionLevel: 1 }).toBuffer()
+  const him = sharp(file('dormo-paws')).resize(dw, dh).extract({ left: cropX, top: cropY, width: Math.min(dw - cropX, w - Math.max(0, x)), height: Math.min(dh - cropY, h - Math.max(0, y)) }).png({ compressionLevel: 1 }).toBuffer()
   const [sky, back, mid, front, d] = await Promise.all([sheet('sky'), sheet('back'), sheet('mid'), sheet('front'), him])
   const placed = { input: d, left: Math.max(0, x), top: Math.max(0, y) }
   // Off to one side he would stand behind the presents, so there he steps in front of them.

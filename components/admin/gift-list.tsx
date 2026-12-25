@@ -19,7 +19,7 @@ const STATE: Record<GiftState, { label: string; variant: 'default' | 'secondary'
 export function GiftList({ gifts, tab }: { gifts: AdminGift[]; tab: GiftFilter }) {
   if (!gifts.length) return (
     <div className="rounded-3xl border border-border/40 bg-card px-6 py-12 text-center">
-      <Image src="/gifts/dormo/think.webp" alt="" width={150} height={137} className="mx-auto" />
+      <Image src="/landing/pose/think.webp" alt="" width={150} height={137} className="mx-auto" />
       <p className="mt-4 font-semibold">{tab === 'all' ? 'No gifts yet' : `No ${tab} gifts`}</p>
       <p className="mt-1 text-sm text-muted-foreground">{tab === 'all' ? 'Fill in the card above to make your first one.' : 'Gifts show up here when their status changes.'}</p>
     </div>
@@ -51,7 +51,7 @@ function Row({ g }: { g: AdminGift }) {
     <li>
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex w-full items-center gap-4 px-4 py-3.5 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/60 sm:px-5">
         <span className="relative size-12 shrink-0 overflow-hidden rounded-xl">
-          <Image src={`/gifts/scenes/${g.occasion}-sky.webp`} alt="" fill sizes="48px" className="object-cover" /><Image src={`/gifts/scenes/${g.occasion}-dormo.webp`} alt="" fill sizes="96px" className="object-cover" />
+          <Image src={`/gifts/scenes/${g.occasion}-sky.webp`} alt="" fill sizes="48px" className="object-cover" /><Image src={`/gifts/scenes/${g.occasion}-dormo-paws.webp`} alt="" fill sizes="96px" className="object-cover" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{g.recipient_name}</span>
