@@ -147,6 +147,39 @@ export const ClockGlyph: TabIcon = ({ size, color }) => (
   </Two>
 )
 
+// ─── Schedule: find a class, change one, where it is and who teaches it ───────
+
+export const SearchGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Circle cx="10.6" cy="10.6" r="6.9" fill={color} opacity={SOFT} />
+    <Circle cx="10.6" cy="10.6" r="6.9" stroke={color} strokeWidth="2.5" />
+    <Path d="M16 16l4.6 4.6" stroke={color} strokeWidth="3.1" strokeLinecap="round" />
+  </Two>
+)
+
+/** A calendar day with an arrow through it: this class is moving. */
+export const ChangesGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M3 9.6h18v7.2a4.6 4.6 0 0 1-4.6 4.6H7.6A4.6 4.6 0 0 1 3 16.8z" fill={color} opacity={SOFT} />
+    <Path d="M7.6 3.6h8.8A4.6 4.6 0 0 1 21 8.2v1.4H3V8.2a4.6 4.6 0 0 1 4.6-4.6z" fill={color} />
+    <Path d="M7.9 15.5h7.8M12.9 12.6l2.9 2.9-2.9 2.9" stroke={color} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+  </Two>
+)
+
+export const PinGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M12 2.2a8 8 0 0 1 8 8c0 4.6-4 8.6-6.4 10.9a2.3 2.3 0 0 1-3.2 0C8 18.8 4 14.8 4 10.2a8 8 0 0 1 8-8z" fill={color} opacity={0.42} />
+    <Circle cx="12" cy="10.2" r="3.5" fill={color} />
+  </Two>
+)
+
+export const TeacherGlyph: TabIcon = ({ size, color }) => (
+  <Two size={size}>
+    <Path d="M3.8 19.300c0-3.7 3.6-6 8.2-6s8.2 2.3 8.2 6c0 1.3-1 2.1-2.2 2.100H6c-1.2 0-2.2-.8-2.2-2.100z" fill={color} opacity={0.42} />
+    <Circle cx="12" cy="7.3" r="4.7" fill={color} />
+  </Two>
+)
+
 export const PlusIcon: TabIcon = ({ size, color }) => (
   <Two size={size}><G stroke={color} strokeWidth="3" strokeLinecap="round"><Path d="M12 4.8v14.4M4.8 12h14.4" /></G></Two>
 )

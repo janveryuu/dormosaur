@@ -43,7 +43,7 @@ export function TabBar({ state }: Props) {
             if (!meta) return null
             const on = state.index === i
             return (
-              <Animated.View key={r.key} layout={LinearTransition.springify().damping(20).stiffness(220)} style={{ flex: on ? 2.1 : 1 }}>
+              <Animated.View key={r.key} layout={LinearTransition.springify().damping(20).stiffness(220)} style={{ flex: on ? 2.6 : 1 }}>
                 <Pressable accessibilityRole="tab" accessibilityLabel={meta.label} accessibilityState={{ selected: on }}
                   onPress={() => { if (!on) { haptic.select(); router.navigate(`/${r.name}` as never) } }}
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: doom ? 2 : 26, backgroundColor: on ? c.greenSoft : 'transparent', paddingHorizontal: 8 }}>
