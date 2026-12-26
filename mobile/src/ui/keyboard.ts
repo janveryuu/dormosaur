@@ -3,7 +3,7 @@ import { Keyboard, Platform } from 'react-native'
 
 /** True while the on-screen keyboard is up, when the home bar no longer needs room. */
 export function useKeyboardOpen() {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(() => Keyboard.isVisible())
   useEffect(() => {
     const ios = Platform.OS === 'ios'
     const subs = [

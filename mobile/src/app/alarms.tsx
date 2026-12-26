@@ -13,11 +13,12 @@ import { minutesOf } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
 import { Empty, NavHeader, Press, T, haptic, webThumb } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { AlarmNotice } from '@/ui/alarm-notice'
 import { DayDots, useNow } from '@/ui/blocks'
 import { ChevronDown } from '@/ui/icons'
-import { CrownIcon } from '@/ui/icons/dormo-icons'
 import { NextRingCard, clock } from '@/ui/next-ring'
+import { GoldCrown } from '@/ui/pro-badge'
 import { useMyPro } from '@/ui/pro-gate'
 
 const LEADS: Alarm['lead'][] = [15, 30, 60]
@@ -112,9 +113,10 @@ function AlarmRow({ alarm, entry, at, last }: { alarm: Alarm; entry?: ClassEntry
               return (
                 <Press key={lead} haptics={false} scale={0.94} accessibilityRole="radio" accessibilityState={{ checked: picked }} accessibilityLabel={`${lead} minutes before${locked ? ', Pro' : ''}`}
                   onPress={() => { if (picked) return; if (locked) { openPaywall('alarms'); return } haptic.select(); void saveAlarm({ ...alarm, lead }) }}
-                  style={{ flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.green : c.fill }}>
+                  style={{ flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.jewel : c.fill }}>
+                  {picked && <Liquid small round={radius.md} />}
                   <T v="subhead" color={picked ? c.onGreen : c.ink} maxFontSizeMultiplier={1.15} style={{ fontWeight: '700' }}>{lead} min</T>
-                  {locked && <CrownIcon size={15} />}
+                  {locked && <GoldCrown size={15} />}
                 </Press>
               )
             })}

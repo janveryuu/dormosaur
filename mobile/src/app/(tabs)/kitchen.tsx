@@ -5,6 +5,7 @@ import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'r
 import { Platform, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { inAllo } from '@/design/font'
 import { fade, layout } from '@/design/motion'
 import { radius, type, useTheme } from '@/design/theme'
 import { addGroceryIngredients, findRecipes, groceryAisle, ingredientAisles, ingredientsFromPlan, plannedCost, suggestMeals } from '@/lib/kitchen'
@@ -14,13 +15,12 @@ import { DAYS, MEALS, uid } from '@/lib/repo'
 import { dayOf } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { Button, Press, Segmented, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { useNow } from '@/ui/blocks'
-import { CampusStatusBar } from '@/ui/campus'
 import { DockSearch, DockedHeader, RoundButton, SHUT, useSheet } from '@/ui/docked-header'
 import { Check, ChevronRight } from '@/ui/icons'
 import { BasketIcon, CalendarTab, FilterGlyph, PlusIcon, SearchGlyph, SparkleGlyph, TrashGlyph } from '@/ui/icons/dormo-icons'
 import { KitchenBrowse, MealChips, useRecipeFinder } from '@/ui/kitchen-browse'
-import { KitchenScene, useKitchenInk } from '@/ui/kitchen-scene'
 import { ProLockCard, ProPill, useMyPro } from '@/ui/pro-gate'
 import { DAY_NAMES } from '@/ui/schedule-header'
 import { TAB_CLEARANCE } from '@/ui/tab-bar'
@@ -40,7 +40,6 @@ export default function Kitchen() {
   const insets = useSafeAreaInsets()
   const sheet = useSheet()
   const now = useNow(60000)
-  const ink = useKitchenInk(now)
   const { mealPlan, grocery } = useApp()
   const finder = useRecipeFinder()
   const [picked, setPicked] = useState<Tab>('recipes')
@@ -57,7 +56,7 @@ export default function Kitchen() {
   const scroll = tab === 'recipes' ? browsed : other
   const [start, setStart] = useState(0)
 
-  /** Back to the first result, without bringing the banner back if it was already away. */
+  /** Back to the first result, without bringing the title back if it was already away. */
   const toTop = () => { if (browsed.get() > SHUT) list.current?.scrollToOffset({ offset: SHUT, animated: false }) }
   function open(next: Tab) {
     const at = scroll.get() >= SHUT ? SHUT : 0
@@ -87,8 +86,7 @@ export default function Kitchen() {
         </Page>
       )}
 
-      <DockedHeader title="Kitchen" eyebrow="Dorm meals" line={line} {...ink} scene={<KitchenScene now={now} />} scroll={scroll} onHeight={tab === 'recipes' ? setRecipesTop : setPageTop}
-        art={require('@/assets/images/chef-dormosaur.webp')} artLabel="Dormo, cooking an egg. Tap to make him duck.">
+      <DockedHeader title="Kitchen" eyebrow="Dorm meals" line={line} scroll={scroll} onHeight={tab === 'recipes' ? setRecipesTop : setPageTop}>
         <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }}>
           {searching && tab === 'recipes' ? (
             <DockSearch q={finder.query} onChange={q => { finder.setQuery(q); toTop() }} onClose={() => { finder.setQuery(''); setSearching(false) }} placeholder="Dish or ingredient" label="Search dishes or ingredients" />
@@ -107,7 +105,6 @@ export default function Kitchen() {
         {tab === 'recipes' ? <MealChips finder={finder} onPick={toTop} /> : <View style={{ height: 14 }} />}
         <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
       </DockedHeader>
-      <CampusStatusBar scroll={scroll} now={now} edge={SHUT} color={sheet} />
     </View>
   )
 }
@@ -208,7 +205,7 @@ function Plan({ now }: { now: Date }) {
             <T v="headline" color={c.ink2}>₱</T>
             <TextInput value={budget} onChangeText={value => { setBudget(value.replace(/[^0-9]/g, '')); setStatus('') }}
               accessibilityLabel="Weekly meal budget" inputMode="numeric" placeholder="1000" placeholderTextColor={c.ink2} maxLength={5}
-              style={[type.headline, { flex: 1, minWidth: 45, color: c.ink, paddingVertical: 0, height: '100%' }, noOutline]} />
+              style={inAllo([type.headline, { flex: 1, minWidth: 45, color: c.ink, paddingVertical: 0, height: '100%' }, noOutline])} />
           </View>
           <Button title="Suggest meals" icon={SparkleGlyph} size="md" loading={saving} onPress={fillWeek} style={{ flex: 1 }} />
         </View>
@@ -269,8 +266,9 @@ function Grocery({ onPlan }: { onPlan: () => void }) {
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: radius.pill, backgroundColor: c.fill, paddingLeft: 18, paddingRight: 5 }}>
           <TextInput value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" placeholder="Add an item" accessibilityLabel="Grocery item" placeholderTextColor={c.ink2} returnKeyType="done" selectionColor={c.green}
-            style={[type.body, { flex: 1, height: '100%', color: c.ink, paddingVertical: 0 }, noOutline]} />
-          <Press onPress={add} accessibilityLabel="Add item" hitSlop={5} scale={0.9} style={{ width: 42, height: 42, borderRadius: radius.pill, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
+            style={inAllo([type.body, { flex: 1, height: '100%', color: c.ink, paddingVertical: 0 }, noOutline])} />
+          <Press onPress={add} accessibilityLabel="Add item" hitSlop={5} scale={0.9} style={{ width: 42, height: 42, borderRadius: radius.pill, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }}>
+            <Liquid small />
             <PlusIcon size={20} color={c.onGreen} />
           </Press>
         </View>
@@ -304,7 +302,7 @@ function Grocery({ onPlan }: { onPlan: () => void }) {
               <Animated.View key={item.id} layout={layout} style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
                 <Press onPress={() => saveGrocery(current => current.map(row => row.id === item.id ? { ...row, checked: !row.checked } : row))} scale={0.98} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} aria-checked={item.checked} accessibilityLabel={item.name.replace(' · ', ', ')}
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54 }}>
-                  <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: item.checked ? c.green : c.ink3, backgroundColor: item.checked ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: item.checked ? c.green : c.ink3, backgroundColor: item.checked ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     {item.checked && <Check size={15} color={c.onGreen} strokeWidth={3.2} />}
                   </View>
                   <View style={{ flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: index === items.length - 1 ? 0 : 1, borderColor: c.line }}>

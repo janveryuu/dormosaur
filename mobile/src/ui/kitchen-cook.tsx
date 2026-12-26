@@ -11,6 +11,7 @@ import { radius, useTheme } from '@/design/theme'
 import { updateKitchenNotification } from '@/lib/notifications'
 import { formatRecipeTime, type Recipe, type RecipeStep } from '@/lib/recipes'
 import { Button, IconButton, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { ChevronLeft, X } from '@/ui/icons'
 import { PauseGlyph, PlayGlyph, ResetGlyph, TimerGlyph } from '@/ui/icons/dormo-icons'
 
@@ -178,7 +179,8 @@ export function StepTimer({ timers, step, index }: { timers: KitchenTimers; step
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Press onPress={() => running ? timers.pause(index) : timers.start(index, step.minutes)} disabled={!timers.ready} scale={0.95} accessibilityLabel={action}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 13, paddingRight: 17, borderRadius: radius.pill, backgroundColor: running ? c.green : c.greenSoft }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 13, paddingRight: 17, borderRadius: radius.pill, backgroundColor: running ? c.jewel : c.greenSoft }}>
+        {running && <Liquid small />}
         <Glyph size={20} color={ink} />
         <T v="subhead" color={ink} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{label}</T>
       </Press>

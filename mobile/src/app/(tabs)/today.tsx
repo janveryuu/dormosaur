@@ -2,7 +2,7 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { Check, ChevronRight } from '@/ui/icons'
-import { AlarmIcon, CopilotIcon, DoneIcon, FreeIcon, ScanGlyph, ScanIcon, TasksIcon, WidgetsIcon } from '@/ui/icons/dormo-icons'
+import { AlarmIcon, CopilotIcon, DoneIcon, FreeIcon, ScanGlyph, ScanIcon, TasksIcon } from '@/ui/icons/dormo-icons'
 import { useState, type ReactNode } from 'react'
 import { Platform, RefreshControl, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
@@ -12,6 +12,7 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { CapeHeader, SmashCard } from '@/event/pieces'
 import { useSeason } from '@/event/season'
 import { MEALS, type ClassEntry, type Deadline } from '@/lib/repo'
+import { nextRing } from '@/lib/alarms'
 import { mealtimeAt, recipesFor } from '@/lib/kitchen'
 import { formatRecipeTime, recipeBySlug } from '@/lib/recipes'
 import { changeKind, dateKey, resolveDay, type Change } from '@/lib/live'
@@ -31,7 +32,7 @@ import { InstallBanner } from '@/ui/install-banner'
 export default function Today() {
   const { c, doom } = useTheme()
   const insets = useSafeAreaInsets()
-  const { profile, classes, deadlines, mealPlan, saveDeadline, refresh } = useApp()
+  const { profile, classes, alarms, deadlines, mealPlan, saveDeadline, refresh } = useApp()
   const { takeover } = useSeason()
   const [masked, setMasked] = useState(false)
   const [pulling, setPulling] = useState(false)
@@ -53,6 +54,14 @@ export default function Today() {
   const due = open.slice(0, 3)
   const endOfDay = new Date(now); endOfDay.setHours(23, 59, 59, 999)
   const dueToday = open.filter(d => new Date(d.due) <= endOfDay).length
+  const soon = open.filter(d => new Date(d.due) >= now)
+  const whenDue = soon[0] ? relativeDue(soon[0].due, now) : ''
+  const alike = soon.filter(d => relativeDue(d.due, now) === whenDue).length
+  const late = open.length - soon.length
+  const taskNote = late ? `${late} overdue` : soon.length ? `${alike} due ${whenDue === 'Today' || whenDue === 'Tomorrow' ? whenDue.toLowerCase() : whenDue}` : 'All done'
+  const ring = nextRing(alarms, classes, life.changes, now)
+  const ringTime = ring && formatTime(`${ring.at.getHours()}:${String(ring.at.getMinutes()).padStart(2, '0')}`)
+  const alarmNote = !ring ? (alarms.length ? 'All off' : 'None yet') : ring.at.toDateString() === now.toDateString() ? `Next ${ringTime}` : `${ring.at.toLocaleDateString(undefined, { weekday: 'short' })} ${ringTime}`
   // The meal the student is heading for: the one planned for this part of the day, or the next one after it.
   const mealtime = mealtimeAt(now)
   const meal = mealPlan.filter(m => m.day === today && MEALS.indexOf(m.meal) >= MEALS.indexOf(mealtime)).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal))[0]
@@ -97,13 +106,15 @@ export default function Today() {
 
         <InstallBanner />
 
-        <Animated.View entering={rise(1)} style={{ flexDirection: 'row' }}>
-          <Shortcut icon={TasksIcon} label="Tasks" onPress={() => router.push('/tasks')} />
-          <Shortcut icon={AlarmIcon} label="Alarms" onPress={() => router.push('/alarms')} />
-          {Platform.OS !== 'web'
-            ? <Shortcut icon={WidgetsIcon} label="Widgets" onPress={() => router.push('/widgets')} />
-            : <Shortcut icon={ScanIcon} label="Scan" onPress={() => router.push('/scan')} />}
-          <Shortcut icon={CopilotIcon} label="Copilot" onPress={() => router.push('/copilot')} />
+        <Animated.View entering={rise(1)} style={{ marginTop: -6, paddingHorizontal: 4 }}>
+          <View style={{ flexDirection: 'row', gap: 24 }}>
+            <Shortcut icon={TasksIcon} label="Tasks" note={taskNote} onPress={() => router.push('/tasks')} />
+            <Shortcut icon={AlarmIcon} label="Alarms" note={alarmNote} onPress={() => router.push('/alarms')} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 24 }}>
+            <Shortcut icon={ScanIcon} label="Scan" note="Add a schedule" last onPress={() => router.push('/scan')} />
+            <Shortcut icon={CopilotIcon} label="Copilot" note="Ask anything" last onPress={() => router.push('/copilot')} />
+          </View>
         </Animated.View>
 
         <Animated.View entering={rise(2)}>
@@ -155,14 +166,17 @@ function Panel({ children }: { children: ReactNode }) {
   return <View style={[{ borderRadius: radius.lg, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>{children}</View>
 }
 
-function Shortcut({ icon: Icon, label, onPress }: { icon: typeof TasksIcon; label: string; onPress: () => void }) {
-  const { c, dark } = useTheme()
+/** One of four ways in, on the page itself: what it is, and what is waiting there. */
+function Shortcut({ icon: Icon, label, note, last, onPress }: { icon: typeof TasksIcon; label: string; note: string; last?: boolean; onPress: () => void }) {
+  const { c } = useTheme()
   return (
-    <Press onPress={onPress} accessibilityLabel={label} scale={0.92} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-      <View style={[{ width: 64, height: 64, borderRadius: radius.lg, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', borderWidth: dark ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>
-        <Icon size={36} />
+    <Press onPress={onPress} accessibilityLabel={`${label}. ${note}`} scale={0.97}
+      style={{ flex: 1, minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: 13, borderBottomWidth: last ? 0 : 1, borderColor: c.line }}>
+      <Icon size={32} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <T v="headline" numberOfLines={1}>{label}</T>
+        <T v="footnote" color={c.ink2} numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontVariant: ['tabular-nums'] }}>{note}</T>
       </View>
-      <T v="footnote" numberOfLines={1} style={{ fontWeight: '600' }}>{label}</T>
     </Press>
   )
 }

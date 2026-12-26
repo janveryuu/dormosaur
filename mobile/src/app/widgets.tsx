@@ -15,9 +15,10 @@ import { useLife } from '@/state/life'
 import { Button, NavHeader, Panel, Press, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { Check, ChevronRight } from '@/ui/icons'
-import { CrownIcon, WallpaperIcon } from '@/ui/icons/dormo-icons'
+import { WallpaperIcon } from '@/ui/icons/dormo-icons'
 import { notice } from '@/ui/notice'
 import { openPaywall } from '@/lib/pro'
+import { GoldCrown } from '@/ui/pro-badge'
 import { useMyPro } from '@/ui/pro-gate'
 import type { GlassStyle } from '@/widgets/data'
 import { glassSvg } from '@/widgets/glass'
@@ -123,7 +124,7 @@ function WidgetsScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 22 }}>
                   <T v="subhead" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontWeight: looking ? '700' : '500' }}>{s.name}</T>
-                  {on ? <Check size={15} color={c.green} strokeWidth={3.4} /> : locked ? <CrownIcon size={15} /> : null}
+                  {on ? <Check size={15} color={c.green} strokeWidth={3.4} /> : locked ? <GoldCrown size={15} /> : null}
                 </View>
               </Press>
             )

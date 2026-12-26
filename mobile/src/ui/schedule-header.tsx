@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { useTheme } from '@/design/theme'
 import { DAYS } from '@/lib/repo'
 import { Press, T, haptic } from './index'
+import { Liquid } from '@/ui/liquid'
 
 export const DAY_NAMES: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }
 
@@ -21,7 +22,8 @@ export function DayStrip({ days, today, selected, gutter = 0, column, onPick }: 
             accessibilityLabel={`${DAY_NAMES[day]} ${date.getDate()}${now ? ', today' : ''}, ${n ? `${n} ${n === 1 ? 'class' : 'classes'}` : 'no classes'}`}
             style={{ width: column, minHeight: 58, alignItems: 'center', gap: 4 }}>
             <T v="caption" color={now ? c.green : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{day}</T>
-            <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on || (now && !selected) ? c.green : now ? c.greenSoft : 'transparent' }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on || (now && !selected) ? c.jewel : now ? c.greenSoft : 'transparent' }}>
+              {(on || (now && !selected)) && <Liquid small />}
               <T v="headline" color={on || (now && !selected) ? c.onGreen : now ? c.green : c.ink} maxFontSizeMultiplier={1.15} style={{ fontVariant: ['tabular-nums'] }}>{date.getDate()}</T>
             </View>
             {selected !== undefined && (

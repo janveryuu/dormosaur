@@ -3,12 +3,14 @@ import { router } from 'expo-router'
 import { Platform, Pressable, View } from 'react-native'
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { face } from '@/design/font'
 import { elevation, useTheme } from '@/design/theme'
 import { Plate } from '@/event/pieces'
 import { Press, haptic } from './index'
-import { CalendarTab, HomeTab, KitchenTab, PlusIcon, SettingsTab, type TabIcon } from './icons/dormo-icons'
+import { Liquid, glow } from './liquid'
+import { CalendarTab, HomeTab, KitchenTab, PlusIcon, SettingsTab, type DuoIcon } from './icons/dormo-icons'
 
-const ICONS: Record<string, { icon: TabIcon; label: string }> = {
+const ICONS: Record<string, { icon: DuoIcon; label: string }> = {
   today: { icon: HomeTab, label: 'Today' },
   schedule: { icon: CalendarTab, label: 'Schedule' },
   kitchen: { icon: KitchenTab, label: 'Kitchen' },
@@ -22,14 +24,13 @@ export function TabBar({ state }: Props) {
   const { c, dark, doom } = useTheme()
   const insets = useSafeAreaInsets()
 
-  const glass = (child: React.ReactNode, style: object, tint?: string) => doom ? (
+  const glass = (child: React.ReactNode, style: object) => doom ? (
     <View style={[style, { borderRadius: 0 }]}><Plate metal="iron">{child}</Plate></View>
   ) : (
     <View style={[{ overflow: 'hidden', borderWidth: 1, borderColor: c.glassBorder }, elevation(c, 3), style]}>
       {Platform.OS === 'ios'
         ? <BlurView intensity={60} tint={dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={{ position: 'absolute', inset: 0 }} />
         : <View style={{ position: 'absolute', inset: 0, backgroundColor: dark ? 'rgba(24,26,25,0.96)' : 'rgba(255,255,255,0.97)' }} />}
-      {tint && <View style={{ position: 'absolute', inset: 0, backgroundColor: tint }} />}
       {child}
     </View>
   )
@@ -50,7 +51,7 @@ export function TabBar({ state }: Props) {
                   <meta.icon color={on ? c.green : c.ink2} />
                   {on && (
                     <Animated.Text entering={FadeIn.duration(180)} allowFontScaling maxFontSizeMultiplier={1.2} numberOfLines={1}
-                      style={{ fontSize: 13, fontWeight: '700', color: c.green, flexShrink: 1 }}>{meta.label}</Animated.Text>
+                      style={{ fontSize: 13, ...face('700'), color: c.green, flexShrink: 1 }}>{meta.label}</Animated.Text>
                   )}
                 </Pressable>
               </Animated.View>
@@ -59,14 +60,10 @@ export function TabBar({ state }: Props) {
         </View>,
         { flex: 1, borderRadius: 32 },
       )}
-      <Press onPress={() => router.push('/add')} accessibilityLabel="Add" scale={0.88} style={{ borderRadius: 32 }}>
-        {glass(
-          <View style={{ width: doom ? 58 : 64, height: doom ? 60 : 64, alignItems: 'center', justifyContent: 'center' }}>
-            <PlusIcon size={27} color={dark ? c.green : c.greenInk} />
-          </View>,
-          { width: 64, height: 64, borderRadius: 32, borderColor: dark ? c.glassBorder : 'rgba(255,255,255,0.9)' },
-          dark ? 'rgba(61,214,140,0.18)' : 'rgba(47,174,107,0.26)',
-        )}
+      <Press onPress={() => router.push('/add')} accessibilityLabel="Add" scale={0.88} style={doom ? undefined : [{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+        {doom
+          ? <Plate metal="iron"><View style={{ width: 58, height: 60, alignItems: 'center', justifyContent: 'center' }}><PlusIcon size={27} color={c.green} /></View></Plate>
+          : <><Liquid /><PlusIcon size={27} color={c.onGreen} /></>}
       </Press>
     </View>
   )

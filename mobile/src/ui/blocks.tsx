@@ -7,7 +7,7 @@ import { layout, springSnappy } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
 import { DAYS, type ClassEntry, type Deadline, type DeadlineType } from '@/lib/repo'
 import { clockOf, formatRange, relativeDue } from '@/lib/time'
-import { ExamGlyph, FlagGlyph, HomeworkGlyph, PinGlyph, ProjectGlyph, QuizGlyph, type TabIcon } from './icons/dormo-icons'
+import { ExamGlyph, FlagGlyph, HomeworkGlyph, PinGlyph, ProjectGlyph, QuizGlyph, type DuoIcon } from './icons/dormo-icons'
 import { Press, T, haptic } from './index'
 import { DAY_NAMES } from './schedule-header'
 
@@ -39,7 +39,7 @@ export function ClassRow({ entry, live, past }: { entry: ClassEntry; live?: bool
   )
 }
 
-export const TASK_TYPES: Record<DeadlineType, { label: string; Icon: TabIcon }> = {
+export const TASK_TYPES: Record<DeadlineType, { label: string; Icon: DuoIcon }> = {
   assignment: { label: 'Assignment', Icon: HomeworkGlyph },
   exam: { label: 'Exam', Icon: ExamGlyph },
   quiz: { label: 'Quiz', Icon: QuizGlyph },
@@ -76,7 +76,7 @@ export function TaskRow({ task, now, dated, last, onToggle }: { task: Deadline; 
     <Animated.View layout={layout} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8 }}>
       <Press onPress={tick} haptics={false} scale={0.85} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={`${checked ? 'Undo' : 'Finish'} ${task.title}`}
         style={{ width: 48, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={[{ width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: checked ? c.green : tone.bar, backgroundColor: checked ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }, popStyle]}>
+        <Animated.View style={[{ width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: checked ? c.green : tone.bar, backgroundColor: checked ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }, popStyle]}>
           {checked && <Check size={15} color={c.onGreen} strokeWidth={3.6} />}
         </Animated.View>
       </Press>

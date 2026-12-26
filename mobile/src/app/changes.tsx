@@ -14,14 +14,13 @@ import { dayOf, formatRange, formatTime, minutesOf } from '@/lib/time'
 import { prepareImage } from '@/lib/upload'
 import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
-import { Button, Field, NavHeader, Press, T, haptic } from '@/ui'
+import { Button, Field, NavHeader, Panel, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { useNow } from '@/ui/blocks'
 import { BottomSheet } from '@/ui/bottom-sheet'
-import { PlaceCard } from '@/ui/place'
 import { Choice } from '@/ui/choice'
-import { DORMO } from '@/ui/dormo'
 import { ChevronRight } from '@/ui/icons'
-import { CancelIcon, ClockGlyph, OnlineIcon, PinGlyph, RoomIcon, ScanGlyph, TimeIcon, type TabIcon } from '@/ui/icons/dormo-icons'
+import { CancelIcon, ClockGlyph, OnlineIcon, PinGlyph, RoomIcon, ScanGlyph, TimeIcon, type DuoIcon } from '@/ui/icons/dormo-icons'
 import { notice } from '@/ui/notice'
 import { PickerField } from '@/ui/picker-field'
 
@@ -91,19 +90,14 @@ export default function Changes() {
       <NavHeader title="Class changes" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 40, gap: 24 }} showsVerticalScrollIndicator={false}>
         <Animated.View entering={rise(0)}>
-          <PlaceCard place="board" art={DORMO.thinking} footer={
-            <View style={{ padding: 18, gap: 12 }}>
-              <Button icon={ScanGlyph} title="Scan the announcement" loading={scanning} onPress={scan} />
-              <T v="footnote" color={c.ink2} center>Crop out names first. You check every change.</T>
+          <Panel level={2} style={{ padding: 20, gap: 16 }}>
+            <View style={{ gap: 4 }}>
+              <T v="title2">{scanning ? 'Reading it now' : 'Class moved or cancelled?'}</T>
+              <T v="subhead" color={c.ink2}>Dormo reads the screenshot. You check every change.</T>
             </View>
-          }>
-            {({ ink, soft }) => (
-              <>
-                <T v="title2" color={ink} maxFontSizeMultiplier={1.15}>{scanning ? 'Reading it now' : 'Class moved or cancelled?'}</T>
-                <T v="subhead" color={soft} maxFontSizeMultiplier={1.2} style={{ marginTop: 5, fontWeight: '600' }}>Dormo reads the screenshot.</T>
-              </>
-            )}
-          </PlaceCard>
+            <Button icon={ScanGlyph} title="Scan the announcement" loading={scanning} onPress={scan} />
+            <T v="footnote" color={c.ink2} center>Crop out names first.</T>
+          </Panel>
         </Animated.View>
 
         {found.length > 0 && (
@@ -118,7 +112,8 @@ export default function Changes() {
                     <T v="headline" numberOfLines={1}>{a.course || 'Class'}</T>
                     <T v="footnote" color={c.ink2} numberOfLines={2}>{[a.date && pretty(a.date), a.action, a.start && `${formatTime(a.start)}–${formatTime(a.end)}`, a.room].filter(Boolean).join(' · ')}</T>
                   </View>
-                  <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.green, justifyContent: 'center' }}>
+                  <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.jewel, justifyContent: 'center' }}>
+                    <Liquid small />
                     <T v="footnote" color={c.onGreen} style={{ fontWeight: '700' }}>Review</T>
                   </View>
                 </Press>
@@ -138,7 +133,8 @@ export default function Changes() {
               return (
                 <Press key={key} onPress={() => { haptic.select(); setDay(key) }} scale={0.92} haptics={false} accessibilityState={{ selected: on }}
                   accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${n} ${n === 1 ? 'class' : 'classes'}${changed ? ', changed' : ''}`}
-                  style={[{ width: 58, paddingVertical: 11, borderRadius: radius.lg, alignItems: 'center', gap: 3, backgroundColor: on ? c.green : c.card, borderWidth: c.scheme === 'dark' && !on ? 1 : 0, borderColor: c.line }, !on && elevation(c, 1)]}>
+                  style={[{ width: 58, paddingVertical: 11, borderRadius: radius.lg, alignItems: 'center', gap: 3, backgroundColor: on ? c.jewel : c.card, borderWidth: c.scheme === 'dark' && !on ? 1 : 0, borderColor: c.line }, !on && elevation(c, 1)]}>
+                  {on && <Liquid small round={radius.lg} />}
                   <T v="caption" color={on ? c.onGreen : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{key === dateKey(today) ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' })}</T>
                   <T v="title3" color={on ? c.onGreen : n ? c.ink : c.ink3} maxFontSizeMultiplier={1.15} style={{ fontVariant: ['tabular-nums'] }}>{d.getDate()}</T>
                   <View style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: changed ? c.warn : 'transparent' }} />
@@ -228,7 +224,7 @@ function ClassCard({ entry: e, change, onPress }: { entry: ClassEntry; change?: 
   )
 }
 
-function Meta({ icon: Icon, text }: { icon: TabIcon; text: string }) {
+function Meta({ icon: Icon, text }: { icon: DuoIcon; text: string }) {
   const { c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>

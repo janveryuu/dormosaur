@@ -153,7 +153,7 @@ export function RecipeCard({ recipe, onPick, picked, disabled }: { recipe: Recip
           cachePolicy="memory-disk" recyclingKey={recipe.slug} transition={150} style={{ width: '100%', height: '100%' }} />
         {picked && (
           <View style={{ position: 'absolute', inset: 0, borderRadius: radius.lg, borderWidth: 3.5, borderColor: c.green, alignItems: 'flex-end', padding: 7 }}>
-            <View style={{ width: 28, height: 28, borderRadius: doom ? 4 : 14, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}><Check size={17} color={c.onGreen} strokeWidth={3.4} /></View>
+            <View style={{ width: 28, height: 28, borderRadius: doom ? 4 : 14, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }}><Check size={17} color={c.onGreen} strokeWidth={3.4} /></View>
           </View>
         )}
       </View>

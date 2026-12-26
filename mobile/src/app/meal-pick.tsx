@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { FlatList, Platform, ScrollView, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { inAllo } from '@/design/font'
 import { radius, type, useTheme } from '@/design/theme'
 import { findRecipes, recipesFor } from '@/lib/kitchen'
 import { formatRecipeTime, recipeBySlug, recipeMatchesMeal } from '@/lib/recipes'
@@ -69,7 +70,7 @@ export default function MealPick() {
       <View style={{ height: 48, marginHorizontal: 20, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: radius.pill, backgroundColor: c.fill, paddingLeft: 16, paddingRight: 8 }}>
         <SearchGlyph size={20} color={c.ink2} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Dish or ingredient" accessibilityLabel="Search dishes or ingredients" placeholderTextColor={c.ink2} selectionColor={c.green} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-          style={[type.callout, { flex: 1, minWidth: 0, color: c.ink, height: '100%', paddingVertical: 0 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
+          style={inAllo([type.callout, { flex: 1, minWidth: 0, color: c.ink, height: '100%', paddingVertical: 0 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)])} />
         {!!query && <Press onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search" style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><X size={17} color={c.ink2} strokeWidth={2.6} /></Press>}
       </View>
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { inAllo } from '@/design/font'
 import { fade } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
 import { searchSchools, type School } from '@/lib/schools'
@@ -10,7 +11,7 @@ import { Check, X } from './icons'
 import { PlusIcon, SchoolIcon, SearchGlyph } from './icons/dormo-icons'
 
 /** Searchable school list with a "use what I typed" fallback. */
-function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { query: string; setQuery: (q: string) => void; onPick: (name: string) => void; autoFocus?: boolean }) {
+export function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { query: string; setQuery: (q: string) => void; onPick: (name: string) => void; autoFocus?: boolean }) {
   const { c } = useTheme()
   const results = useMemo(() => searchSchools(query), [query])
   const typed = query.trim()
@@ -21,7 +22,7 @@ function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { query: st
         <SearchGlyph size={21} color={c.ink2} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search your school" placeholderTextColor={c.ink2} autoFocus={autoFocus}
           autoCorrect={false} returnKeyType="search" accessibilityLabel="Search your school" selectionColor={c.green} maxLength={120}
-          style={{ flex: 1, fontSize: 17, color: c.ink }} />
+          style={inAllo({ flex: 1, minWidth: 0, fontSize: 17, color: c.ink })} />
         {query ? (
           <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
             <X size={18} color={c.ink2} strokeWidth={2.8} />

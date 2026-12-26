@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Check } from '@/ui/icons'
+import { Liquid } from '@/ui/liquid'
 import { useState } from 'react'
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,7 +10,7 @@ import { formatRange } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { Button, Field, Panel, Press, SheetHeader, T, haptic } from '@/ui'
 import { DayDots } from '@/ui/blocks'
-import { ClockGlyph, PinGlyph, TrashGlyph, type TabIcon } from '@/ui/icons/dormo-icons'
+import { ClockGlyph, PinGlyph, TrashGlyph, type DuoIcon } from '@/ui/icons/dormo-icons'
 import { PickerField } from '@/ui/picker-field'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -75,7 +76,8 @@ export default function ClassEditor() {
               return (
                 <Press key={day} scale={0.88} accessibilityLabel={day} accessibilityState={{ selected: on }}
                   onPress={() => set('days', on ? d.days.filter(x => x !== day) : DAYS.filter(x => x === day || d.days.includes(x)))}
-                  style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
+                  style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                  {on && <Liquid small />}
                   <T v="footnote" color={on ? c.onGreen : c.ink2} style={{ fontWeight: '700' }}>{day.slice(0, 2)}</T>
                 </Press>
               )
@@ -127,7 +129,7 @@ export default function ClassEditor() {
   )
 }
 
-function Fact({ Icon, text }: { Icon: TabIcon; text: string }) {
+function Fact({ Icon, text }: { Icon: DuoIcon; text: string }) {
   const { c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>

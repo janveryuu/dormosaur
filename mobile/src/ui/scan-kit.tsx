@@ -212,7 +212,7 @@ export function ReviewCard({ tone, i, title, sub, label, checks, included, open,
         </Press>
         <Press onPress={() => { haptic.select(); onInclude() }} haptics={false} accessibilityRole="checkbox" accessibilityState={{ checked: included }} accessibilityLabel={`Include ${title}`} scale={0.85}
           style={{ width: 58, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: included ? c.green : c.ink3, backgroundColor: included ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: included ? c.green : c.ink3, backgroundColor: included ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
             {included && <Check size={15} color={c.onGreen} strokeWidth={3.6} />}
           </View>
         </Press>

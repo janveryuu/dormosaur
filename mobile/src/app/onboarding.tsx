@@ -1,32 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { router, useIsFocused } from 'expo-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, BackHandler, Modal, ScrollView, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, BackHandler, Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { layout, rise } from '@/design/motion'
+import { fade, layout } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
-import { nextRing } from '@/lib/alarms'
 import { ensurePermission } from '@/lib/notifications'
-import { DAYS, type Alarm } from '@/lib/repo'
-import { classesOn, dayOf, formatTime, nextClass } from '@/lib/time'
 import { needsInstallForPush } from '@/lib/web-push'
+import { DAYS, type Alarm } from '@/lib/repo'
+import { YEARS } from '@/lib/schools'
+import { classesOn, dayOf, formatTime, nextClass } from '@/lib/time'
 import { useApp } from '@/state/app'
-import { Button, Field, IconButton, Panel, Press, T, haptic } from '@/ui'
-import { ScanCard, Tile } from '@/ui/add-kit'
-import { ClassRow, useNow } from '@/ui/blocks'
-import { CampusHero } from '@/ui/place'
-import { Label, SchoolField, StayField, YearField } from '@/ui/choice'
-import { DORMO } from '@/ui/dormo'
-import { AlarmIcon, BellGlyph, ClassChangeIcon, CrownIcon, FileIcon, PasteIcon, PencilIcon, PlusIcon, StudyIcon } from '@/ui/icons/dormo-icons'
-import { NextRingCard } from '@/ui/next-ring'
+import { Button, Field, Press, T, haptic } from '@/ui'
+import { ClassRow } from '@/ui/blocks'
+import { Dormo } from '@/ui/dormo'
+import { Check, ChevronDown } from '@/ui/icons'
+import { BellGlyph, CameraIcon, CommuteIcon, DormIcon, FileIcon, PasteIcon, PencilIcon, PlusIcon, SchoolIcon, type DuoIcon } from '@/ui/icons/dormo-icons'
+import { Liquid } from '@/ui/liquid'
 import { OnboardingFrame } from '@/ui/onboarding-frame'
-import { useMyPro } from '@/ui/pro-gate'
-import { DAY_NAMES } from '@/ui/schedule-header'
-import { SchoolSheet } from '@/ui/school-search'
+import { ProPill, useMyPro } from '@/ui/pro-gate'
+import { SchoolSearch } from '@/ui/school-search'
 
 const TOTAL = 6
 const LEADS: Alarm['lead'][] = [15, 30, 60]
+const DAY_NAMES: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }
 
 type Draft = { step: number; name: string; school: string; year: string; dorm: boolean; lead: Alarm['lead']; reminders: boolean }
 
@@ -124,7 +121,8 @@ export default function Onboarding() {
 function NameStep({ name, onName, onNext }: { name: string; onName: (v: string) => void; onNext: () => void }) {
   const ok = name.trim().length > 0
   return (
-    <OnboardingFrame step={1} total={TOTAL} place="hallway" art={DORMO.hi} title="Hi! What’s your name?" sub="I’m Dormo."
+    <OnboardingFrame step={1} total={TOTAL} hero={<Dormo mood="hi" size={150} lines={['Hi there!', "I'm Dormo."]} />}
+      title={'Hi! What should\nwe call you?'} sub="Dormo likes to say hello properly."
       footer={<Button title="Continue" disabled={!ok} onPress={onNext} />}>
       <Field value={name} onChangeText={onName} placeholder="Your first name" autoFocus autoComplete="given-name" textContentType="givenName" maxLength={40}
         autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ok && onNext()} accessibilityLabel="Your first name" />
@@ -135,18 +133,62 @@ function NameStep({ name, onName, onNext }: { name: string; onName: (v: string) 
 // ─── 2. School, year, dorm ───────────────────────────────────────────────────
 
 function SchoolStep({ d, set, onBack, onNext, busy }: { d: Draft; set: (p: Partial<Draft>) => void; onBack?: () => void; onNext: () => void; busy: boolean }) {
-  const [open, setOpen] = useState(false)
+  const { c } = useTheme()
+  const [query, setQuery] = useState(d.school)
+  const [picking, setPicking] = useState(!d.school)
+  const pick = (name: string) => { haptic.select(); set({ school: name }); setQuery(name); setPicking(false) }
+
   return (
-    <OnboardingFrame step={2} total={TOTAL} onBack={onBack} title="Where do you study?"
+    <OnboardingFrame step={2} total={TOTAL} onBack={onBack} title="Where do you study?" sub="So your schedule and Kitchen feel like home."
       footer={<Button title="Continue" disabled={!d.school.trim()} loading={busy} onPress={onNext} />}>
-      <View style={{ gap: 26 }}>
-        <SchoolField school={d.school} onPress={() => setOpen(true)} />
-        <YearField year={d.year} onChange={year => set({ year })} />
-        <StayField dorm={d.dorm} onChange={dorm => set({ dorm })} />
+      <View style={{ gap: 22 }}>
+        {picking ? (
+          <SchoolSearch query={query} setQuery={setQuery} onPick={pick} />
+        ) : (
+          <Press onPress={() => setPicking(true)} scale={0.98} accessibilityLabel={`School: ${d.school}. Tap to change`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: c.greenSoft, borderWidth: 1.5, borderColor: c.green }}>
+            <SchoolIcon size={34} />
+            <View style={{ flex: 1 }}>
+              <T v="headline" numberOfLines={2}>{d.school}</T>
+              <T v="footnote" color={c.green} style={{ fontWeight: '600' }}>Change</T>
+            </View>
+          </Press>
+        )}
+
+        <View style={{ gap: 10 }}>
+          <T v="footnote" color={c.ink3} style={{ fontWeight: '600', marginLeft: 4 }}>Year level</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {YEARS.map(y => {
+              const on = d.year === y
+              return (
+                <Press key={y} onPress={() => set({ year: on ? '' : y })} scale={0.94} accessibilityState={{ selected: on }} accessibilityLabel={y}
+                  style={{ paddingHorizontal: 16, height: 40, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                  {on && <Liquid small />}
+                  <T v="subhead" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{y}</T>
+                </Press>
+              )
+            })}
+          </View>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <T v="footnote" color={c.ink3} style={{ fontWeight: '600', marginLeft: 4 }}>Living in a dorm?</T>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {[{ v: true, l: 'Yes, dorm life', Icon: DormIcon }, { v: false, l: 'No, I commute', Icon: CommuteIcon }].map(o => {
+              const on = d.dorm === o.v
+              return (
+                <Press key={o.l} onPress={() => set({ dorm: o.v })} scale={0.96} accessibilityState={{ selected: on }} accessibilityLabel={o.l}
+                  style={{ flex: 1, height: 54, borderRadius: radius.md, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                  {on && <Liquid small round={radius.md} />}
+                  <o.Icon size={24} color={on ? c.onGreen : c.ink2} />
+                  <T v="callout" color={on ? c.onGreen : c.ink} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{o.l}</T>
+                </Press>
+              )
+            })}
+          </View>
+          <T v="footnote" color={c.ink3} style={{ marginLeft: 4 }}>We tune Kitchen recipes to what you can cook.</T>
+        </View>
       </View>
-      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <SchoolSheet current={d.school} onClose={() => setOpen(false)} onPick={school => { haptic.select(); set({ school }); setOpen(false) }} />
-      </Modal>
     </OnboardingFrame>
   )
 }
@@ -154,21 +196,41 @@ function SchoolStep({ d, set, onBack, onNext, busy }: { d: Draft; set: (p: Parti
 // ─── 3. How to add the schedule ──────────────────────────────────────────────
 
 function MethodStep({ hasClasses, onBack, onReview, onSkip }: { hasClasses: boolean; onBack?: () => void; onReview: () => void; onSkip: () => void }) {
+  const { c } = useTheme()
   const scan = (src: string) => router.push({ pathname: '/scan', params: { src, from: 'onboarding' } })
   return (
-    <OnboardingFrame step={3} total={TOTAL} onBack={onBack} place="classroom" art={DORMO.student} title="Add your schedule" sub="Pick the easiest way."
+    <OnboardingFrame step={3} total={TOTAL} onBack={onBack} title="Add your schedule" sub="Choose how you want to start."
       footer={hasClasses
         ? <Button title="Review my classes" onPress={onReview} />
-        : <Button title="Skip for now" kind="ghost" onPress={onSkip} />}>
-      <View style={{ gap: 12 }}>
-        <ScanCard onPress={() => scan('library')} />
+        : <LinkButton title="Skip for now" onPress={onSkip} />}>
+      <View style={{ gap: 12, paddingTop: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Tile icon={<PasteIcon size={36} />} title="Paste text" onPress={() => scan('text')} />
-          <Tile icon={<FileIcon size={36} />} title="Pick a file" onPress={() => scan('file')} />
-          <Tile icon={<PencilIcon size={36} />} title="Type it in" onPress={() => router.push('/class')} />
+          <Tile hero icon={CameraIcon} title="Scan photo" sub="Fastest way in" onPress={() => scan('library')} />
+          <Tile icon={PasteIcon} title="Paste text" sub="From your portal" onPress={() => scan('text')} />
         </View>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Tile icon={FileIcon} title="Import a file" sub="PDF or image" onPress={() => scan('file')} />
+          <Tile icon={PencilIcon} title="Add manually" sub="Type it yourself" onPress={() => router.push('/class')} />
+        </View>
+        <T v="footnote" color={c.ink3} center style={{ marginTop: 6 }}>Your registration form or portal screenshot works best.</T>
       </View>
     </OnboardingFrame>
+  )
+}
+
+function Tile({ icon: Icon, title, sub, onPress, hero }: { icon: DuoIcon; title: string; sub: string; onPress: () => void; hero?: boolean }) {
+  const { c } = useTheme()
+  const fg = hero ? c.onGreen : c.ink
+  return (
+    <Press onPress={onPress} scale={0.96} accessibilityLabel={`${title}. ${sub}`}
+      style={{ flex: 1, minHeight: 148, padding: 18, borderRadius: radius.lg, justifyContent: 'space-between', backgroundColor: hero ? c.jewel : c.greenSoft }}>
+      {hero && <Liquid round={radius.lg} />}
+      <Icon size={36} color={hero ? c.onGreen : c.green} />
+      <View style={{ gap: 2 }}>
+        <T v="headline" color={fg} style={{ fontSize: 18, fontWeight: '700' }}>{title}</T>
+        <T v="footnote" color={hero ? c.onGreen : c.ink2} style={{ opacity: hero ? 0.85 : 1 }}>{sub}</T>
+      </View>
+    </Press>
   )
 }
 
@@ -177,29 +239,49 @@ function MethodStep({ hasClasses, onBack, onReview, onSkip }: { hasClasses: bool
 function ReviewStep({ onBack, onNext }: { onBack?: () => void; onNext: () => void }) {
   const { c } = useTheme()
   const { classes } = useApp()
+  const [closed, setClosed] = useState<string[]>([])
   const days = DAYS.filter(day => classesOn(classes, day).length)
+  const sub = classes.length
+    ? `${count(classes.length, 'class', 'classes')} across ${count(days.length, 'day', 'days')}. Tap a class to fix anything.`
+    : 'No classes yet. Add one to continue.'
+  const toggle = (day: string) => { haptic.select(); setClosed(x => x.includes(day) ? x.filter(y => y !== day) : [...x, day]) }
 
   return (
-    <OnboardingFrame step={4} total={TOTAL} onBack={onBack} title="Is this right?" sub={classes.length ? 'Tap a class to fix it.' : 'No classes yet. Add one to continue.'}
-      action={<IconButton icon={PlusIcon} label="Add a class" onPress={() => router.push('/class')} />}
-      footer={<Button title="Looks good" disabled={!classes.length} onPress={onNext} />}>
-      <View style={{ gap: 24 }}>
+    <OnboardingFrame step={4} total={TOTAL} onBack={onBack} title="Review schedule" sub={sub}
+      action={<Press onPress={() => router.push('/class')} accessibilityLabel="Add a class" hitSlop={8} style={{ padding: 8 }}><PlusIcon size={24} /></Press>}
+      footer={
+        <View style={{ gap: 10 }}>
+          {days.length > 0 && days.length < 5 && (
+            <T v="footnote" color={c.ink3} center>Found classes on {listOf(days.map(x => DAY_NAMES[x]))} only.</T>
+          )}
+          <Button title="Looks good" icon={Check} disabled={!classes.length} onPress={onNext} />
+        </View>
+      }>
+      <View style={{ gap: 14 }}>
         {days.map(day => {
           const list = classesOn(classes, day)
+          const open = !closed.includes(day)
           return (
-            <Animated.View key={day} layout={layout} style={{ gap: 10 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: 4 }}>
-                <T v="title3" accessibilityRole="header" style={{ flex: 1 }}>{DAY_NAMES[day]}</T>
-                <T v="footnote" color={c.ink2} style={{ fontWeight: '600' }}>{count(list.length, 'class', 'classes')}</T>
-              </View>
-              {list.map(e => <ClassRow key={e.id} entry={e} />)}
+            <Animated.View key={day} layout={layout} style={{ gap: 8 }}>
+              <Pressable onPress={() => toggle(day)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${DAY_NAMES[day]}, ${list.length}`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4 }}>
+                <ChevronDown size={18} color={c.ink3} style={{ transform: [{ rotate: open ? '0deg' : '-90deg' }] }} />
+                <T v="headline" color={c.ink2} style={{ flex: 1 }}>{DAY_NAMES[day]}</T>
+                <View style={{ minWidth: 26, height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                  <T v="caption" color={c.ink2} style={{ fontWeight: '700' }}>{list.length}</T>
+                </View>
+              </Pressable>
+              {open && list.map(e => <Animated.View key={e.id} entering={fade(0, 180)}><ClassRow entry={e} /></Animated.View>)}
             </Animated.View>
           )
         })}
-        {days.length > 0 && days.length < 5 && (
-          <T v="footnote" color={c.ink2} center>Only {listOf(days.map(x => DAY_NAMES[x]))}? Tap + to add a missing class.</T>
+        {!classes.length && (
+          <Press onPress={() => router.push('/class')} scale={0.98} accessibilityLabel="Add class"
+            style={{ height: 96, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.fillStrong, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+            <PlusIcon size={20} color={c.ink2} />
+            <T v="headline" color={c.ink2}>Add class</T>
+          </Press>
         )}
-        {!classes.length && <Tile icon={<PencilIcon size={36} />} title="Add a class" onPress={() => router.push('/class')} />}
       </View>
     </OnboardingFrame>
   )
@@ -209,40 +291,38 @@ function ReviewStep({ onBack, onNext }: { onBack?: () => void; onNext: () => voi
 
 function ReminderStep({ lead, isPro, onLead, onAnswer, onBack, busy }: { lead: Alarm['lead']; isPro: boolean; onLead: (l: Alarm['lead']) => void; onAnswer: (on: boolean) => void; onBack?: () => void; busy: boolean }) {
   const { c } = useTheme()
-  const { alarms, classes } = useApp()
-  const now = useNow()
-  // What the choice below really means: the first alarm it would ring.
-  const next = nextRing(alarms.map(a => ({ ...a, lead, enabled: true })), classes, [], now)
   return (
-    <OnboardingFrame step={5} total={TOTAL} onBack={onBack} title="Never miss a class" sub="Dormo rings before each one, even offline."
+    <OnboardingFrame step={5} total={TOTAL} onBack={onBack} hero={<Dormo mood="thinking" size={140} hops={false} />}
+      title="Never miss a class" sub="Dormo nudges you before each class starts, even offline."
       footer={
-        <View style={{ gap: 4 }}>
-          <Button title="Turn on alarms" icon={BellGlyph} loading={busy} onPress={() => onAnswer(true)} />
-          <Button title="Not now" kind="ghost" size="md" disabled={busy} onPress={() => onAnswer(false)} />
+        <View style={{ gap: 2 }}>
+          <Button title="Turn on reminders" icon={BellGlyph} loading={busy} onPress={() => onAnswer(true)} />
+          <LinkButton title="Not now" onPress={() => onAnswer(false)} disabled={busy} />
         </View>
       }>
-      <View style={{ gap: 26 }}>
-        {next && <NextRingCard next={next} now={now} title="First alarm" />}
-        <View style={{ gap: 8 }}>
-          <Label>How early should it ring?</Label>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 10 }}>
-            {LEADS.map(l => {
-              const locked = !isPro && l !== 15
-              const on = lead === l
-              return (
-                <Press key={l} haptics={false} scale={0.95} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${l} minutes before${locked ? ', Pro' : ''}`}
-                  onPress={() => {
-                    if (locked) { Alert.alert('Comes with Pro', 'Free alarms ring 15 minutes before class. With Pro you can change this in Class alarms.'); return }
-                    haptic.select()
-                    onLead(l)
-                  }}
-                  style={{ flex: 1, height: 56, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
-                  <T v="headline" color={on ? c.onGreen : c.ink} maxFontSizeMultiplier={1.15} style={{ fontWeight: '700' }}>{l} min</T>
-                  {locked && <CrownIcon size={17} />}
-                </Press>
-              )
-            })}
-          </View>
+      <View style={{ gap: 10 }}>
+        <T v="footnote" color={c.ink3} center style={{ fontWeight: '600' }}>Remind me</T>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {LEADS.map(l => {
+            const locked = !isPro && l !== 15
+            const on = lead === l
+            return (
+              <Press key={l} onPress={() => {
+                if (locked) {
+                  Alert.alert('15-minute Free default', 'Custom 30 and 60 minute alarm lead times unlock with Dormosaur Pro.')
+                  return
+                }
+                haptic.select()
+                onLead(l)
+              }} scale={0.95} accessibilityState={{ selected: on }} accessibilityLabel={locked ? `${l} minutes before, Pro` : `${l} minutes before`}
+                style={{ flex: 1, paddingVertical: 14, borderRadius: radius.md, alignItems: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                {on && <Liquid small round={radius.md} />}
+                <T v="title3" color={on ? c.onGreen : locked ? c.ink3 : c.ink}>{l}</T>
+                <T v="caption" color={on ? c.onGreen : c.ink2}>min before</T>
+                {locked && <View style={{ marginTop: 4 }}><ProPill /></View>}
+              </Press>
+            )
+          })}
         </View>
       </View>
     </OnboardingFrame>
@@ -252,43 +332,35 @@ function ReminderStep({ lead, isPro, onLead, onAnswer, onBack, busy }: { lead: A
 // ─── 6. Done ─────────────────────────────────────────────────────────────────
 
 function DoneStep({ lead, onFinish, busy }: { lead: Alarm['lead'] | null; onFinish: () => void; busy: boolean }) {
-  const { c } = useTheme()
-  const insets = useSafeAreaInsets()
   const { classes, profile } = useApp()
-  const now = useNow(60000)
   const days = DAYS.filter(day => classesOn(classes, day).length).length
   const next = nextClass(classes)
+  const parts = classes.length
+    ? [
+        `${count(classes.length, 'class', 'classes')} across ${count(days, 'day', 'days')}.`,
+        next ? `Next: ${dayOf(next.startsAt)} ${formatTime(next.entry.start)}.` : '',
+        lead ? `${lead}-min heads-up.` : '',
+      ]
+    : ['Add your classes any time with the + button.']
   const first = profile?.name?.split(/\s+/)[0]
 
   return (
-    <ScrollView style={{ backgroundColor: c.grouped }} contentContainerStyle={{ flexGrow: 1 }} bounces={false} showsVerticalScrollIndicator={false}>
-      <CampusHero now={now} party mood="cheer" lines={['We did it!', 'See you in class!']} />
-      <View style={{ paddingHorizontal: 20, paddingTop: 44, paddingBottom: Math.max(insets.bottom, 10) + 8, gap: 22 }}>
-        <Animated.View entering={rise(1)}>
-          <T v="largeTitle" center accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>{first ? `You’re all set, ${first}` : 'You’re all set'}</T>
-        </Animated.View>
-        <Animated.View entering={rise(2)}>
-          {classes.length ? (
-            <Panel>
-              <Fact icon={<StudyIcon size={34} />} text={`${count(classes.length, 'class', 'classes')}, ${count(days, 'day', 'days')} a week`} />
-              {next && <Fact icon={<ClassChangeIcon size={34} />} text={`Next class ${next.startsAt.toDateString() === now.toDateString() ? 'today' : DAY_NAMES[dayOf(next.startsAt)]}, ${formatTime(next.entry.start)}`} />}
-              <Fact icon={<AlarmIcon size={34} />} text={lead ? `Alarms ${lead} min before class` : 'Alarms are off for now'} last />
-            </Panel>
-          ) : <T v="body" color={c.ink2} center>Add your classes any time with the + button.</T>}
-        </Animated.View>
-        <Animated.View entering={rise(3)}><Button title="Go to Today" loading={busy} onPress={onFinish} /></Animated.View>
-      </View>
-    </ScrollView>
+    <OnboardingFrame step={TOTAL} total={TOTAL} centered
+      hero={<Dormo mood="cheer" size={180} lines={['We did it!', 'See you in class!']} />}
+      title={first ? `You're all set, ${first}!` : "You're all set!"} sub={parts.filter(Boolean).join(' ')}
+      footer={<Button title="Go to Today" loading={busy} onPress={onFinish} />} />
   )
 }
 
-function Fact({ icon, text, last }: { icon: ReactNode; text: string; last?: boolean }) {
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function LinkButton({ title, onPress, disabled }: { title: string; onPress: () => void; disabled?: boolean }) {
   const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
-      {icon}
-      <View style={{ flex: 1, minHeight: 58, justifyContent: 'center', paddingVertical: 10, paddingRight: 16, borderBottomWidth: last ? 0 : 1, borderColor: c.line }}><T v="headline">{text}</T></View>
-    </View>
+    <Pressable onPress={() => { haptic.select(); onPress() }} disabled={disabled} accessibilityRole="button" hitSlop={6}
+      style={{ alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 20, opacity: disabled ? 0.4 : 1 }}>
+      <T v="callout" color={c.ink2} style={{ fontWeight: '600' }}>{title}</T>
+    </Pressable>
   )
 }
 

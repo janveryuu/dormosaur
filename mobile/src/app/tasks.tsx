@@ -11,6 +11,7 @@ import type { Deadline } from '@/lib/repo'
 import { clockOf, relativeDue, splitDuration } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { Button, Empty, NavHeader, Panel, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { TASK_TYPES, TaskRow, useNow } from '@/ui/blocks'
 import { ChevronDown, ChevronRight } from '@/ui/icons'
 import { PlusIcon, ScanIcon } from '@/ui/icons/dormo-icons'
@@ -148,7 +149,8 @@ function DayCell({ date, tasks, today, on, onPress }: { date: Date; tasks: Deadl
       accessibilityLabel={`${date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}, ${n ? `${n} due` : 'nothing due'}`}
       style={{ flex: 1, alignItems: 'center', gap: 4, minHeight: 64 }}>
       <T v="caption" color={today ? c.green : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</T>
-      <View style={{ width: 36, height: 36, borderRadius: doom ? 4 : 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : today ? c.greenSoft : 'transparent' }}>
+      <View style={{ width: 36, height: 36, borderRadius: doom ? 4 : 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.jewel : today ? c.greenSoft : 'transparent' }}>
+        {on && <Liquid small />}
         <T v="headline" color={on ? c.onGreen : today ? c.green : n ? c.ink : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontVariant: ['tabular-nums'], fontWeight: n || today ? '700' : '500' }}>{date.getDate()}</T>
       </View>
       <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>

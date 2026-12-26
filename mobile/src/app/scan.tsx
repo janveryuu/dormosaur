@@ -15,6 +15,7 @@ import { formatRange } from '@/lib/time'
 import { prepareFile, prepareImage } from '@/lib/upload'
 import { useApp } from '@/state/app'
 import { Button, Field, NavHeader, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { DayDots } from '@/ui/blocks'
 import { PeekingDormo } from '@/ui/campus'
 import { ResetGlyph } from '@/ui/icons/dormo-icons'
@@ -265,7 +266,8 @@ function ClassReview({ d, i, open, onOpen, onToggle, onChange }: {
             return (
               <Press key={day} scale={0.88} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={day} accessibilityState={{ selected: on }}
                 onPress={() => onChange({ days: on ? d.days.filter(x => x !== day) : DAYS.filter(x => x === day || d.days.includes(x)) }, ['days'])}
-                style={{ width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
+                style={{ width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                {on && <Liquid small />}
                 <T v="footnote" color={on ? c.onGreen : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontWeight: '700' }}>{day.slice(0, 2)}</T>
               </Press>
             )

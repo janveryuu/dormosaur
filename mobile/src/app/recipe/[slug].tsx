@@ -11,10 +11,11 @@ import { addGroceryIngredients, spokenAmount } from '@/lib/kitchen'
 import { formatRecipeTime, recipeBySlug, type Recipe } from '@/lib/recipes'
 import { useApp } from '@/state/app'
 import { Empty, NavHeader, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { useColumnWidth } from '@/ui/campus'
 import { useSheet } from '@/ui/docked-header'
 import { Check, ChevronLeft } from '@/ui/icons'
-import { BasketIcon, BowlGlyph, ClockGlyph, CoinGlyph, DoneIcon, KitchenTab, type TabIcon } from '@/ui/icons/dormo-icons'
+import { BasketIcon, BowlGlyph, ClockGlyph, CoinGlyph, DoneIcon, KitchenTab, type DuoIcon } from '@/ui/icons/dormo-icons'
 import { CookMode, displayCountdown, phaseText, StepTimer, useIngredientChecklist, useKitchenTimers } from '@/ui/kitchen-cook'
 
 export default function RecipeDetail() {
@@ -116,7 +117,7 @@ function RecipeScreen({ recipe, storageKey }: { recipe: Recipe; storageKey: stri
                 <Press key={index} scale={0.98} disabled={!checklist.ready} onPress={() => { checklist.toggle(index); setGrocery('') }}
                   accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${ingredient.name}, ${spokenAmount(ingredient.amount, ingredient.unit)}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 }}>
-                  <View style={{ width: 26, height: 26, borderRadius: doom ? 4 : 13, borderWidth: 2, borderColor: on ? c.green : c.ink3, backgroundColor: on ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 26, height: 26, borderRadius: doom ? 4 : 13, borderWidth: 2, borderColor: on ? c.green : c.ink3, backgroundColor: on ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     {on && <Check size={15} color={c.onGreen} strokeWidth={3.2} />}
                   </View>
                   <View style={{ flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: index === recipe.ingredients.length - 1 ? 0 : 1, borderColor: c.line }}>
@@ -188,7 +189,8 @@ function RecipeScreen({ recipe, storageKey }: { recipe: Recipe; storageKey: stri
       <View {...hidden} pointerEvents={cooking ? 'none' : 'box-none'} style={{ position: 'absolute', width: '100%', maxWidth: 700, alignSelf: 'center', bottom: 0 }}>
         <LinearGradient pointerEvents="none" colors={[sheet + '00', sheet]} locations={[0, 0.42]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <Press onPress={() => setCookStep(active?.i ?? 0)} scale={0.97} accessibilityLabel={active ? `Back to step ${active.i + 1}` : 'Start cooking'}
-          style={{ marginHorizontal: 20, marginTop: 26, marginBottom: Math.max(insets.bottom, 10) + 8, height: 58, borderRadius: radius.pill, backgroundColor: c.green, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          style={{ marginHorizontal: 20, marginTop: 26, marginBottom: Math.max(insets.bottom, 10) + 8, height: 58, borderRadius: radius.pill, backgroundColor: c.jewel, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          <Liquid />
           <KitchenTab size={24} color={c.onGreen} />
           <T v="headline" color={c.onGreen} maxFontSizeMultiplier={1.2} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{active ? `Back to step ${active.i + 1}, ${displayCountdown(active.timer!.seconds)}` : 'Start cooking'}</T>
         </Press>
@@ -209,7 +211,7 @@ function Heading({ title, note }: { title: string; note: string }) {
   )
 }
 
-function Fact({ icon: Icon, value, label, divided }: { icon: TabIcon; value: string; label: string; divided?: boolean }): ReactNode {
+function Fact({ icon: Icon, value, label, divided }: { icon: DuoIcon; value: string; label: string; divided?: boolean }): ReactNode {
   const { c } = useTheme()
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, alignItems: 'center', gap: 5, borderLeftWidth: divided ? 1 : 0, borderColor: c.line }}>

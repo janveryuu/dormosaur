@@ -28,10 +28,9 @@ import { BottomSheet } from '@/ui/bottom-sheet'
 import { AvatarStack, FriendAvatar } from '@/ui/friend-avatar'
 import { notice } from '@/ui/notice'
 import { InviteCardSheet } from '@/ui/invite-card'
-import { PlaceScene, usePlaceInk } from '@/ui/place'
 import { Check, X } from '@/ui/icons'
 import {
-  AddFriendGlyph, CopyGlyph, DinnerIcon, DoneIcon, HangoutIcon, HiddenGlyph, InviteIcon, KeyIcon, LockGlyph, MoreGlyph, OfflineGlyph, PlusIcon, QrGlyph, SendGlyph, StudyIcon, TimerGlyph,
+  AddFriendGlyph, CopyGlyph, DinnerIcon, DoneIcon, FreeIcon, HangoutIcon, HiddenGlyph, InviteIcon, KeyIcon, LockGlyph, MoreGlyph, OfflineGlyph, PlusIcon, QrGlyph, SendGlyph, StudyIcon, TimerGlyph,
 } from '@/ui/icons/dormo-icons'
 
 const ACTIVITIES: { name: Activity; Icon: (p: { size?: number }) => ReactNode; line: string }[] = [
@@ -267,25 +266,24 @@ function Heading({ title, note }: { title: string; note?: string }) {
   )
 }
 
-/** Your free time today, in the canteen, and the one switch that shares it. */
+/** Your free time today, and the one switch that shares it. */
 function Hero({ shared, open, friendsFree, busy, disabled, onToggle }: { shared: boolean; open: number; friendsFree: string[]; busy: boolean; disabled: boolean; onToggle: (on: boolean) => void }) {
-  const { c, doom } = useTheme()
-  const { ink, soft } = usePlaceInk()
+  const { c } = useTheme()
   const hours = Math.floor(open / 2)
   const amount = open ? [hours ? `${hours}h` : '', open % 2 ? '30m' : ''].filter(Boolean).join(' ') : 'Booked'
-  const big = amount.length > 6 ? 30 : amount.length > 3 ? 35 : 46
+  const big = amount.length > 6 ? 38 : 48
   const who = friendsFree.length > 1 ? `${friendsFree.length} friends are free now` : friendsFree.length ? `${friendsFree[0]} is free now` : 'in the next 24 hours'
   return (
     <Panel level={2} style={{ overflow: 'hidden' }}>
-      <View accessible accessibilityLabel={`Your free time: ${amount}, ${who}`} style={{ minHeight: doom ? 0 : 176, justifyContent: 'center', overflow: 'hidden' }}>
-        {!doom && <PlaceScene place="canteen" />}
-        {!doom && <Image source={require('@/assets/mascots/dormosaur-welcome.webp')} style={{ position: 'absolute', right: -2, bottom: -10, width: 158, height: 158 }} contentFit="contain" accessible={false} />}
-        <View style={{ padding: 20, paddingRight: doom ? 20 : 144 }}>
-          <T v="subhead" color={soft} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>Your free time</T>
-          <T color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1} style={{ fontSize: big, lineHeight: Math.round(big * 1.24), fontWeight: '800', letterSpacing: big * -0.033, fontVariant: ['tabular-nums'] }}>{amount}</T>
-          <T v="subhead" color={ink} numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>{who}</T>
+      <View accessible accessibilityLabel={`Your free time: ${amount}, ${who}`} style={{ padding: 22, paddingBottom: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="subhead" color={c.ink2} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>Your free time</T>
+          <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1} style={{ fontSize: big, lineHeight: Math.round(big * 1.24), fontWeight: '800', letterSpacing: big * -0.027, fontVariant: ['tabular-nums'] }}>{amount}</T>
+          <T v="subhead" color={c.ink2} numberOfLines={2} maxFontSizeMultiplier={1.2}>{who}</T>
         </View>
+        <FreeIcon size={46} />
       </View>
+      <View style={{ height: 1, marginHorizontal: 22, backgroundColor: c.line }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingLeft: 20, paddingRight: 16, backgroundColor: c.card }}>
         <View style={{ flex: 1, gap: 1 }}>
           <T v="headline">Share my free time</T>
@@ -423,7 +421,7 @@ function BreakCard({ slot, people, onPress }: { slot: number; people: Friend[]; 
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <AvatarStack people={people} size={34} />
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }}>
           <PlusIcon size={18} color={c.onGreen} />
         </View>
       </View>
@@ -514,7 +512,7 @@ function InviteSheet({ slot, friends, onClose, onSend, busy }: { slot: number | 
                 <T v="headline">{a.name}</T>
                 <T v="subhead" color={c.ink2}>{a.line}</T>
               </View>
-              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 2, borderColor: c.fillStrong, backgroundColor: on ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 2, borderColor: c.fillStrong, backgroundColor: on ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 {on && <Check size={14} color={c.onGreen} strokeWidth={3} />}
               </View>
             </Press>

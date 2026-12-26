@@ -11,6 +11,12 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   // dialog would silently vanish in the browser. Use the browser dialogs notice() uses.
   Alert.alert = notice
 
+  // Browsers paint filled-in details pale blue. Keep the field's own colour.
+  // And stack icons in the order they're written, as phones do, so they stay above the glass behind them.
+  const css = document.createElement('style')
+  css.textContent = 'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{transition:background-color 100000s 0s,color 100000s 0s;-webkit-text-fill-color:var(--ink,currentcolor);caret-color:var(--ink,currentcolor)}svg{position:relative}'
+  document.head.appendChild(css)
+
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault()
     installPrompt.event = e as InstallEvent

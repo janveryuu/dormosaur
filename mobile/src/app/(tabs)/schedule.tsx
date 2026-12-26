@@ -12,9 +12,9 @@ import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
 import { Button, Empty, Press, Segmented, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
-import { CampusScene, CampusStatusBar, useColumnWidth, useSkyInk } from '@/ui/campus'
+import { useColumnWidth } from '@/ui/campus'
 import { Check, ChevronRight } from '@/ui/icons'
-import { ChangesGlyph, PinGlyph, ScanGlyph, SearchGlyph, TeacherGlyph, type TabIcon } from '@/ui/icons/dormo-icons'
+import { ChangesGlyph, PinGlyph, ScanGlyph, SearchGlyph, TeacherGlyph, type DuoIcon } from '@/ui/icons/dormo-icons'
 import { displayName } from '@/ui/next-card'
 import { DockSearch, DockedHeader, RoundButton, SHUT, useSheet } from '@/ui/docked-header'
 import { DAY_NAMES, DayStrip, weekDates } from '@/ui/schedule-header'
@@ -43,7 +43,6 @@ export default function Schedule() {
   const { life } = useLife()
   const now = useNow(30000)
   const today = dayOf(now)
-  const sky = useSkyInk(now)
   const [view, setView] = useState<'week' | 'day'>('week')
   const [day, setDay] = useState<string>(today)
   const [q, setQ] = useState<string | null>(null)
@@ -75,7 +74,7 @@ export default function Schedule() {
   function show(next: 'week' | 'day', d?: string) {
     if (d) setDay(d)
     setView(next)
-    // Keep the banner where it is, but start the new view from its top.
+    // Keep the title where it is, but start the new view from its top.
     if (scroll.get() > SHUT) page.current?.scrollTo({ y: SHUT, animated: false })
   }
   function find() {
@@ -114,8 +113,7 @@ export default function Schedule() {
         )}
       </Animated.ScrollView>
 
-      <DockedHeader title="Schedule" eyebrow={`${shortDate(week[0].date)} – ${shortDate(week[6].date)}`} line={line} {...sky} scene={<CampusScene now={now} scroll={scroll} far />} scroll={scroll} hiding={pulling} onHeight={setHeaderH}
-        art={require('@/assets/images/student-dormosaur.webp')} artLabel="Dormo, holding up your class calendar. Tap to make him duck.">
+      <DockedHeader title="Schedule" eyebrow={`${shortDate(week[0].date)} – ${shortDate(week[6].date)}`} line={line} scroll={scroll} onHeight={setHeaderH}>
         {regular.length > 0 && (
           <>
             <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }}>
@@ -136,7 +134,6 @@ export default function Schedule() {
           </>
         )}
       </DockedHeader>
-      <CampusStatusBar scroll={scroll} now={now} edge={SHUT} color={sheet} />
     </View>
   )
 }
@@ -348,7 +345,7 @@ function ClassCard({ entry: e, nowMin, next, tag }: { entry: ClassEntry; nowMin:
   )
 }
 
-const Fact = ({ icon: Icon, text, color, bold }: { icon: TabIcon; text: string; color: string; bold?: boolean }) => (
+const Fact = ({ icon: Icon, text, color, bold }: { icon: DuoIcon; text: string; color: string; bold?: boolean }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}><Icon size={16} color={color} /><T v="footnote" color={color} numberOfLines={1} style={{ flexShrink: 1, fontWeight: bold ? '700' : '500' }}>{text}</T></View>
 )
 

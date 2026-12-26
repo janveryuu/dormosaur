@@ -8,9 +8,11 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect, useState } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { FACES } from '@/design/font'
 import { ThemeProvider, useTheme } from '@/design/theme'
 import { SeasonScenes } from '@/event/scenes'
 import { SeasonProvider } from '@/event/season'
+import { ThemeChange } from '@/event/theme-change'
 import { AppProvider, useApp } from '@/state/app'
 import { AnimatedSplash } from '@/ui/splash'
 import { UpdatePrompt } from '@/ui/update-prompt'
@@ -20,8 +22,9 @@ SplashScreen.preventAutoHideAsync()
 function Routes() {
   const { ready, demo, session, profile } = useApp()
   const { c, dark } = useTheme()
-  // Only event titles use it, and they fall back to the system font until it is in.
-  useFonts({ Jacquard24: require('@/assets/event/Jacquard24.ttf') })
+  // The splash covers the wait, so words never change shape on screen. If a font fails, the system font steps in.
+  const [fonts, fontError] = useFonts({ ...FACES, Jacquard24: require('@/assets/event/Jacquard24.ttf') })
+  const set = ready && (fonts || !!fontError)
   const signedIn = demo || !!session
   const onboarded = demo || !!profile?.onboarding_completed
 
@@ -30,9 +33,9 @@ function Routes() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bg).catch(() => {})
   }, [c.bg])
-  const overlay = splash && <AnimatedSplash ready={ready} onDone={() => setSplash(false)} />
-  // Same tree shape before and after `ready`, so the splash never remounts mid-animation.
-  if (!ready)
+  const overlay = splash && <AnimatedSplash ready={set} onDone={() => setSplash(false)} />
+  // Same tree shape before and after `set`, so the splash never remounts mid-animation.
+  if (!set)
     return (
       <>
         {null}
@@ -103,6 +106,7 @@ function Routes() {
       </>
       {overlay}
       {!splash && signedIn && onboarded && <SeasonScenes />}
+      {!splash && signedIn && onboarded && <ThemeChange />}
       {!splash && <UpdatePrompt />}
     </>
   )
