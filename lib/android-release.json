@@ -1,16 +1,17 @@
 {
-  "versionName": "1.2.0",
-  "versionCode": 5,
+  "versionName": "1.3.0",
+  "versionCode": 6,
   "minVersionCode": 1,
-  "fileName": "dormosaur-v1.2.0.apk",
-  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.2.0/dormosaur-v1.2.0.apk",
-  "sha256": "5e61104831abb5e14c9a85cdca605604db8ffa84f07ae857069c4d99733f055b",
-  "sizeBytes": 113405861,
+  "fileName": "dormosaur-v1.3.0.apk",
+  "url": "https://github.com/janveryuu/dormosaur/releases/download/v1.3.0/dormosaur-v1.3.0.apk",
+  "sha256": "1a2a9511252e1d0e57fd08adef23e7902c625d9be64bbc18caa8885a1ca3edde",
+  "sizeBytes": 114581693,
   "minAndroid": "8",
-  "releasedAt": "2026-12-23T15:53:12.058Z",
+  "releasedAt": "2026-12-26T14:30:23.206Z",
   "notes": [
-    "Opens faster and runs smoother.",
-    "Your saved schedule, tasks and meals now open offline.",
-    "Fixes for lists changed on two devices at once."
+    "A calmer new look with clear glass and new icons.",
+    "Class alarms ring at the exact minute.",
+    "Switch between the original and Doomosaur themes in Settings.",
+    "Kitchen, Schedule, Tasks, Scan and Copilot redesigned."
   ]
 }
