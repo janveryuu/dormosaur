@@ -224,10 +224,8 @@ function Item({ icon: Icon, title, onPress, last, destructive }: { icon: DuoIcon
   const tint = destructive ? c.danger : c.icon
   return (
     <Press onPress={onPress} scale={0.985} accessibilityLabel={title}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, gap: 14 }}>
-        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: destructive ? c.dangerSoft : c.fill, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon size={21} color={tint} />
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 18, gap: 16 }}>
+        <Icon size={25} color={tint} />
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingRight: 14, borderBottomWidth: last ? 0 : 0.5, borderColor: c.line }}>
           <T v="body" color={destructive ? c.danger : c.ink} style={{ flex: 1, fontWeight: '500' }}>{title}</T>
           {!destructive && <ChevronRight size={18} color={c.ink3} />}
