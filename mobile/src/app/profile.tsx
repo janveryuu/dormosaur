@@ -218,7 +218,7 @@ function Choice({ icon: Icon, title, sub, on, onPress }: { icon: DuoIcon; title:
     <Press onPress={() => { haptic.select(); onPress() }} scale={0.96} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={title}
       style={{ flex: 1, padding: 14, gap: 8, borderRadius: radius.lg, backgroundColor: on ? c.greenSoft : c.fill, borderWidth: 1.5, borderColor: on ? c.green : 'transparent' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Icon size={32} color={on ? c.green : c.ink2} />
+        <Icon size={32} color={on ? c.icon : c.icon2} />
         <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? c.green : c.ink3, backgroundColor: on ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
           {on && <Check size={12} color={c.onGreen} strokeWidth={3.5} />}
         </View>

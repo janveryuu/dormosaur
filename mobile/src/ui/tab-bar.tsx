@@ -7,7 +7,7 @@ import { face } from '@/design/font'
 import { elevation, useTheme } from '@/design/theme'
 import { Plate } from '@/event/pieces'
 import { Press, haptic } from './index'
-import { Liquid, glow } from './liquid'
+import { ClearLiquid, glow } from './liquid'
 import { CalendarTab, HomeTab, KitchenTab, PlusIcon, SettingsTab, type DuoIcon } from './icons/dormo-icons'
 
 const ICONS: Record<string, { icon: DuoIcon; label: string }> = {
@@ -48,10 +48,10 @@ export function TabBar({ state }: Props) {
                 <Pressable accessibilityRole="tab" accessibilityLabel={meta.label} accessibilityState={{ selected: on }}
                   onPress={() => { if (!on) { haptic.select(); router.navigate(`/${r.name}` as never) } }}
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: doom ? 2 : 26, backgroundColor: on ? c.greenSoft : 'transparent', paddingHorizontal: 8 }}>
-                  <meta.icon color={on ? c.green : c.ink2} />
+                  <meta.icon color={on ? c.icon : c.icon2} />
                   {on && (
                     <Animated.Text entering={FadeIn.duration(180)} allowFontScaling maxFontSizeMultiplier={1.2} numberOfLines={1}
-                      style={{ fontSize: 13, ...face('700'), color: c.green, flexShrink: 1 }}>{meta.label}</Animated.Text>
+                      style={{ fontSize: 13, ...face('700'), color: doom ? c.green : c.ink, flexShrink: 1 }}>{meta.label}</Animated.Text>
                   )}
                 </Pressable>
               </Animated.View>
@@ -60,10 +60,10 @@ export function TabBar({ state }: Props) {
         </View>,
         { flex: 1, borderRadius: 32 },
       )}
-      <Press onPress={() => router.push('/add')} accessibilityLabel="Add" scale={0.88} style={doom ? undefined : [{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+      <Press onPress={() => router.push('/add')} accessibilityLabel="Add" scale={0.88} style={doom ? undefined : [{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
         {doom
           ? <Plate metal="iron"><View style={{ width: 58, height: 60, alignItems: 'center', justifyContent: 'center' }}><PlusIcon size={27} color={c.green} /></View></Plate>
-          : <><Liquid /><PlusIcon size={27} color={c.onGreen} /></>}
+          : <><ClearLiquid /><PlusIcon size={27} /></>}
       </Press>
     </View>
   )

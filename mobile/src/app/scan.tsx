@@ -133,7 +133,7 @@ export default function Scan() {
     const blocked = chosen.filter(incomplete).length
     return (
       <View style={{ flex: 1, backgroundColor: c.grouped }}>
-        <NavHeader title="Review" right={<Press onPress={() => setPhase({ k: 'pick' })} accessibilityLabel="Scan again" hitSlop={4} scale={0.9} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ResetGlyph size={21} color={c.ink2} /></Press>} />
+        <NavHeader title="Review" right={<Press onPress={() => setPhase({ k: 'pick' })} accessibilityLabel="Scan again" hitSlop={4} scale={0.9} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ResetGlyph size={21} color={c.icon2} /></Press>} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 26, paddingBottom: 150 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <Animated.View entering={rise(0)} style={{ gap: 4, paddingHorizontal: 4 }}>
             <T v="title1" accessibilityRole="header">{phase.found.length} {phase.found.length === 1 ? 'class' : 'classes'} found</T>

@@ -215,7 +215,7 @@ function Fact({ icon: Icon, value, label, divided }: { icon: DuoIcon; value: str
   const { c } = useTheme()
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, alignItems: 'center', gap: 5, borderLeftWidth: divided ? 1 : 0, borderColor: c.line }}>
-      <Icon size={25} color={c.green} />
+      <Icon size={25} />
       <View style={{ alignItems: 'center' }}>
         <T v="headline" maxFontSizeMultiplier={1.2} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</T>
         <T v="caption" color={c.ink2} maxFontSizeMultiplier={1.2}>{label}</T>

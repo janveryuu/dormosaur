@@ -288,7 +288,7 @@ function DayView({ day, date, classes, regular, changes, isToday, nowMin, onToda
       {off.map(({ e, x }) => (
         <Press key={e.id} onPress={() => router.push({ pathname: '/changes', params: { id: e.id, date: x.date } })} scale={0.985} accessibilityLabel={`${e.code || e.subject}, ${offLabel(x)}. Review`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: dark ? c.card : c.fill }}>
-          <ChangesGlyph size={22} color={c.ink2} />
+          <ChangesGlyph size={22} color={c.icon2} />
           <T v="headline" color={c.ink2} numberOfLines={1} style={{ flex: 1, textDecorationLine: x.cancel ? 'line-through' : 'none' }}>{e.code || e.subject}</T>
           <T v="footnote" color={x.cancel ? c.danger : c.ink2} style={{ fontWeight: '700' }}>{offLabel(x)}</T>
         </Press>
@@ -383,7 +383,7 @@ function ChangesEntry({ count }: { count: number }) {
   return (
     <Press onPress={() => router.push('/changes')} scale={0.98} accessibilityLabel={count ? `${count} upcoming class changes. Review` : 'Class moved or cancelled? Mark it for one day.'}
       style={[{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingVertical: 12, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: dark ? 1 : 0, borderColor: c.line }, elevation(c, 2)]}>
-      <ChangesGlyph size={30} color={c.green} />
+      <ChangesGlyph size={30} />
       <View style={{ flex: 1, gap: 1 }}>
         <T v="headline">{count ? `${count} upcoming ${count === 1 ? 'change' : 'changes'}` : 'Class moved or cancelled?'}</T>
         <T v="footnote" color={c.ink2}>{count ? 'Review or undo' : 'Mark it for one day only'}</T>

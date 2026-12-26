@@ -286,7 +286,7 @@ function Row({ icon: Icon, label, right, ref, ...rest }: TextInputProps & { icon
   const [focus, setFocus] = useState(false)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 18 }}>
-      <Icon size={24} color={focus ? c.green : c.ink2} />
+      <Icon size={24} color={focus ? c.icon : c.icon2} />
       <View style={{ flex: 1, marginLeft: 16 }}>
         <T v="caption" color={focus ? c.green : c.ink2} maxFontSizeMultiplier={1.15} style={{ position: 'absolute', top: 12 }} accessibilityElementsHidden importantForAccessibility="no">{label}</T>
         <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={c.ink3} selectionColor={c.green} maxFontSizeMultiplier={1.2} {...rest}

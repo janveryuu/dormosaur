@@ -181,7 +181,7 @@ export default function Pay() {
                     <T v="title3" color={c.greenInk} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, letterSpacing: refReady ? 1 : 0, fontVariant: ['tabular-nums'] }}>{ref}</T>
                     {refReady && (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        {copied ? <Check size={18} color={c.green} strokeWidth={3.2} /> : <CopyGlyph size={20} color={c.green} />}
+                        {copied ? <Check size={18} color={c.green} strokeWidth={3.2} /> : <CopyGlyph size={20} />}
                         <T v="subhead" color={c.green} style={{ fontWeight: '700' }}>{copied ? 'Copied' : 'Copy'}</T>
                       </View>
                     )}

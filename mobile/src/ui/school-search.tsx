@@ -19,7 +19,7 @@ export function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { qu
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: c.fill }}>
-        <SearchGlyph size={21} color={c.ink2} />
+        <SearchGlyph size={21} color={c.icon2} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search your school" placeholderTextColor={c.ink2} autoFocus={autoFocus}
           autoCorrect={false} returnKeyType="search" accessibilityLabel="Search your school" selectionColor={c.green} maxLength={120}
           style={inAllo({ flex: 1, minWidth: 0, fontSize: 17, color: c.ink })} />
@@ -34,7 +34,7 @@ export function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { qu
         <Press onPress={() => onPick(typed)} scale={0.98} accessibilityLabel={`Use ${typed} as my school`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md }}>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <PlusIcon size={20} color={c.green} />
+            <PlusIcon size={20} />
           </View>
           <T v="callout" color={c.green} style={{ flex: 1, fontWeight: '600' }} numberOfLines={2}>Use “{typed}”</T>
         </Press>

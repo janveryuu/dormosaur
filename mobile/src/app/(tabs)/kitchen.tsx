@@ -179,7 +179,7 @@ function Plan({ now }: { now: Date }) {
               <Press key={meal} onPress={() => locked ? openPaywall('meal_plan') : router.push({ pathname: '/meal-pick', params: { day, meal } })} scale={0.95}
                 accessibilityLabel={recipe ? `${DAY_NAMES[day]} ${meal}, ${recipe.title}. Change` : `Add ${DAY_NAMES[day]} ${meal}`} style={{ flex: 1, gap: 7 }}>
                 <View style={{ aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-                  {recipe ? <Image source={recipe.image} placeholder={recipe.placeholder} style={{ width: '100%', height: '100%' }} contentFit="cover" placeholderContentFit="cover" transition={150} /> : <PlusIcon size={24} color={c.green} />}
+                  {recipe ? <Image source={recipe.image} placeholder={recipe.placeholder} style={{ width: '100%', height: '100%' }} contentFit="cover" placeholderContentFit="cover" transition={150} /> : <PlusIcon size={24} />}
                 </View>
                 <View style={{ gap: 1, minHeight: 52 }}>
                   <T v="caption" color={c.ink2}>{meal}</T>
@@ -275,7 +275,7 @@ function Grocery({ onPlan }: { onPlan: () => void }) {
         {mealPlan.length > 0 && (
           <Press onPress={fromPlan} scale={0.98} accessibilityLabel={isPro ? 'Add ingredients from this week’s meal plan' : 'Add ingredients from the next 3 days of your meal plan'}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 18, borderRadius: radius.lg, backgroundColor: c.greenSoft }}>
-            <CalendarTab size={27} color={c.green} />
+            <CalendarTab size={27} />
             <View style={{ flex: 1, gap: 1 }}>
               <T v="headline">Add from your meal plan</T>
               <T v="footnote" color={c.ink2}>{isPro ? 'Ingredients for the whole week' : 'Ingredients for the next 3 days'}</T>
@@ -311,7 +311,7 @@ function Grocery({ onPlan }: { onPlan: () => void }) {
                   </View>
                 </Press>
                 <Press onPress={() => saveGrocery(current => current.filter(row => row.id !== item.id))} accessibilityLabel={`Remove ${name}`} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <TrashGlyph size={20} color={c.ink2} />
+                  <TrashGlyph size={20} color={c.icon2} />
                 </Press>
               </Animated.View>
             )

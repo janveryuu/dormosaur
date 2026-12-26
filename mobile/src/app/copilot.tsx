@@ -95,7 +95,7 @@ export default function Copilot() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <NavHeader title="Ask Dormo" right={messages.length > 0 ? (
         <Press onPress={() => { setMessages([]); setLimited(false) }} disabled={busy} hitSlop={4} scale={0.9} accessibilityLabel="New chat" style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}>
-          <NewChatGlyph size={23} color={c.ink2} />
+          <NewChatGlyph size={23} color={c.icon2} />
         </Press>
       ) : undefined} />
       <FlatList
@@ -119,7 +119,7 @@ export default function Copilot() {
               <T v="callout" selectable style={{ lineHeight: 24 }}>{item.content}</T>
               {item.retryText && (
                 <Press onPress={() => void send(item.retryText!, true)} hitSlop={6} accessibilityLabel="Try again" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingLeft: 12, paddingRight: 16, borderRadius: radius.pill, backgroundColor: c.fill }}>
-                  <ResetGlyph size={18} color={c.ink2} />
+                  <ResetGlyph size={18} color={c.icon2} />
                   <T v="subhead" style={{ fontWeight: '600' }}>Try again</T>
                 </Press>
               )}

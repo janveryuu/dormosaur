@@ -18,6 +18,9 @@ const light = {
   ink: '#0F2A1C',
   ink2: '#4A5F53',
   ink3: '#86998D',
+  /** Icons are graphite, never green. Green is for things you press. */
+  icon: '#1C2320',
+  icon2: '#6D7370',
   green: '#1F8F57',
   /** Anything green you can press. Drawn as liquid glass, see ui/liquid. */
   jewel: '#16824D',
@@ -47,6 +50,8 @@ const dark: typeof light = {
   ink: '#F4F7F5',
   ink2: '#A6B1AA',
   ink3: '#6A746E',
+  icon: '#F1F4F2',
+  icon2: '#9DA3A0',
   green: '#3DD68C',
   jewel: '#12804B',
   greenBright: '#5BE3A1',
@@ -76,6 +81,8 @@ const doom: typeof light = {
   ink: '#F3EFDF',
   ink2: '#C3CEC7',
   ink3: '#9DABA3',
+  icon: '#DDAF45',
+  icon2: '#C3CEC7',
   green: '#DDAF45',
   jewel: '#DDAF45',
   greenBright: '#FBE08A',

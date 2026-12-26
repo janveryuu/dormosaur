@@ -176,7 +176,7 @@ export function Chip({ label, on, onPress, icon: Icon }: { label: string; on?: b
     <Press onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} scale={0.94} accessibilityState={{ selected: on }}
       style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? c.jewel : c.fill }}>
       {on && <Liquid small />}
-      {Icon && <Icon size={17} color={on ? c.onGreen : c.ink2} strokeWidth={2.4} />}
+      {Icon && <Icon size={17} color={on ? c.onGreen : c.icon2} strokeWidth={2.4} />}
       <T v="subhead" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{label}</T>
     </Press>
   )

@@ -225,7 +225,7 @@ function Tile({ icon: Icon, title, sub, onPress, hero }: { icon: DuoIcon; title:
     <Press onPress={onPress} scale={0.96} accessibilityLabel={`${title}. ${sub}`}
       style={{ flex: 1, minHeight: 148, padding: 18, borderRadius: radius.lg, justifyContent: 'space-between', backgroundColor: hero ? c.jewel : c.greenSoft }}>
       {hero && <Liquid round={radius.lg} />}
-      <Icon size={36} color={hero ? c.onGreen : c.green} />
+      <Icon size={36} color={hero ? c.onGreen : c.icon} />
       <View style={{ gap: 2 }}>
         <T v="headline" color={fg} style={{ fontSize: 18, fontWeight: '700' }}>{title}</T>
         <T v="footnote" color={hero ? c.onGreen : c.ink2} style={{ opacity: hero ? 0.85 : 1 }}>{sub}</T>
@@ -278,7 +278,7 @@ function ReviewStep({ onBack, onNext }: { onBack?: () => void; onNext: () => voi
         {!classes.length && (
           <Press onPress={() => router.push('/class')} scale={0.98} accessibilityLabel="Add class"
             style={{ height: 96, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.fillStrong, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-            <PlusIcon size={20} color={c.ink2} />
+            <PlusIcon size={20} color={c.icon2} />
             <T v="headline" color={c.ink2}>Add class</T>
           </Press>
         )}

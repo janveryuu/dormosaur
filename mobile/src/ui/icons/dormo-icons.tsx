@@ -27,7 +27,7 @@ function soften(color: string, c: Palette) {
 
 const duo = (draw: (a: string, b: string) => ReactNode): DuoIcon => function Duo({ size = 26, color, quiet }) {
   const { c } = useTheme()
-  const main = color ?? c.green
+  const main = color ?? c.icon
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">{draw(main, quiet ?? soften(main, c))}</Svg>
 }
 const Line = ({ d, color, w = 2 }: { d: string; color: string; w?: number }) => <Path d={d} stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />

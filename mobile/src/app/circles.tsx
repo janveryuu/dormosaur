@@ -184,7 +184,7 @@ export default function Circles() {
           )}
           {!snap?.shared && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: radius.lg, backgroundColor: c.fill }}>
-              <HiddenGlyph size={24} color={c.ink2} />
+              <HiddenGlyph size={24} color={c.icon2} />
               <T v="subhead" color={c.ink2} style={{ flex: 1 }}>Turn on “Share my free time” to find breaks with friends.</T>
             </View>
           )}
@@ -214,7 +214,7 @@ export default function Circles() {
       </Animated.View>
 
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-        <LockGlyph size={17} color={c.ink2} />
+        <LockGlyph size={17} color={c.icon2} />
         <T v="footnote" color={c.ink2} style={{ flexShrink: 1 }}>
           Friends see your first name and free half-hours only. Never your classes.
         </T>
@@ -345,7 +345,7 @@ function CodeCard({ code, expires, onDone, onOpen, onCancel }: { code: string; e
     <Animated.View layout={layout} style={[{ backgroundColor: c.card, borderRadius: radius.xl, padding: 20, gap: 16 }, elevation(c, 2)]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T v="headline" style={{ flex: 1 }}>Your invite code</T>
-        <TimerGlyph size={18} color={c.ink2} />
+        <TimerGlyph size={18} color={c.icon2} />
         <T v="subhead" color={c.ink2} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>{text}</T>
       </View>
       <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }} accessibilityLabel={'Code ' + code.split('').join(' ')}>
@@ -486,7 +486,7 @@ function FriendRow({ friend: f, now, last, act }: { friend: Friend; now: number;
           }
           style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}
         >
-          <MoreGlyph size={22} color={c.ink2} />
+          <MoreGlyph size={22} color={c.icon2} />
         </Press>
       </View>
     </View>

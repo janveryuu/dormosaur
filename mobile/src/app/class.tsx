@@ -133,7 +133,7 @@ function Fact({ Icon, text }: { Icon: DuoIcon; text: string }) {
   const { c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
-      <Icon size={18} color={c.ink2} />
+      <Icon size={18} color={c.icon2} />
       <T v="subhead" numberOfLines={1} style={{ fontWeight: '600', flexShrink: 1 }}>{text}</T>
     </View>
   )

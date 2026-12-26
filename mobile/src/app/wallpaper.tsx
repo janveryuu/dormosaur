@@ -162,7 +162,7 @@ function WallpaperScreen() {
           <Button title={saved ? 'Saved' : previewing ? 'Unlock with Pro' : 'Save to Photos'} icon={saved ? Check : previewing ? LockGlyph : SaveGlyph} loading={busy === 'save'} disabled={!hasClasses || !!busy} onPress={save} style={{ flex: 1 }} />
           <Press onPress={() => setSharing(true)} disabled={!hasClasses || !!busy} accessibilityLabel="Share schedule" scale={0.9}
             style={[{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 2)]}>
-            <ShareGlyph size={25} color={c.green} />
+            <ShareGlyph size={25} />
           </Press>
         </View>
       </View>

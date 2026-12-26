@@ -221,11 +221,11 @@ function Toggle({ title, on, onChange, last }: { title: string; on: boolean; onC
 
 function Item({ icon: Icon, title, onPress, last, destructive }: { icon: DuoIcon; title: string; onPress: () => void; last?: boolean; destructive?: boolean }) {
   const { c } = useTheme()
-  const tint = destructive ? c.danger : c.green
+  const tint = destructive ? c.danger : c.icon
   return (
     <Press onPress={onPress} scale={0.985} accessibilityLabel={title}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, gap: 14 }}>
-        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: destructive ? c.dangerSoft : c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: destructive ? c.dangerSoft : c.fill, alignItems: 'center', justifyContent: 'center' }}>
           <Icon size={21} color={tint} />
         </View>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingRight: 14, borderBottomWidth: last ? 0 : 0.5, borderColor: c.line }}>

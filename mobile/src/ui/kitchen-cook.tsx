@@ -184,7 +184,7 @@ export function StepTimer({ timers, step, index }: { timers: KitchenTimers; step
         <Glyph size={20} color={ink} />
         <T v="subhead" color={ink} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{label}</T>
       </Press>
-      {timer && !over && <Press onPress={() => timers.reset(index)} accessibilityLabel="Reset timer" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><ResetGlyph size={20} color={c.ink2} /></Press>}
+      {timer && !over && <Press onPress={() => timers.reset(index)} accessibilityLabel="Reset timer" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><ResetGlyph size={20} color={c.icon2} /></Press>}
     </View>
   )
 }
@@ -217,7 +217,7 @@ function TimerRing({ timers, step, index }: { timers: KitchenTimers; step: Recip
           <Glyph size={22} color={c.greenInk} />
           <T v="headline" color={c.greenInk} style={{ fontWeight: '700' }}>{running ? 'Pause' : over ? 'Again' : timer ? 'Resume' : 'Start timer'}</T>
         </Press>
-        {timer && !over && <Press onPress={() => timers.reset(index)} accessibilityLabel="Reset timer" style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><ResetGlyph size={22} color={c.ink2} /></Press>}
+        {timer && !over && <Press onPress={() => timers.reset(index)} accessibilityLabel="Reset timer" style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><ResetGlyph size={22} color={c.icon2} /></Press>}
       </View>
     </View>
   )

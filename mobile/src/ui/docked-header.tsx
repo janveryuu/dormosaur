@@ -55,7 +55,7 @@ export function RoundButton({ icon: Icon, label, count, onPress }: { icon: DuoIc
   const sheet = useSheet()
   return (
     <Press onPress={onPress} accessibilityLabel={label} scale={0.9} style={{ width: 44, height: 44, borderRadius: doom ? 4 : 22, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon size={23} color={c.ink2} />
+      <Icon size={23} color={c.icon2} />
       {!!count && (
         <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.jewel, borderWidth: 2, borderColor: sheet, alignItems: 'center', justifyContent: 'center' }}>
           <T color={c.onGreen} maxFontSizeMultiplier={1} style={{ fontSize: 11, lineHeight: 14, fontWeight: '800' }}>{count}</T>
@@ -71,7 +71,7 @@ export function DockSearch({ q, onChange, onClose, placeholder, label }: { q: st
   return (
     <>
       <View style={{ flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.pill, backgroundColor: c.fill, paddingLeft: 14, paddingRight: 8 }}>
-        <SearchGlyph size={20} color={c.ink2} />
+        <SearchGlyph size={20} color={c.icon2} />
         <TextInput autoFocus value={q} onChangeText={onChange} placeholder={placeholder} accessibilityLabel={label} placeholderTextColor={c.ink2} selectionColor={c.green} returnKeyType="search" autoCorrect={false}
           style={inAllo([type.callout, { flex: 1, color: c.ink, height: '100%', paddingVertical: 0 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)])} />
         {!!q && <Press onPress={() => onChange('')} hitSlop={10} accessibilityLabel="Clear search" style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}><X size={17} color={c.ink2} strokeWidth={2.6} /></Press>}

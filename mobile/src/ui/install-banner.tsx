@@ -50,7 +50,7 @@ export function InstallBanner() {
   return (
     <Animated.View entering={fade(0, 220)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingRight: 8, borderRadius: radius.lg, backgroundColor: c.card }}>
       <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}>
-        {mode === 'ios' ? <ShareGlyph size={23} color={c.green} /> : <SaveGlyph size={23} color={c.green} />}
+        {mode === 'ios' ? <ShareGlyph size={23} /> : <SaveGlyph size={23} />}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <T v="subhead" style={{ fontWeight: '700' }}>Get the Dormosaur app</T>

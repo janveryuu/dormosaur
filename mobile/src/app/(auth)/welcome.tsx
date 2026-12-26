@@ -66,7 +66,7 @@ export default function Welcome() {
         </Animated.View>
 
         <Animated.View entering={fade(650)} style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7 }}>
-          <PrivacyIcon size={15} color="#7FD1A0" quiet="#0C3A25" />
+          <PrivacyIcon size={15} color="#FFFFFF" quiet="#0C3A25" />
           {['Offline-First', 'Zero Ads', 'Private by Design'].map((t, i) => (
             <View key={t} style={{ flexDirection: 'row', gap: 7 }}>
               {i > 0 && <T v="caption" color="rgba(255,255,255,0.35)">·</T>}

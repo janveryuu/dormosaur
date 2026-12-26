@@ -228,7 +228,7 @@ function Meta({ icon: Icon, text }: { icon: DuoIcon; text: string }) {
   const { c } = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
-      <Icon size={16} color={c.ink2} />
+      <Icon size={16} color={c.icon2} />
       <T v="footnote" color={c.ink2} numberOfLines={1}>{text}</T>
     </View>
   )
