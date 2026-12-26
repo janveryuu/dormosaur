@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { router, useIsFocused } from 'expo-router'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, {
   Easing, ReduceMotion, cancelAnimation, interpolate, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue,
@@ -82,10 +82,12 @@ function Cel({ i, f, source, size }: { i: number; f: SharedValue<number>; source
   return <Animated.View style={[{ position: 'absolute', inset: 0 }, on]}><Image source={source} style={{ width: size, height: size }} accessible={false} /></Animated.View>
 }
 
-export function Visor({ size, down, quiet, onLand, style }: { size: number; down: boolean; quiet?: boolean; onLand?: () => void; style?: StyleProp<ViewStyle> }) {
+export function Visor({ size, down, quiet, onReady, onLand, style }: { size: number; down: boolean; quiet?: boolean; onReady?: () => void; onLand?: () => void; style?: StyleProp<ViewStyle> }) {
   const reduce = useReducedMotion()
   const f = useSharedValue(down ? 5 : 0)
   const jolt = useSharedValue(0)
+  // The mask waits for him, or it hangs in the air on its own while he loads.
+  const [here, setHere] = useState(false)
   useEffect(() => {
     const to = down ? 5 : 0
     f.set(reduce ? to : withTiming(to, { duration: down ? 260 : 330, easing: down ? Easing.in(Easing.quad) : Easing.out(Easing.quad) }))
@@ -101,8 +103,8 @@ export function Visor({ size, down, quiet, onLand, style }: { size: number; down
   })
   const shake = useAnimatedStyle(() => ({ transform: [{ translateY: jolt.get() * size * 0.025 }, { translateX: jolt.get() * size * -0.012 }] }))
   return (
-    <Animated.View style={[{ width: size, height: size }, shake, style]}>
-      <Image source={BASE} style={{ width: size, height: size }} accessible={false} />
+    <Animated.View style={[{ width: size, height: size, opacity: here ? 1 : 0 }, shake, style]}>
+      <Image source={BASE} style={{ width: size, height: size }} onLoadEnd={() => { setHere(true); onReady?.() }} accessible={false} />
       {MASKS.map((m, i) => <Cel key={i} i={i} f={f} source={m} size={size} />)}
     </Animated.View>
   )

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { router, useLocalSearchParams } from 'expo-router'
-import { AlertCircle, Clock3, PartyPopper, Sparkles, X } from '@/ui/icons'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
 import { Alert, Platform, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -11,18 +11,23 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { proApi, type PaidPlan } from '@/lib/api'
 import { COMPARE, PLANS, REASONS, WALLETS, daysLeft, pro } from '@/lib/pro'
 import { Button, Press, T, haptic } from '@/ui'
+import { X } from '@/ui/icons'
+import { AlertGlyph, ClockGlyph, SparkleGlyph } from '@/ui/icons/dormo-icons'
+import { Liquid } from '@/ui/liquid'
+import { GoldCrown, ProBadge } from '@/ui/pro-badge'
 import { useMyPro } from '@/ui/pro-gate'
-import { CrownIcon } from '@/ui/icons/dormo-icons'
-import { PRO, ProBadge } from '@/ui/pro-badge'
+
+const PRO_GREEN = '#0B6A40'
 
 const PLAN_NAME: Record<string, string> = { trial: 'Free trial', monthly: 'Monthly', semester: 'Semester', lifetime: 'Lifetime' }
 
 /** Dormosaur Pro paywall: 7-day trial, plan picker, and the student's payment status. */
 export default function Pro() {
-  const { c } = useTheme()
+  const { c, dark } = useTheme()
   const insets = useSafeAreaInsets()
   const { reason } = useLocalSearchParams<{ reason?: string }>()
   const { status, isPro, userId, demo } = useMyPro()
+  const focused = useIsFocused()
   const [plan, setPlan] = useState<PaidPlan>('semester')
   const [busy, setBusy] = useState(false)
   const pitch = (reason && REASONS[reason]) || { title: 'Do more with Pro', body: 'Unlimited scans, a smarter Dormo, weekly meal plans and every wallpaper.' }
@@ -37,7 +42,7 @@ export default function Pro() {
       if (demo) throw new Error('Sign in to start your free trial.')
       pro.apply(userId, await proApi.startTrial())
       haptic.success()
-      Alert.alert('Pro is on! 🦕', `Enjoy ${status?.trialDays ?? 7} days of everything Dormosaur Pro unlocks.`, [{ text: 'Let’s go', onPress: () => router.back() }])
+      Alert.alert('Pro is on', `Everything is unlocked for ${status?.trialDays ?? 7} days.`, [{ text: 'Let’s go', onPress: () => router.back() }])
     } catch (e) {
       Alert.alert('Trial not started', e instanceof Error ? e.message : 'Please try again.')
     } finally {
@@ -45,12 +50,14 @@ export default function Pro() {
     }
   }
 
+  const top = dark ? ['#0F5A39', '#0A3D27'] as const : ['#1BA266', '#0B6A40'] as const
   const left = daysLeft(status?.endsAt ?? null)
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
-        <LinearGradient colors={PRO.deep} style={{ paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12, height: 210 }}>
+      {focused && <StatusBar style="light" />}
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} bounces={false} showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={top} style={{ paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12, height: 210 + (Platform.OS === 'ios' ? 0 : insets.top) }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18 }}>
             <Press onPress={() => router.back()} hitSlop={8} accessibilityLabel="Close" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
               <X size={20} color="#fff" strokeWidth={2.4} />
@@ -67,7 +74,7 @@ export default function Pro() {
             ['72%', 140, 12],
             ['86%', 100, 9],
           ] as const).map(([leftPct, topPx, s], i) => (
-            <Sparkles key={i} size={s} color="rgba(255,233,166,0.6)" style={{ position: 'absolute', left: leftPct, top: topPx }} />
+            <View key={i} pointerEvents="none" style={{ position: 'absolute', left: leftPct, top: topPx + (Platform.OS === 'ios' ? 0 : insets.top) }}><SparkleGlyph size={s} color="#CDEBDC" quiet="#8CC9AB" /></View>
           ))}
         </LinearGradient>
         <Svg width="100%" height={36} viewBox="0 0 400 36" preserveAspectRatio="none" style={{ marginTop: -35 }}>
@@ -78,7 +85,7 @@ export default function Pro() {
           {isPro ? (
             <Animated.View entering={rise(1)} style={[{ borderRadius: radius.lg, padding: 18, gap: 6, backgroundColor: c.greenSoft, borderWidth: 1.5, borderColor: c.green }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <PartyPopper size={20} color={c.green} />
+                <GoldCrown size={24} />
                 <T v="headline">You’re Pro · {PLAN_NAME[status?.plan ?? ''] ?? 'Active'}</T>
               </View>
               <T v="subhead" color={c.ink2}>
@@ -94,7 +101,7 @@ export default function Pro() {
 
           {pending && (
             <Animated.View entering={rise(1)} style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
-              <Clock3 size={22} color={c.green} />
+              <ClockGlyph size={26} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T v="headline">Payment under review</T>
                 <T v="subhead" color={c.ink2}>₱{pending.amount} via {WALLETS.find(w => w.id === pending.wallet)?.name}. We usually confirm within 24 hours and will notify you.</T>
@@ -104,7 +111,7 @@ export default function Pro() {
 
           {!pending && status?.lastRejection && (
             <Animated.View entering={rise(1)} style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: radius.lg, backgroundColor: c.dangerSoft }}>
-              <AlertCircle size={22} color={c.danger} />
+              <AlertGlyph size={26} color={c.danger} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T v="headline" color={c.danger}>Last payment wasn’t approved</T>
                 <T v="subhead" color={c.ink2}>{status.lastRejection.reason}</T>
@@ -120,7 +127,8 @@ export default function Pro() {
                   <Press key={p.id} onPress={() => { haptic.select(); setPlan(p.id) }} scale={0.97} accessibilityLabel={`${p.name} plan, ₱${p.amount}`} accessibilityState={{ selected: on }}
                     style={{ flex: 1, borderRadius: radius.lg, borderWidth: 2, borderColor: on ? c.green : c.fillStrong, backgroundColor: on ? c.greenSoft : c.card, paddingVertical: 18, paddingHorizontal: 6, alignItems: 'center', gap: 4 }}>
                     {p.tag && (
-                      <View style={{ position: 'absolute', top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.green }}>
+                      <View style={{ position: 'absolute', top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.jewel }}>
+                        <Liquid small />
                         <T v="caption" color={c.onGreen} style={{ fontWeight: '700' }} numberOfLines={1}>{p.tag}</T>
                       </View>
                     )}
@@ -151,7 +159,7 @@ export default function Pro() {
       </ScrollView>
 
       {!pending && !status?.lifetime && (
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 10, gap: 10, borderTopWidth: 0.5, borderColor: c.line, backgroundColor: c.bg }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 10, gap: 12, borderTopWidth: 0.5, borderColor: c.line, backgroundColor: c.bg }}>
           <T v="footnote" color={c.ink2} center>
             {trial
               ? `${status?.trialDays ?? 7} days free, no payment needed. After that, ${chosen.name} is ₱${chosen.amount}. No auto-renewal.`
@@ -162,7 +170,7 @@ export default function Pro() {
                 <Button title={`Start ${status?.trialDays ?? 7}-day free trial`} onPress={startTrial} loading={busy} disabled={busy} />
                 <Button title={`Pay ₱${chosen.amount} now instead`} kind="secondary" size="md" onPress={() => router.push({ pathname: '/pay', params: { plan } })} />
               </>
-            : <Button title={isPro ? `Add ${chosen.name} · ₱${chosen.amount}` : `Continue · ₱${chosen.amount}`} onPress={() => router.push({ pathname: '/pay', params: { plan } })} />}
+            : <Button title={isPro ? `Add ${chosen.name}, ₱${chosen.amount}` : `Continue, ₱${chosen.amount}`} onPress={() => router.push({ pathname: '/pay', params: { plan } })} />}
           <Press onPress={() => router.back()} hitSlop={8} accessibilityLabel="Not now" haptics={false} style={{ alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16 }}>
             <T v="subhead" color={c.ink2} style={{ fontWeight: '600' }}>Not now</T>
           </Press>
@@ -174,16 +182,19 @@ export default function Pro() {
 
 function Col({ pro: isPro, children }: { pro?: boolean; children?: React.ReactNode }) {
   const { c } = useTheme()
-  return <View style={{ width: 78, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: isPro ? c.green : c.fill }}>{children}</View>
+  return <View style={{ width: 78, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: isPro ? c.jewel : c.fill }}>{children}</View>
 }
 
-/** The gold crown in a soft ring of its own light. */
+/** Rounded hexagon emblem with "PRO". */
 function Emblem() {
   return (
-    <View style={{ width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,226,150,0.08)' }}>
-      <View style={{ width: 98, height: 98, borderRadius: 49, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,226,150,0.12)', borderWidth: 1, borderColor: PRO.edge }}>
-        <CrownIcon size={60} />
-      </View>
+    <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] }}>
+      <Svg width={120} height={120} viewBox="0 0 120 120" style={{ position: 'absolute' }}>
+        <Path d="M60 10 L103 35 L103 85 L60 110 L17 85 L17 35 Z" fill="#073D25" stroke="#073D25" strokeWidth={14} strokeLinejoin="round" transform="translate(0 5)" />
+        <Path d="M60 10 L103 35 L103 85 L60 110 L17 85 L17 35 Z" fill="#fff" stroke="#fff" strokeWidth={14} strokeLinejoin="round" />
+        <Path d="M60 22 L93 41 L93 79 L60 98 L27 79 L27 41 Z" fill="none" stroke={PRO_GREEN} strokeWidth={3} strokeLinejoin="round" />
+      </Svg>
+      <T v="title2" color={PRO_GREEN} style={{ fontWeight: '900', letterSpacing: 1 }}>PRO</T>
     </View>
   )
 }

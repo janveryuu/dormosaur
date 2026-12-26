@@ -1,21 +1,7 @@
 import * as ImagePicker from 'expo-image-picker'
 import { Image } from 'expo-image'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams } from 'expo-router'
-import {
-  ArrowRight,
-  CalendarClock,
-  Camera,
-  Clock3,
-  MapPin,
-  RotateCcw,
-  ShieldCheck,
-  Sparkles,
-  Wifi,
-  XCircle,
-  type LucideIcon,
-} from '@/ui/icons'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -24,20 +10,25 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { readAnnouncement, type Announcement } from '@/lib/api'
 import { changeKind, dateKey, overlaps, resolveDay, type Change, type ChangeKind as Kind } from '@/lib/live'
 import type { ClassEntry } from '@/lib/repo'
-import { dayOf, formatTime, minutesOf } from '@/lib/time'
+import { dayOf, formatRange, formatTime, minutesOf } from '@/lib/time'
 import { prepareImage } from '@/lib/upload'
 import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
-import { Button, Field, NavHeader, Press, T, haptic } from '@/ui'
+import { Button, Field, NavHeader, Panel, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
+import { useNow } from '@/ui/blocks'
 import { BottomSheet } from '@/ui/bottom-sheet'
+import { Choice } from '@/ui/choice'
+import { ChevronRight } from '@/ui/icons'
+import { CancelIcon, ClockGlyph, OnlineIcon, PinGlyph, RoomIcon, ScanGlyph, TimeIcon, type DuoIcon } from '@/ui/icons/dormo-icons'
 import { notice } from '@/ui/notice'
 import { PickerField } from '@/ui/picker-field'
 
-const KINDS: { kind: Kind; label: string; icon: LucideIcon }[] = [
-  { kind: 'cancel', label: 'Cancelled', icon: XCircle },
-  { kind: 'move', label: 'New time', icon: CalendarClock },
-  { kind: 'room', label: 'New room', icon: MapPin },
-  { kind: 'online', label: 'Online', icon: Wifi },
+const KINDS: { kind: Kind; label: string; Icon: (p: { size?: number }) => ReactNode }[] = [
+  { kind: 'cancel', label: 'Cancelled', Icon: CancelIcon },
+  { kind: 'move', label: 'New time', Icon: TimeIcon },
+  { kind: 'room', label: 'New room', Icon: RoomIcon },
+  { kind: 'online', label: 'Online', Icon: OnlineIcon },
 ]
 
 const addDays = (d: Date, n: number) => {
@@ -54,7 +45,7 @@ export default function Changes() {
   const params = useLocalSearchParams<{ id?: string; date?: string }>()
   const { classes } = useApp()
   const { life, update } = useLife()
-  const today = new Date()
+  const today = useNow(60000)
   const [day, setDay] = useState(params.date || dateKey(today))
   const [editing, setEditing] = useState<ClassEntry | null>(() => (params.id ? classes.find((e) => e.id === params.id) ?? null : null))
   const [scanning, setScanning] = useState(false)
@@ -99,25 +90,19 @@ export default function Changes() {
       <NavHeader title="Class changes" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 40, gap: 24 }} showsVerticalScrollIndicator={false}>
         <Animated.View entering={rise(0)}>
-          <LinearGradient colors={[c.greenSoft, c.card]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: radius.xl, padding: 18, gap: 14 }, elevation(c, 1)]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <T v="title2">Got an announcement?</T>
-                <T v="subhead" color={c.ink2}>Pick a screenshot. Dormo finds moved, cancelled and online classes for you.</T>
-              </View>
-              <Image source={require('@/assets/mascots/dormosaur-thinking.webp')} style={{ width: 92, height: 92 }} contentFit="contain" accessible={false} />
+          <Panel level={2} style={{ padding: 20, gap: 16 }}>
+            <View style={{ gap: 4 }}>
+              <T v="title2">{scanning ? 'Reading it now' : 'Class moved or cancelled?'}</T>
+              <T v="subhead" color={c.ink2}>Dormo reads the screenshot. You check every change.</T>
             </View>
-            <Button icon={Camera} title={scanning ? 'Reading announcement…' : 'Scan announcement'} loading={scanning} onPress={scan} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <ShieldCheck size={14} color={c.ink3} />
-              <T v="caption" color={c.ink3} style={{ flex: 1 }}>Crop out names and numbers first. You review every change before it’s saved.</T>
-            </View>
-          </LinearGradient>
+            <Button icon={ScanGlyph} title="Scan the announcement" loading={scanning} onPress={scan} />
+            <T v="footnote" color={c.ink2} center>Crop out names first.</T>
+          </Panel>
         </Animated.View>
 
         {found.length > 0 && (
           <Animated.View entering={rise(0)} layout={layout} style={{ gap: 10 }}>
-            <SectionTitle title="Found in your announcement" icon={Sparkles} />
+            <SectionTitle title="Dormo found" />
             {found.map((a, i) => {
               const k: Kind = /cancel/i.test(a.action) ? 'cancel' : /online/i.test(a.action) ? 'online' : a.start ? 'move' : 'room'
               return (
@@ -127,7 +112,8 @@ export default function Changes() {
                     <T v="headline" numberOfLines={1}>{a.course || 'Class'}</T>
                     <T v="footnote" color={c.ink2} numberOfLines={2}>{[a.date && pretty(a.date), a.action, a.start && `${formatTime(a.start)}–${formatTime(a.end)}`, a.room].filter(Boolean).join(' · ')}</T>
                   </View>
-                  <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.green, justifyContent: 'center' }}>
+                  <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.jewel, justifyContent: 'center' }}>
+                    <Liquid small />
                     <T v="footnote" color={c.onGreen} style={{ fontWeight: '700' }}>Review</T>
                   </View>
                 </Press>
@@ -137,20 +123,21 @@ export default function Changes() {
         )}
 
         <Animated.View entering={rise(1)} style={{ gap: 12 }}>
-          <SectionTitle title="Or choose a class" icon={CalendarClock} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+          <SectionTitle title="Change it yourself" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 6 }}>
             {days.map((d) => {
               const key = dateKey(d)
               const on = key === day
               const n = classes.filter((e) => e.days.includes(dayOf(d))).length
               const changed = life.changes.some((x) => x.date === key)
               return (
-                <Press key={key} onPress={() => { haptic.select(); setDay(key) }} scale={0.92} accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${n} classes`}
-                  style={{ width: 56, paddingVertical: 10, borderRadius: radius.md, alignItems: 'center', gap: 4, backgroundColor: on ? c.green : c.card }}>
-                  <T v="caption" color={on ? c.onGreen : c.ink3} style={{ fontWeight: '700', textTransform: 'uppercase' }}>{key === dateKey(today) ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' })}</T>
-                  <T v="title3" color={on ? c.onGreen : n ? c.ink : c.ink3} style={{ fontVariant: ['tabular-nums'] }}>{d.getDate()}</T>
-                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: changed ? (on ? '#FFFFFF' : c.warn) : n ? (on ? 'rgba(255,255,255,0.6)' : c.fillStrong) : 'transparent' }} />
+                <Press key={key} onPress={() => { haptic.select(); setDay(key) }} scale={0.92} haptics={false} accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${n} ${n === 1 ? 'class' : 'classes'}${changed ? ', changed' : ''}`}
+                  style={[{ width: 58, paddingVertical: 11, borderRadius: radius.lg, alignItems: 'center', gap: 3, backgroundColor: on ? c.jewel : c.card, borderWidth: c.scheme === 'dark' && !on ? 1 : 0, borderColor: c.line }, !on && elevation(c, 1)]}>
+                  {on && <Liquid small round={radius.lg} />}
+                  <T v="caption" color={on ? c.onGreen : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{key === dateKey(today) ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' })}</T>
+                  <T v="title3" color={on ? c.onGreen : n ? c.ink : c.ink3} maxFontSizeMultiplier={1.15} style={{ fontVariant: ['tabular-nums'] }}>{d.getDate()}</T>
+                  <View style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: changed ? c.warn : 'transparent' }} />
                 </Press>
               )
             })}
@@ -171,17 +158,14 @@ export default function Changes() {
         </Animated.View>
 
         <Animated.View entering={rise(2)} style={{ gap: 12 }}>
-          <SectionTitle title="Your changes" icon={RotateCcw} />
+          <SectionTitle title="Your changes" />
           {upcoming.length ? (
             upcoming.map((x) => {
               const original = classes.find((e) => e.id === x.id)
               return <ChangeCard key={x.id + x.date} change={x} original={original} onUndo={() => { haptic.tap(); update({ changes: life.changes.filter((y) => y !== x) }) }} />
             })
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.lg, backgroundColor: c.card }}>
-              <CalendarClock size={20} color={c.ink3} />
-              <T v="subhead" color={c.ink2} style={{ flex: 1 }}>No changes yet. Your schedule runs as usual.</T>
-            </View>
+            <T v="subhead" color={c.ink2} style={{ paddingHorizontal: 4 }}>None yet. Your week runs as usual.</T>
           )}
         </Animated.View>
       </ScrollView>
@@ -208,25 +192,13 @@ export default function Changes() {
   )
 }
 
-function SectionTitle({ title, icon: Icon }: { title: string; icon: LucideIcon }) {
-  const { c } = useTheme()
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-      <Icon size={18} color={c.green} strokeWidth={2.4} />
-      <T v="title3">{title}</T>
-    </View>
-  )
+function SectionTitle({ title }: { title: string }) {
+  return <T v="title3" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>{title}</T>
 }
 
-function KindIcon({ kind, size = 44 }: { kind: Kind; size?: number }) {
-  const { c } = useTheme()
-  const meta = KINDS.find((k) => k.kind === kind)!
-  const tone = { cancel: [c.dangerSoft, c.danger], move: [c.warnSoft, c.warn], room: [c.greenSoft, c.green], online: ['#E9F0FB', '#2F64B8'] }[kind]
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: tone[0], alignItems: 'center', justifyContent: 'center' }}>
-      <meta.icon size={size * 0.48} color={tone[1]} strokeWidth={2.3} />
-    </View>
-  )
+function KindIcon({ kind, size = 38 }: { kind: Kind; size?: number }) {
+  const { Icon } = KINDS.find((k) => k.kind === kind)!
+  return <Icon size={size} />
 }
 
 function ClassCard({ entry: e, change, onPress }: { entry: ClassEntry; change?: Change; onPress: () => void }) {
@@ -235,43 +207,29 @@ function ClassCard({ entry: e, change, onPress }: { entry: ClassEntry; change?: 
   const online = /online/i.test(change?.room ?? e.room)
   const kind = change ? changeKind(change, e) : null
   return (
-    <Press onPress={onPress} scale={0.98} accessibilityLabel={`${e.subject}, ${formatTime(e.start)} to ${formatTime(e.end)}. Change this class`}
-      style={[{ flexDirection: 'row', borderRadius: radius.lg, backgroundColor: c.card, overflow: 'hidden' }, elevation(c, 1)]}>
+    <Press onPress={onPress} scale={0.98} accessibilityLabel={`${e.subject}, ${formatTime(e.start)} to ${formatTime(e.end)}${kind ? `, ${KINDS.find((k) => k.kind === kind)!.label}` : ''}. Change this class`}
+      style={[{ flexDirection: 'row', borderRadius: radius.lg, backgroundColor: c.card, overflow: 'hidden', borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>
       <View style={{ width: 6, backgroundColor: tone.bar }} />
-      <View style={{ flex: 1, padding: 14, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T v="headline" numberOfLines={1} style={{ flex: 1, textDecorationLine: change?.cancel ? 'line-through' : 'none' }}>{e.subject}</T>
-          {kind && <Badge kind={kind} />}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-          <Meta icon={Clock3} text={`${formatTime(e.start)} – ${formatTime(e.end)}`} />
-          <Meta icon={online ? Wifi : MapPin} text={(online ? 'Online' : e.room) || 'No room'} />
-          {e.code ? <T v="footnote" color={c.ink3}>{e.code}</T> : null}
+      <View style={{ flex: 1, padding: 16, gap: 8 }}>
+        <T v="headline" numberOfLines={1} style={{ textDecorationLine: change?.cancel ? 'line-through' : 'none' }}>{e.subject}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 14, rowGap: 4, flexWrap: 'wrap' }}>
+          <Meta icon={ClockGlyph} text={formatRange(e.start, e.end)} />
+          <Meta icon={PinGlyph} text={(online ? 'Online' : e.room) || 'No room'} />
         </View>
       </View>
-      <View style={{ justifyContent: 'center', paddingRight: 14 }}>
-        <ArrowRight size={18} color={c.ink3} />
+      <View style={{ justifyContent: 'center', paddingRight: 16 }}>
+        {kind ? <KindIcon kind={kind} size={34} /> : <ChevronRight size={19} color={c.ink3} strokeWidth={2.6} />}
       </View>
     </Press>
   )
 }
 
-function Meta({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+function Meta({ icon: Icon, text }: { icon: DuoIcon; text: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-      <Icon size={13} color={c.ink2} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+      <Icon size={16} color={c.icon2} />
       <T v="footnote" color={c.ink2} numberOfLines={1}>{text}</T>
-    </View>
-  )
-}
-
-function Badge({ kind }: { kind: Kind }) {
-  const { c } = useTheme()
-  const [bg, fg] = { cancel: [c.dangerSoft, c.danger], move: [c.warnSoft, '#9A6A00'], room: [c.greenSoft, c.greenInk], online: ['#E9F0FB', '#2F64B8'] }[kind]
-  return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, backgroundColor: bg }}>
-      <T v="caption" color={fg} style={{ fontWeight: '700' }}>{KINDS.find((k) => k.kind === kind)!.label}</T>
     </View>
   )
 }
@@ -283,7 +241,7 @@ function ChangeCard({ change: x, original, onUndo }: { change: Change; original?
     kind === 'cancel'
       ? `Cancelled on ${pretty(x.date)}`
       : kind === 'move'
-        ? `${pretty(x.movedTo ?? x.date)} · ${formatTime(x.start ?? original?.start ?? '')} – ${formatTime(x.end ?? original?.end ?? '')}`
+        ? `${pretty(x.movedTo ?? x.date)}, ${formatRange(x.start ?? original?.start ?? '', x.end ?? original?.end ?? '')}`
         : kind === 'online'
           ? `Online on ${pretty(x.date)}`
           : `${x.room} on ${pretty(x.date)}`
@@ -295,9 +253,8 @@ function ChangeCard({ change: x, original, onUndo }: { change: Change; original?
         <T v="footnote" color={c.ink2} numberOfLines={1}>{detail}</T>
       </View>
       <Press onPress={onUndo} accessibilityLabel={`Undo change to ${original?.subject ?? 'class'}`} hitSlop={6}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, height: 34, borderRadius: 17, backgroundColor: c.fill }}>
-        <RotateCcw size={14} color={c.ink} />
-        <T v="footnote" style={{ fontWeight: '700' }}>Undo</T>
+        style={{ paddingHorizontal: 15, height: 36, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: c.fill }}>
+        <T v="subhead" style={{ fontWeight: '700' }}>Undo</T>
       </Press>
     </Animated.View>
   )
@@ -313,7 +270,7 @@ function Editor({ entry, day, prefill, existing, onClose, onSave, onRestore }: {
   // Re-key the form whenever a different class opens, so its fields start fresh.
   const key = entry ? entry.id + day + (prefill?.excerpt ?? '') : 'none'
   return (
-    <BottomSheet open={!!entry} onClose={onClose} title={entry?.subject ?? ''} subtitle={entry ? `${pretty(day)} · ${formatTime(entry.start)} – ${formatTime(entry.end)}` : ''}>
+    <BottomSheet open={!!entry} onClose={onClose} title={entry?.subject ?? ''} subtitle={entry ? `${pretty(day)}, ${formatRange(entry.start, entry.end)}` : ''}>
       {entry && <EditorForm key={key} entry={entry} day={day} prefill={prefill} existing={existing} classes={classes} changes={life.changes} onSave={onSave} onRestore={onRestore} c={c} />}
     </BottomSheet>
   )
@@ -352,18 +309,11 @@ function EditorForm({ entry, day, prefill, existing, classes, changes, onSave, o
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {KINDS.map((k) => {
-          const on = k.kind === kind
-          return (
-            <Press key={k.kind} onPress={() => { haptic.select(); setKind(k.kind) }} scale={0.95} accessibilityState={{ selected: on }}
-              style={{ width: '47.5%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: c.card, borderWidth: 2, borderColor: on ? c.green : 'transparent' }}>
-              <KindIcon kind={k.kind} size={34} />
-              <T v="subhead" style={{ fontWeight: '700' }}>{k.label}</T>
-            </Press>
-          )
-        })}
-      </View>
+      {[KINDS.slice(0, 2), KINDS.slice(2)].map((row) => (
+        <View key={row[0].kind} style={{ flexDirection: 'row', gap: 10 }}>
+          {row.map((k) => <Choice key={k.kind} icon={<k.Icon size={34} />} title={k.label} on={k.kind === kind} onPress={() => setKind(k.kind)} />)}
+        </View>
+      ))}
 
       {kind === 'move' && (
         <View style={{ gap: 12 }}>
@@ -375,23 +325,18 @@ function EditorForm({ entry, day, prefill, existing, classes, changes, onSave, o
           <Field label="Room (optional)" value={room} onChangeText={setRoom} placeholder={entry.room || 'Same room'} maxLength={60} />
         </View>
       )}
-      {kind === 'room' && <Field label="New room" value={room} onChangeText={setRoom} placeholder="e.g. RM 305" maxLength={60} autoFocus />}
-      {kind === 'cancel' && <Note text="No class alert for this day. Everything else stays the same." />}
+      {kind === 'room' && <Field label="New room" value={room} onChangeText={setRoom} placeholder="e.g. RM 305" maxLength={60} autoFocus returnKeyType="done" onSubmitEditing={save} />}
+      {kind === 'cancel' && <Note text="No alarm for this day. The rest of your week stays the same." />}
       {kind === 'online' && <Note text="Same time, marked online for this day only." />}
-      {kind === 'move' && <Note text="Only this one meeting moves. Your weekly schedule stays the same." />}
+      {kind === 'move' && <Note text="Only this one class moves. Your week stays the same." />}
 
       <Button title={kind === 'cancel' ? 'Mark as cancelled' : 'Save change'} onPress={save} />
-      {existing && <Button kind="ghost" icon={RotateCcw} title="Restore original" onPress={() => onRestore(existing)} />}
+      {existing && <Button kind="ghost" title="Undo this change" onPress={() => onRestore(existing)} />}
     </View>
   )
 }
 
 function Note({ text }: { text: string }) {
   const { c } = useTheme()
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingHorizontal: 4 }}>
-      <Sparkles size={14} color={c.green} style={{ marginTop: 2 }} />
-      <T v="footnote" color={c.ink2} style={{ flex: 1 }}>{text}</T>
-    </View>
-  )
+  return <T v="subhead" color={c.ink2} style={{ paddingHorizontal: 4 }}>{text}</T>
 }

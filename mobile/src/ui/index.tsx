@@ -9,8 +9,10 @@ import {
 } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { inAllo } from '@/design/font'
 import { springSnappy } from '@/design/motion'
 import { elevation, radius, type, useTheme, type TypeName } from '@/design/theme'
+import { Liquid, glow } from './liquid'
 
 /** The line icons and Dormosaur's own both fit. */
 export type AnyIcon = ComponentType<{ size?: number; color: string; strokeWidth?: number }>
@@ -24,13 +26,13 @@ export const haptic = {
 
 // ─── Text ────────────────────────────────────────────────────────────────────
 
-/** The event's pixel blackletter. Titles only: times, rooms and body text stay in the system font. */
+/** The event's pixel blackletter. Titles only: times, rooms and body text stay in Allo. */
 export const blackletter = (size: number) => ({ fontFamily: 'Jacquard24', fontSize: size, lineHeight: Math.round(size * 0.98), letterSpacing: 0, fontWeight: '400' as const })
 
 type TProps = TextProps & { v?: TypeName; color?: string; center?: boolean }
 export function T({ v = 'body', color, center, style, ...rest }: TProps) {
   const { c, doom } = useTheme()
-  return <RNText allowFontScaling maxFontSizeMultiplier={1.4} {...rest} style={[type[v], { color: color ?? c.ink }, center && { textAlign: 'center' }, style, doom && v === 'largeTitle' && blackletter(46)]} />
+  return <RNText allowFontScaling maxFontSizeMultiplier={1.4} {...rest} style={inAllo([type[v], { color: color ?? c.ink }, center && { textAlign: 'center' }, style, doom && v === 'largeTitle' && blackletter(46)])} />
 }
 
 // ─── Press: spring-scale + haptic on every tap ───────────────────────────────
@@ -70,7 +72,7 @@ type ButtonProps = Omit<PressProps, 'children'> & {
 
 export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loading, disabled, style, ...rest }: ButtonProps) {
   const { c } = useTheme()
-  const bg = { primary: c.green, secondary: c.fill, ghost: 'transparent', danger: c.dangerSoft }[kind]
+  const bg = { primary: c.jewel, secondary: c.fill, ghost: 'transparent', danger: c.dangerSoft }[kind]
   const fg = { primary: c.onGreen, secondary: c.ink, ghost: c.green, danger: c.danger }[kind]
   const h = { lg: 56, md: 48, sm: 38 }[size]
   return (
@@ -80,9 +82,11 @@ export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loadi
       accessibilityLabel={title}
       hitSlop={size === 'sm' ? { top: 6, bottom: 6 } : undefined}
       style={[{ height: h, borderRadius: radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: size === 'sm' ? 14 : 22 },
-        kind === 'primary' && elevation(c, 2), style]}
+        // Android shows the shadow through a see-through button, so a switched-off one has none.
+        kind === 'primary' && !(disabled && !loading) && glow(c), style]}
       {...rest}
     >
+      {kind === 'primary' && <Liquid />}
       {loading ? <ActivityIndicator color={fg} /> : (
         <>
           {Icon && <Icon size={size === 'sm' ? 16 : 19} color={fg} strokeWidth={2.4} />}
@@ -96,10 +100,11 @@ export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loadi
 /** Round icon-only button (44pt touch target). */
 export function IconButton({ icon: Icon, label, onPress, tone = 'fill', size = 40 }: { icon: AnyIcon; label: string; onPress?: () => void; tone?: 'fill' | 'green' | 'clear'; size?: number }) {
   const { c } = useTheme()
-  const bg = tone === 'green' ? c.green : tone === 'fill' ? c.fill : 'transparent'
+  const bg = tone === 'green' ? c.jewel : tone === 'fill' ? c.fill : 'transparent'
   return (
     <Press onPress={onPress} accessibilityLabel={label} hitSlop={6} scale={0.9}
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      {tone === 'green' && <Liquid small />}
       <Icon size={size * 0.48} color={tone === 'green' ? c.onGreen : c.ink} strokeWidth={2.3} />
     </Press>
   )
@@ -135,11 +140,11 @@ export function Field({ label, style, multiline, ref, ...rest }: TextInputProps 
         onFocus={e => { setFocus(true); rest.onFocus?.(e) }}
         onBlur={e => { setFocus(false); rest.onBlur?.(e) }}
         {...rest}
-        style={[type.body, {
+        style={inAllo([type.body, {
           color: c.ink, backgroundColor: focus ? c.card : c.fill, borderRadius: radius.md, borderWidth: 1.5,
           borderColor: focus ? c.green : 'transparent', paddingHorizontal: 16, paddingVertical: multiline ? 14 : 0,
           height: multiline ? undefined : 52, minHeight: multiline ? 140 : undefined, textAlignVertical: multiline ? 'top' : 'center',
-        }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]}
+        }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style])}
       />
     </View>
   )
@@ -169,8 +174,9 @@ export function Chip({ label, on, onPress, icon: Icon }: { label: string; on?: b
   const { c } = useTheme()
   return (
     <Press onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} scale={0.94} accessibilityState={{ selected: on }}
-      style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? c.green : c.fill }}>
-      {Icon && <Icon size={17} color={on ? c.onGreen : c.ink2} strokeWidth={2.4} />}
+      style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? c.jewel : c.fill }}>
+      {on && <Liquid small />}
+      {Icon && <Icon size={17} color={on ? c.onGreen : c.icon2} strokeWidth={2.4} />}
       <T v="subhead" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{label}</T>
     </Press>
   )

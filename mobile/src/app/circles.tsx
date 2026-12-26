@@ -3,7 +3,7 @@ import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Platform, ScrollView, Share, Switch, TextInput, View } from 'react-native'
-import Animated, { useSharedValue } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { layout, rise } from '@/design/motion'
@@ -23,16 +23,14 @@ import { supabase } from '@/lib/supabase'
 import { ThroneCard } from '@/event/pieces'
 import { useSeason } from '@/event/season'
 import { useLife } from '@/state/life'
-import { useNow } from '@/ui/blocks'
 import { Button, NavHeader, Panel, Press, T, haptic, webThumb } from '@/ui'
 import { BottomSheet } from '@/ui/bottom-sheet'
 import { AvatarStack, FriendAvatar } from '@/ui/friend-avatar'
 import { notice } from '@/ui/notice'
 import { InviteCardSheet } from '@/ui/invite-card'
-import { CampusScene, useSkyInk } from '@/ui/campus'
 import { Check, X } from '@/ui/icons'
 import {
-  AddFriendGlyph, CopyGlyph, DinnerIcon, DoneIcon, HangoutIcon, HiddenGlyph, InviteIcon, KeyIcon, LockGlyph, MoreGlyph, OfflineGlyph, PlusIcon, QrGlyph, SendGlyph, StudyIcon, TimerGlyph,
+  AddFriendGlyph, CopyGlyph, DinnerIcon, DoneIcon, FreeIcon, HangoutIcon, HiddenGlyph, InviteIcon, KeyIcon, LockGlyph, MoreGlyph, OfflineGlyph, PlusIcon, QrGlyph, SendGlyph, StudyIcon, TimerGlyph,
 } from '@/ui/icons/dormo-icons'
 
 const ACTIVITIES: { name: Activity; Icon: (p: { size?: number }) => ReactNode; line: string }[] = [
@@ -186,7 +184,7 @@ export default function Circles() {
           )}
           {!snap?.shared && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: radius.lg, backgroundColor: c.fill }}>
-              <HiddenGlyph size={24} color={c.ink2} />
+              <HiddenGlyph size={24} color={c.icon2} />
               <T v="subhead" color={c.ink2} style={{ flex: 1 }}>Turn on “Share my free time” to find breaks with friends.</T>
             </View>
           )}
@@ -216,7 +214,7 @@ export default function Circles() {
       </Animated.View>
 
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-        <LockGlyph size={17} color={c.ink2} />
+        <LockGlyph size={17} color={c.icon2} />
         <T v="footnote" color={c.ink2} style={{ flexShrink: 1 }}>
           Friends see your first name and free half-hours only. Never your classes.
         </T>
@@ -268,28 +266,24 @@ function Heading({ title, note }: { title: string; note?: string }) {
   )
 }
 
-/** Your free time today, under the sky of the hour, and the one switch that shares it. */
+/** Your free time today, and the one switch that shares it. */
 function Hero({ shared, open, friendsFree, busy, disabled, onToggle }: { shared: boolean; open: number; friendsFree: string[]; busy: boolean; disabled: boolean; onToggle: (on: boolean) => void }) {
-  const { c, doom } = useTheme()
-  const now = useNow(60000)
-  const still = useSharedValue(0)
-  const sky = useSkyInk(now)
-  const { ink, soft } = doom ? { ink: c.ink, soft: c.ink2 } : sky
+  const { c } = useTheme()
   const hours = Math.floor(open / 2)
   const amount = open ? [hours ? `${hours}h` : '', open % 2 ? '30m' : ''].filter(Boolean).join(' ') : 'Booked'
-  const big = amount.length > 6 ? 30 : amount.length > 3 ? 35 : 46
+  const big = amount.length > 6 ? 38 : 48
   const who = friendsFree.length > 1 ? `${friendsFree.length} friends are free now` : friendsFree.length ? `${friendsFree[0]} is free now` : 'in the next 24 hours'
   return (
     <Panel level={2} style={{ overflow: 'hidden' }}>
-      <View accessible accessibilityLabel={`Your free time: ${amount}, ${who}`} style={{ minHeight: doom ? 0 : 176, justifyContent: 'center', overflow: 'hidden' }}>
-        {!doom && <CampusScene now={now} scroll={still} far card />}
-        {!doom && <Image source={require('@/assets/mascots/dormosaur-welcome.webp')} style={{ position: 'absolute', right: -2, bottom: -10, width: 158, height: 158 }} contentFit="contain" accessible={false} />}
-        <View style={{ padding: 20, paddingRight: doom ? 20 : 144 }}>
-          <T v="subhead" color={soft} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>Your free time</T>
-          <T color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1} style={{ fontSize: big, lineHeight: Math.round(big * 1.24), fontWeight: '800', letterSpacing: big * -0.033, fontVariant: ['tabular-nums'] }}>{amount}</T>
-          <T v="subhead" color={ink} numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>{who}</T>
+      <View accessible accessibilityLabel={`Your free time: ${amount}, ${who}`} style={{ padding: 22, paddingBottom: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="subhead" color={c.ink2} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>Your free time</T>
+          <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1} style={{ fontSize: big, lineHeight: Math.round(big * 1.24), fontWeight: '800', letterSpacing: big * -0.027, fontVariant: ['tabular-nums'] }}>{amount}</T>
+          <T v="subhead" color={c.ink2} numberOfLines={2} maxFontSizeMultiplier={1.2}>{who}</T>
         </View>
+        <FreeIcon size={46} />
       </View>
+      <View style={{ height: 1, marginHorizontal: 22, backgroundColor: c.line }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingLeft: 20, paddingRight: 16, backgroundColor: c.card }}>
         <View style={{ flex: 1, gap: 1 }}>
           <T v="headline">Share my free time</T>
@@ -351,7 +345,7 @@ function CodeCard({ code, expires, onDone, onOpen, onCancel }: { code: string; e
     <Animated.View layout={layout} style={[{ backgroundColor: c.card, borderRadius: radius.xl, padding: 20, gap: 16 }, elevation(c, 2)]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T v="headline" style={{ flex: 1 }}>Your invite code</T>
-        <TimerGlyph size={18} color={c.ink2} />
+        <TimerGlyph size={18} color={c.icon2} />
         <T v="subhead" color={c.ink2} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>{text}</T>
       </View>
       <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }} accessibilityLabel={'Code ' + code.split('').join(' ')}>
@@ -427,7 +421,7 @@ function BreakCard({ slot, people, onPress }: { slot: number; people: Friend[]; 
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <AvatarStack people={people} size={34} />
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }}>
           <PlusIcon size={18} color={c.onGreen} />
         </View>
       </View>
@@ -492,7 +486,7 @@ function FriendRow({ friend: f, now, last, act }: { friend: Friend; now: number;
           }
           style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}
         >
-          <MoreGlyph size={22} color={c.ink2} />
+          <MoreGlyph size={22} color={c.icon2} />
         </Press>
       </View>
     </View>
@@ -518,7 +512,7 @@ function InviteSheet({ slot, friends, onClose, onSend, busy }: { slot: number | 
                 <T v="headline">{a.name}</T>
                 <T v="subhead" color={c.ink2}>{a.line}</T>
               </View>
-              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 2, borderColor: c.fillStrong, backgroundColor: on ? c.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 2, borderColor: c.fillStrong, backgroundColor: on ? c.jewel : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 {on && <Check size={14} color={c.onGreen} strokeWidth={3} />}
               </View>
             </Press>

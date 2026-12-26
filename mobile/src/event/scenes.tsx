@@ -1,9 +1,9 @@
 import { Image } from 'expo-image'
 import { usePathname } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { BackHandler, View, useWindowDimensions } from 'react-native'
+import { BackHandler, View } from 'react-native'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets, useSafeAreaFrame } from 'react-native-safe-area-context'
 import { supabase } from '@/lib/supabase'
 import { useApp } from '@/state/app'
 import { Press, T, blackletter, haptic } from '@/ui'
@@ -13,7 +13,7 @@ import { play, readySounds } from './sound'
 
 /** A curtain of Doomosaur's cape. Falls over the app, plays its scene, and lifts to reveal what changed. */
 function Curtain({ children, onGone, lifting }: { children: React.ReactNode; onGone: () => void; lifting: boolean }) {
-  const { height } = useWindowDimensions()
+  const { height } = useSafeAreaFrame()
   const reduce = useReducedMotion()
   const tall = height * 1.12
   const y = useSharedValue(0)
@@ -62,7 +62,7 @@ const Quiet = ({ title, onPress }: { title: string; onPress: () => void }) => (
 )
 
 function Takeover({ onDone }: { onDone: () => void }) {
-  const { width, height } = useWindowDimensions()
+  const { width, height } = useSafeAreaFrame()
   const { update } = useSeason()
   const [down, setDown] = useState(false)
   const [lifting, setLifting] = useState(false)
@@ -97,7 +97,7 @@ function Takeover({ onDone }: { onDone: () => void }) {
 }
 
 function Farewell({ onDone }: { onDone: () => void }) {
-  const { width, height } = useWindowDimensions()
+  const { width, height } = useSafeAreaFrame()
   const { update } = useSeason()
   const { demo } = useApp()
   const [beat, setBeat] = useState(0)

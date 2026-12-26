@@ -13,13 +13,13 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { WALLPAPER_THEMES } from '@/lib/wallpapers'
 import { openPaywall } from '@/lib/pro'
 import { useMyPro } from '@/ui/pro-gate'
-import { ProBadge } from '@/ui/pro-badge'
+import { GoldCrown, ProBadge } from '@/ui/pro-badge'
 import { useApp } from '@/state/app'
 import { Button, NavHeader, Panel, Press, Segmented, T, haptic, webThumb } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { BottomSheet, SheetOption } from '@/ui/bottom-sheet'
 import { Check } from '@/ui/icons'
-import { CrownIcon, LockGlyph, PasteIcon, SaveGlyph, ShareGlyph, WallpaperIcon } from '@/ui/icons/dormo-icons'
+import { LockGlyph, PasteIcon, SaveGlyph, ShareGlyph, WallpaperIcon } from '@/ui/icons/dormo-icons'
 import { LockGuides, ScheduleCanvas, scheduleText, type CanvasLayout } from '@/ui/schedule-canvas'
 
 function WallpaperScreen() {
@@ -134,7 +134,7 @@ function WallpaperScreen() {
                     <View style={{ width: 62, height: 106, borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.bg, borderWidth: 1, borderColor: c.line }}>
                       {t.image ? <Image source={t.image} style={{ position: 'absolute', inset: 0 }} contentFit="cover" /> : null}
                       {sealed && <View style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(8,12,10,0.5)' }} />}
-                      {proOnly && <View style={{ position: 'absolute', top: 5, right: 5, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(6,41,27,0.85)', alignItems: 'center', justifyContent: 'center' }}><CrownIcon size={14} /></View>}
+                      {proOnly && <View style={{ position: 'absolute', top: 5, right: 5, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(6,41,27,0.85)', alignItems: 'center', justifyContent: 'center' }}><GoldCrown size={14} /></View>}
                     </View>
                   </View>
                   <T v="caption" numberOfLines={1} color={on ? c.ink : c.ink2} style={{ fontWeight: on ? '700' : '500' }}>{t.name}</T>
@@ -162,7 +162,7 @@ function WallpaperScreen() {
           <Button title={saved ? 'Saved' : previewing ? 'Unlock with Pro' : 'Save to Photos'} icon={saved ? Check : previewing ? LockGlyph : SaveGlyph} loading={busy === 'save'} disabled={!hasClasses || !!busy} onPress={save} style={{ flex: 1 }} />
           <Press onPress={() => setSharing(true)} disabled={!hasClasses || !!busy} accessibilityLabel="Share schedule" scale={0.9}
             style={[{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 2)]}>
-            <ShareGlyph size={25} color={c.green} />
+            <ShareGlyph size={25} />
           </Press>
         </View>
       </View>

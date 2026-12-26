@@ -18,7 +18,12 @@ const light = {
   ink: '#0F2A1C',
   ink2: '#4A5F53',
   ink3: '#86998D',
+  /** Icons are graphite, never green. Green is for things you press. */
+  icon: '#1C2320',
+  icon2: '#6D7370',
   green: '#1F8F57',
+  /** Anything green you can press. Drawn as liquid glass, see ui/liquid. */
+  jewel: '#16824D',
   greenBright: '#2FAE6B',
   mint: '#A9E4C0',
   greenSoft: '#E4F6EB',
@@ -45,12 +50,15 @@ const dark: typeof light = {
   ink: '#F4F7F5',
   ink2: '#A6B1AA',
   ink3: '#6A746E',
+  icon: '#F1F4F2',
+  icon2: '#9DA3A0',
   green: '#3DD68C',
+  jewel: '#12804B',
   greenBright: '#5BE3A1',
   mint: '#7DF0B5',
   greenSoft: 'rgba(61,214,140,0.14)',
   greenInk: '#7DF0B5',
-  onGreen: '#00140A',
+  onGreen: '#FFFFFF',
   danger: '#FF6369',
   dangerSoft: 'rgba(255,99,105,0.14)',
   warn: '#FFC53D',
@@ -73,7 +81,10 @@ const doom: typeof light = {
   ink: '#F3EFDF',
   ink2: '#C3CEC7',
   ink3: '#9DABA3',
+  icon: '#DDAF45',
+  icon2: '#C3CEC7',
   green: '#DDAF45',
+  jewel: '#DDAF45',
   greenBright: '#FBE08A',
   mint: '#FBE08A',
   greenSoft: 'rgba(221,175,69,0.16)',
@@ -131,20 +142,20 @@ export const radius: typeof soft = Object.defineProperties({} as typeof soft, Ob
 ))
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, page: 20 }
 
-/** iOS-like type scale on the system font (SF Pro on iOS). */
+/** iOS-like type scale, set in Allo. Its letters already sit close, so titles are tightened only a little. */
 export const type = {
-  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '800' as const, letterSpacing: -0.8 },
-  title1: { fontSize: 28, lineHeight: 34, fontWeight: '800' as const, letterSpacing: -0.6 },
-  title2: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.4 },
-  title3: { fontSize: 20, lineHeight: 25, fontWeight: '700' as const, letterSpacing: -0.3 },
-  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' as const, letterSpacing: -0.2 },
-  body: { fontSize: 17, lineHeight: 23, fontWeight: '400' as const, letterSpacing: -0.2 },
-  callout: { fontSize: 16, lineHeight: 21, fontWeight: '400' as const, letterSpacing: -0.15 },
-  subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400' as const, letterSpacing: -0.1 },
+  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '800' as const, letterSpacing: -0.5 },
+  title1: { fontSize: 28, lineHeight: 34, fontWeight: '800' as const, letterSpacing: -0.4 },
+  title2: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.25 },
+  title3: { fontSize: 20, lineHeight: 25, fontWeight: '700' as const, letterSpacing: -0.2 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' as const, letterSpacing: -0.1 },
+  body: { fontSize: 17, lineHeight: 23, fontWeight: '400' as const, letterSpacing: -0.05 },
+  callout: { fontSize: 16, lineHeight: 21, fontWeight: '400' as const, letterSpacing: 0 },
+  subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400' as const, letterSpacing: 0 },
   footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400' as const, letterSpacing: 0 },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '500' as const, letterSpacing: 0 },
   overline: { fontSize: 12, lineHeight: 16, fontWeight: '700' as const, letterSpacing: 0.6 },
-  numeric: { fontSize: 44, lineHeight: 48, fontWeight: '800' as const, letterSpacing: -1.5, fontVariant: ['tabular-nums'] as ('tabular-nums')[] },
+  numeric: { fontSize: 44, lineHeight: 48, fontWeight: '800' as const, letterSpacing: -1, fontVariant: ['tabular-nums'] as ('tabular-nums')[] },
 }
 export type TypeName = keyof typeof type
 
@@ -164,8 +175,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY).then(v => { if (v === 'light' || v === 'dark' || v === 'system') setPrefState(v) }).catch(() => {})
   }, [])
 
+  const isDark = doomed || (pref === 'system' ? system === 'dark' : pref === 'dark')
+  useEffect(() => {
+    if (Platform.OS !== 'web') return
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+    document.documentElement.style.setProperty('--ink', (doomed ? doom : isDark ? dark : light).ink)
+  }, [isDark, doomed])
+
   const value = useMemo<ThemeCtx>(() => {
-    const isDark = doomed || (pref === 'system' ? system === 'dark' : pref === 'dark')
     const subjects = doomed ? subjectsDoom : isDark ? subjectsDark : subjectsLight
     return {
       c: doomed ? doom : isDark ? dark : light,
@@ -176,7 +193,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       pref,
       setPref: p => { setPrefState(p); AsyncStorage.setItem(KEY, p).catch(() => {}) },
     }
-  }, [pref, system, doomed, setDoom])
+  }, [pref, isDark, doomed, setDoom])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

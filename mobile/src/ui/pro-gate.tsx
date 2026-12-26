@@ -5,8 +5,7 @@ import { radius } from '@/design/theme'
 import { handleUpgrade, openPaywall, usePro } from '@/lib/pro'
 import { useApp } from '@/state/app'
 import { Press, T } from './index'
-import { CrownIcon } from './icons/dormo-icons'
-import { PRO, ProBadge } from './pro-badge'
+import { GoldCrown, PRO, ProBadge } from './pro-badge'
 
 /** Pro status for the signed-in student. */
 export function useMyPro() {
@@ -30,7 +29,7 @@ export function ProLockCard({ reason, title, body, art }: { reason: string; titl
         {art}
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-            <CrownIcon size={24} />
+            <GoldCrown size={24} />
             <T v="title3" color="#FFFFFF" style={{ flex: 1 }}>{title}</T>
           </View>
           <T v="subhead" color={PRO.soft}>{body}</T>

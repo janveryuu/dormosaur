@@ -1,28 +1,27 @@
-import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, ScrollView, Switch, View } from 'react-native'
-import Animated, { useSharedValue } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, layout, rise } from '@/design/motion'
 import { elevation, radius, useTheme } from '@/design/theme'
-import { nextRing, ringMinutes, type NextRing } from '@/lib/alarms'
+import { nextRing, ringMinutes } from '@/lib/alarms'
 import { syncAlarmNotifications } from '@/lib/notifications'
 import { openPaywall } from '@/lib/pro'
 import { type Alarm, type ClassEntry } from '@/lib/repo'
-import { formatTime, minutesOf, splitDuration } from '@/lib/time'
+import { minutesOf } from '@/lib/time'
 import { useApp } from '@/state/app'
 import { useLife } from '@/state/life'
 import { Empty, NavHeader, Press, T, haptic, webThumb } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { AlarmNotice } from '@/ui/alarm-notice'
 import { DayDots, useNow } from '@/ui/blocks'
-import { CampusScene, useSkyInk } from '@/ui/campus'
 import { ChevronDown } from '@/ui/icons'
-import { CrownIcon } from '@/ui/icons/dormo-icons'
+import { NextRingCard, clock } from '@/ui/next-ring'
+import { GoldCrown } from '@/ui/pro-badge'
 import { useMyPro } from '@/ui/pro-gate'
 
 const LEADS: Alarm['lead'][] = [15, 30, 60]
-const clock = (minutes: number) => formatTime(`${Math.floor(minutes / 60)}:${minutes % 60}`)
 
 export default function Alarms() {
   const { c } = useTheme()
@@ -43,7 +42,7 @@ export default function Alarms() {
         {alarms.length ? (
           <>
             <View style={{ gap: 12 }}>
-              <Animated.View entering={rise(0)}><NextUp next={nextRing(alarms, classes, life.changes, now)} now={now} /></Animated.View>
+              <Animated.View entering={rise(0)}><NextRingCard next={nextRing(alarms, classes, life.changes, now)} now={now} /></Animated.View>
               {on > 0 && <AlarmNotice onAllowed={() => { void syncAlarmNotifications(alarms, classes, life.changes).catch(() => Alert.alert('Check reminders', 'Some class alerts could not be scheduled. Reopen the app to retry.')) }} />}
             </View>
 
@@ -65,41 +64,6 @@ export default function Alarms() {
           <Empty image={require('@/assets/images/sleeping-dino.webp')} title="No alarms yet" body="Add your classes and each one gets an alarm." action="Scan my schedule" onAction={() => router.replace('/scan')} />
         )}
       </ScrollView>
-    </View>
-  )
-}
-
-/** When the phone rings next, under the sky of that hour. Dormo sleeps until then. */
-function NextUp({ next, now }: { next: NextRing<Alarm> | null; now: Date }) {
-  const { c, doom } = useTheme()
-  const still = useSharedValue(0)
-  const sky = next?.at ?? new Date(2026, 0, 1, 23)
-  const scene = useSkyInk(sky)
-  const { ink, soft } = doom ? { ink: c.ink, soft: c.ink2 } : scene
-
-  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const gap = next ? Math.round((midnight(next.at) - midnight(now)) / 86400000) : 0
-  const { hours, minutes } = splitDuration(next ? next.at.getTime() - now.getTime() : 0)
-  const when = gap === 0 ? (hours ? `in ${hours}h ${minutes}m` : `in ${Math.max(1, minutes)} min`) : gap === 1 ? 'Tomorrow' : next?.at.toLocaleDateString(undefined, { weekday: 'long' })
-  const [time, half] = next ? clock(next.at.getHours() * 60 + next.at.getMinutes()).split(' ') : []
-  const name = next ? next.alarm.code || next.alarm.subject : ''
-
-  return (
-    <View accessible accessibilityLabel={next ? `Next alarm ${time} ${half}, ${when}, for ${name}` : 'No alarms are on'}
-      style={[{ minHeight: 176, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.card, justifyContent: 'center' }, elevation(c, 2)]}>
-      {!doom && <CampusScene now={sky} scroll={still} far card />}
-      {!doom && <Image source={require('@/assets/images/sleeping-dino.webp')} style={{ position: 'absolute', right: 6, bottom: -4, width: 146, height: 146 }} contentFit="contain" accessible={false} />}
-      <View style={{ padding: 20, paddingRight: doom ? 20 : 142 }}>
-        <T v="subhead" color={soft} style={{ fontWeight: '600' }}>{next ? 'Rings next' : 'Quiet for now'}</T>
-        {next ? (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
-            <T color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.1} style={{ fontSize: 46, lineHeight: 56, fontWeight: '800', letterSpacing: -1.6, fontVariant: ['tabular-nums'], flexShrink: 1 }}>{time}</T>
-            <T v="headline" color={ink} maxFontSizeMultiplier={1.1} style={{ fontWeight: '700' }}>{half}</T>
-          </View>
-        ) : <T v="title1" color={ink} maxFontSizeMultiplier={1.15} style={{ marginVertical: 4 }}>No alarms</T>}
-        <T v="subhead" color={ink} numberOfLines={1} style={{ fontWeight: '700' }}>{next ? when : 'Dormo sleeps in.'}</T>
-        {next && <T v="subhead" color={soft} numberOfLines={1} style={{ fontWeight: '600' }}>{name}</T>}
-      </View>
     </View>
   )
 }
@@ -149,9 +113,10 @@ function AlarmRow({ alarm, entry, at, last }: { alarm: Alarm; entry?: ClassEntry
               return (
                 <Press key={lead} haptics={false} scale={0.94} accessibilityRole="radio" accessibilityState={{ checked: picked }} accessibilityLabel={`${lead} minutes before${locked ? ', Pro' : ''}`}
                   onPress={() => { if (picked) return; if (locked) { openPaywall('alarms'); return } haptic.select(); void saveAlarm({ ...alarm, lead }) }}
-                  style={{ flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.green : c.fill }}>
+                  style={{ flex: 1, height: 44, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c.jewel : c.fill }}>
+                  {picked && <Liquid small round={radius.md} />}
                   <T v="subhead" color={picked ? c.onGreen : c.ink} maxFontSizeMultiplier={1.15} style={{ fontWeight: '700' }}>{lead} min</T>
-                  {locked && <CrownIcon size={15} />}
+                  {locked && <GoldCrown size={15} />}
                 </Press>
               )
             })}

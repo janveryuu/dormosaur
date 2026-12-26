@@ -2,19 +2,21 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { ShieldCheck } from '@/ui/icons'
 import { useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, rise } from '@/design/motion'
+import { useTheme } from '@/design/theme'
 import { Press, T, haptic } from '@/ui'
+import { PrivacyIcon } from '@/ui/icons/dormo-icons'
+import { Liquid, glow } from '@/ui/liquid'
 
 const MIST = 'rgba(255,255,255,0.74)'
-const BTN = '#4E8B5F'
 
 /** First screen for signed-out users. */
 export default function Welcome() {
+  const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const float = useSharedValue(0)
 
@@ -44,7 +46,7 @@ export default function Welcome() {
         </View>
 
         <Animated.View entering={rise(2)} style={{ alignItems: 'center', gap: 10 }}>
-          <T v="largeTitle" color="#fff" accessibilityRole="header" style={{ fontSize: 36, letterSpacing: -1 }}>Dormosaur</T>
+          <T v="largeTitle" color="#fff" accessibilityRole="header" style={{ fontSize: 36, letterSpacing: -0.6 }}>Dormosaur</T>
           <T v="callout" color={MIST} center style={{ maxWidth: 320, lineHeight: 23 }}>
             Dorm life, decoded. Paste your schedule, sync class alarms, and eat well on a dorm budget.
           </T>
@@ -52,8 +54,9 @@ export default function Welcome() {
 
         <Animated.View entering={rise(4)} style={{ marginTop: 30, gap: 4 }}>
           <Press onPress={() => router.push('/sign-up')} accessibilityLabel="Let's get started"
-            style={{ height: 56, borderRadius: 999, backgroundColor: BTN, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-            <T v="headline" color="#fff" style={{ fontWeight: '700' }}>Let&apos;s get started!</T>
+            style={[{ height: 56, borderRadius: 999, backgroundColor: c.jewel, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+            <Liquid />
+            <T v="headline" color={c.onGreen} style={{ fontWeight: '700' }}>Let&apos;s get started!</T>
           </Press>
           <Pressable onPress={() => { haptic.select(); router.push('/sign-in') }} accessibilityRole="link" hitSlop={6}
             style={{ alignSelf: 'center', flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 16 }}>
@@ -63,7 +66,7 @@ export default function Welcome() {
         </Animated.View>
 
         <Animated.View entering={fade(650)} style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7 }}>
-          <ShieldCheck size={13} color="#7FD1A0" strokeWidth={2.4} />
+          <PrivacyIcon size={15} color="#FFFFFF" quiet="#0C3A25" />
           {['Offline-First', 'Zero Ads', 'Private by Design'].map((t, i) => (
             <View key={t} style={{ flexDirection: 'row', gap: 7 }}>
               {i > 0 && <T v="caption" color="rgba(255,255,255,0.35)">·</T>}

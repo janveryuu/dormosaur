@@ -1,10 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { router } from 'expo-router'
-import {
-  BellRing, Camera, Check, ChevronDown, ClipboardType, FileUp, PencilLine, Plus, type LucideIcon,
-} from '@/ui/icons'
+import { router, useIsFocused } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Pressable, View } from 'react-native'
+import { Alert, BackHandler, Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { fade, layout } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
@@ -17,6 +14,9 @@ import { useApp } from '@/state/app'
 import { Button, Field, Press, T, haptic } from '@/ui'
 import { ClassRow } from '@/ui/blocks'
 import { Dormo } from '@/ui/dormo'
+import { Check, ChevronDown } from '@/ui/icons'
+import { BellGlyph, CameraIcon, CommuteIcon, DormIcon, FileIcon, PasteIcon, PencilIcon, PlusIcon, SchoolIcon, type DuoIcon } from '@/ui/icons/dormo-icons'
+import { Liquid } from '@/ui/liquid'
 import { OnboardingFrame } from '@/ui/onboarding-frame'
 import { ProPill, useMyPro } from '@/ui/pro-gate'
 import { SchoolSearch } from '@/ui/school-search'
@@ -55,7 +55,16 @@ export default function Onboarding() {
   }, [classes.length, d.step])
 
   const go = (step: number) => { haptic.select(); set({ step }) }
-  const back = d.step > 1 && d.step < TOTAL ? () => set({ step: d.step - 1 }) : undefined
+  const canGoBack = d.step > 1 && d.step < TOTAL
+  const back = canGoBack ? () => set({ step: d.step - 1 }) : undefined
+
+  // The phone's own back button goes back a step too. Left alone, it closes the app.
+  const focused = useIsFocused()
+  useEffect(() => {
+    if (!canGoBack || !focused) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setD(p => ({ ...p, step: p.step - 1 })); return true })
+    return () => sub.remove()
+  }, [canGoBack, focused])
 
   async function saveAbout() {
     if (busy) return
@@ -113,9 +122,9 @@ function NameStep({ name, onName, onNext }: { name: string; onName: (v: string) 
   const ok = name.trim().length > 0
   return (
     <OnboardingFrame step={1} total={TOTAL} hero={<Dormo mood="hi" size={150} lines={['Hi there!', "I'm Dormo."]} />}
-      title="Hi! What should we call you?" sub="Dormo likes to say hello properly."
+      title={'Hi! What should\nwe call you?'} sub="Dormo likes to say hello properly."
       footer={<Button title="Continue" disabled={!ok} onPress={onNext} />}>
-      <Field value={name} onChangeText={onName} placeholder="Your first name" autoFocus autoComplete="given-name" textContentType="givenName"
+      <Field value={name} onChangeText={onName} placeholder="Your first name" autoFocus autoComplete="given-name" textContentType="givenName" maxLength={40}
         autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ok && onNext()} accessibilityLabel="Your first name" />
     </OnboardingFrame>
   )
@@ -138,9 +147,7 @@ function SchoolStep({ d, set, onBack, onNext, busy }: { d: Draft; set: (p: Parti
         ) : (
           <Press onPress={() => setPicking(true)} scale={0.98} accessibilityLabel={`School: ${d.school}. Tap to change`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: c.greenSoft, borderWidth: 1.5, borderColor: c.green }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.green, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={20} color={c.onGreen} strokeWidth={3} />
-            </View>
+            <SchoolIcon size={34} />
             <View style={{ flex: 1 }}>
               <T v="headline" numberOfLines={2}>{d.school}</T>
               <T v="footnote" color={c.green} style={{ fontWeight: '600' }}>Change</T>
@@ -155,7 +162,8 @@ function SchoolStep({ d, set, onBack, onNext, busy }: { d: Draft; set: (p: Parti
               const on = d.year === y
               return (
                 <Press key={y} onPress={() => set({ year: on ? '' : y })} scale={0.94} accessibilityState={{ selected: on }} accessibilityLabel={y}
-                  style={{ paddingHorizontal: 16, height: 40, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
+                  style={{ paddingHorizontal: 16, height: 40, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                  {on && <Liquid small />}
                   <T v="subhead" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{y}</T>
                 </Press>
               )
@@ -166,12 +174,14 @@ function SchoolStep({ d, set, onBack, onNext, busy }: { d: Draft; set: (p: Parti
         <View style={{ gap: 10 }}>
           <T v="footnote" color={c.ink3} style={{ fontWeight: '600', marginLeft: 4 }}>Living in a dorm?</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {[{ v: true, l: 'Yes, dorm life' }, { v: false, l: 'No, I commute' }].map(o => {
+            {[{ v: true, l: 'Yes, dorm life', Icon: DormIcon }, { v: false, l: 'No, I commute', Icon: CommuteIcon }].map(o => {
               const on = d.dorm === o.v
               return (
                 <Press key={o.l} onPress={() => set({ dorm: o.v })} scale={0.96} accessibilityState={{ selected: on }} accessibilityLabel={o.l}
-                  style={{ flex: 1, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
-                  <T v="callout" color={on ? c.onGreen : c.ink} style={{ fontWeight: '600' }}>{o.l}</T>
+                  style={{ flex: 1, height: 54, borderRadius: radius.md, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                  {on && <Liquid small round={radius.md} />}
+                  <o.Icon size={24} color={on ? c.onGreen : c.ink2} />
+                  <T v="callout" color={on ? c.onGreen : c.ink} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontWeight: '600' }}>{o.l}</T>
                 </Press>
               )
             })}
@@ -195,12 +205,12 @@ function MethodStep({ hasClasses, onBack, onReview, onSkip }: { hasClasses: bool
         : <LinkButton title="Skip for now" onPress={onSkip} />}>
       <View style={{ gap: 12, paddingTop: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Tile hero icon={Camera} title="Scan photo" sub="Fastest way in" onPress={() => scan('library')} />
-          <Tile icon={ClipboardType} title="Paste text" sub="From your portal" onPress={() => scan('text')} />
+          <Tile hero icon={CameraIcon} title="Scan photo" sub="Fastest way in" onPress={() => scan('library')} />
+          <Tile icon={PasteIcon} title="Paste text" sub="From your portal" onPress={() => scan('text')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Tile icon={FileUp} title="Import a file" sub="PDF or image" onPress={() => scan('file')} />
-          <Tile icon={PencilLine} title="Add manually" sub="Type it yourself" onPress={() => router.push('/class')} />
+          <Tile icon={FileIcon} title="Import a file" sub="PDF or image" onPress={() => scan('file')} />
+          <Tile icon={PencilIcon} title="Add manually" sub="Type it yourself" onPress={() => router.push('/class')} />
         </View>
         <T v="footnote" color={c.ink3} center style={{ marginTop: 6 }}>Your registration form or portal screenshot works best.</T>
       </View>
@@ -208,15 +218,14 @@ function MethodStep({ hasClasses, onBack, onReview, onSkip }: { hasClasses: bool
   )
 }
 
-function Tile({ icon: Icon, title, sub, onPress, hero }: { icon: LucideIcon; title: string; sub: string; onPress: () => void; hero?: boolean }) {
+function Tile({ icon: Icon, title, sub, onPress, hero }: { icon: DuoIcon; title: string; sub: string; onPress: () => void; hero?: boolean }) {
   const { c } = useTheme()
   const fg = hero ? c.onGreen : c.ink
   return (
     <Press onPress={onPress} scale={0.96} accessibilityLabel={`${title}. ${sub}`}
-      style={{ flex: 1, minHeight: 148, padding: 18, borderRadius: radius.lg, justifyContent: 'space-between', backgroundColor: hero ? c.green : c.greenSoft }}>
-      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: hero ? 'rgba(255,255,255,0.18)' : c.card }}>
-        <Icon size={22} color={hero ? c.onGreen : c.green} strokeWidth={2.2} />
-      </View>
+      style={{ flex: 1, minHeight: 148, padding: 18, borderRadius: radius.lg, justifyContent: 'space-between', backgroundColor: hero ? c.jewel : c.greenSoft }}>
+      {hero && <Liquid round={radius.lg} />}
+      <Icon size={36} color={hero ? c.onGreen : c.icon} />
       <View style={{ gap: 2 }}>
         <T v="headline" color={fg} style={{ fontSize: 18, fontWeight: '700' }}>{title}</T>
         <T v="footnote" color={hero ? c.onGreen : c.ink2} style={{ opacity: hero ? 0.85 : 1 }}>{sub}</T>
@@ -239,7 +248,7 @@ function ReviewStep({ onBack, onNext }: { onBack?: () => void; onNext: () => voi
 
   return (
     <OnboardingFrame step={4} total={TOTAL} onBack={onBack} title="Review schedule" sub={sub}
-      action={<Press onPress={() => router.push('/class')} accessibilityLabel="Add a class" hitSlop={8} style={{ padding: 8 }}><Plus size={24} color={c.green} /></Press>}
+      action={<Press onPress={() => router.push('/class')} accessibilityLabel="Add a class" hitSlop={8} style={{ padding: 8 }}><PlusIcon size={24} /></Press>}
       footer={
         <View style={{ gap: 10 }}>
           {days.length > 0 && days.length < 5 && (
@@ -269,7 +278,7 @@ function ReviewStep({ onBack, onNext }: { onBack?: () => void; onNext: () => voi
         {!classes.length && (
           <Press onPress={() => router.push('/class')} scale={0.98} accessibilityLabel="Add class"
             style={{ height: 96, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.fillStrong, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-            <Plus size={20} color={c.ink2} />
+            <PlusIcon size={20} color={c.icon2} />
             <T v="headline" color={c.ink2}>Add class</T>
           </Press>
         )}
@@ -287,7 +296,7 @@ function ReminderStep({ lead, isPro, onLead, onAnswer, onBack, busy }: { lead: A
       title="Never miss a class" sub="Dormo nudges you before each class starts, even offline."
       footer={
         <View style={{ gap: 2 }}>
-          <Button title="Turn on reminders" icon={BellRing} loading={busy} onPress={() => onAnswer(true)} />
+          <Button title="Turn on reminders" icon={BellGlyph} loading={busy} onPress={() => onAnswer(true)} />
           <LinkButton title="Not now" onPress={() => onAnswer(false)} disabled={busy} />
         </View>
       }>
@@ -306,7 +315,8 @@ function ReminderStep({ lead, isPro, onLead, onAnswer, onBack, busy }: { lead: A
                 haptic.select()
                 onLead(l)
               }} scale={0.95} accessibilityState={{ selected: on }} accessibilityLabel={locked ? `${l} minutes before, Pro` : `${l} minutes before`}
-                style={{ flex: 1, paddingVertical: 14, borderRadius: radius.md, alignItems: 'center', backgroundColor: on ? c.green : c.fill }}>
+                style={{ flex: 1, paddingVertical: 14, borderRadius: radius.md, alignItems: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                {on && <Liquid small round={radius.md} />}
                 <T v="title3" color={on ? c.onGreen : locked ? c.ink3 : c.ink}>{l}</T>
                 <T v="caption" color={on ? c.onGreen : c.ink2}>min before</T>
                 {locked && <View style={{ marginTop: 4 }}><ProPill /></View>}

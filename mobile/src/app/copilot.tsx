@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { inAllo } from '@/design/font'
 import { fade, rise } from '@/design/motion'
 import { elevation, radius, type, useTheme } from '@/design/theme'
 import { UpgradeError, askCopilot, type ChatMessage } from '@/lib/api'
@@ -11,8 +12,8 @@ import { openPaywall, pro } from '@/lib/pro'
 import { ProLockCard, useMyPro } from '@/ui/pro-gate'
 import { useApp } from '@/state/app'
 import { NavHeader, Press, T } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { useNow } from '@/ui/blocks'
-import { CampusScene, useSkyInk } from '@/ui/campus'
 import { useKeyboardOpen } from '@/ui/keyboard'
 import { DinnerIcon, FreeIcon, NewChatGlyph, ResetGlyph, SendGlyph, StudyIcon, TasksIcon } from '@/ui/icons/dormo-icons'
 
@@ -94,7 +95,7 @@ export default function Copilot() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <NavHeader title="Ask Dormo" right={messages.length > 0 ? (
         <Press onPress={() => { setMessages([]); setLimited(false) }} disabled={busy} hitSlop={4} scale={0.9} accessibilityLabel="New chat" style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}>
-          <NewChatGlyph size={23} color={c.ink2} />
+          <NewChatGlyph size={23} color={c.icon2} />
         </Press>
       ) : undefined} />
       <FlatList
@@ -108,7 +109,7 @@ export default function Copilot() {
         contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 22, flexGrow: 1 }}
         ListEmptyComponent={<Welcome name={first} onAsk={send} />}
         renderItem={({ item }) => item.role === 'user' ? (
-          <Animated.View entering={fade(0, 220)} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: c.green, borderRadius: radius.lg, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 }}>
+          <Animated.View entering={fade(0, 220)} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: c.jewel, borderRadius: radius.lg, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 }}>
             <T v="callout" color={c.onGreen} selectable style={{ lineHeight: 23 }}>{item.content}</T>
           </Animated.View>
         ) : (
@@ -118,7 +119,7 @@ export default function Copilot() {
               <T v="callout" selectable style={{ lineHeight: 24 }}>{item.content}</T>
               {item.retryText && (
                 <Press onPress={() => void send(item.retryText!, true)} hitSlop={6} accessibilityLabel="Try again" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingLeft: 12, paddingRight: 16, borderRadius: radius.pill, backgroundColor: c.fill }}>
-                  <ResetGlyph size={18} color={c.ink2} />
+                  <ResetGlyph size={18} color={c.icon2} />
                   <T v="subhead" style={{ fontWeight: '600' }}>Try again</T>
                 </Press>
               )}
@@ -144,9 +145,10 @@ export default function Copilot() {
       <View style={[{ flexDirection: 'row', alignItems: 'flex-end', marginHorizontal: 16, marginTop: 10, marginBottom: typing ? 10 : Math.max(insets.bottom, 8) + 8, padding: 6, borderRadius: radius.xl, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line, opacity: shut ? 0.6 : 1 }, elevation(c, 2)]}>
         <TextInput value={input} onChangeText={setInput} editable={!shut} placeholder={shut ? 'That’s all for today' : 'Ask about your day'} placeholderTextColor={c.ink2} multiline maxLength={2000} selectionColor={c.green}
           accessibilityLabel="Message Dormo" {...oneLine}
-          style={[type.callout, { flex: 1, minHeight: 44, maxHeight: 132, color: c.ink, paddingLeft: 14, paddingRight: 10, paddingTop: 12, paddingBottom: 11 }, Platform.OS === 'web' && ({ outlineStyle: 'none', fieldSizing: 'content' } as object)]} />
+          style={inAllo([type.callout, { flex: 1, minHeight: 44, maxHeight: 132, color: c.ink, paddingLeft: 14, paddingRight: 10, paddingTop: 12, paddingBottom: 11 }, Platform.OS === 'web' && ({ outlineStyle: 'none', fieldSizing: 'content' } as object)])} />
         <Press onPress={() => send(input)} haptics={ready} accessibilityLabel="Send" accessibilityState={{ disabled: !ready }} scale={ready ? 0.88 : 1}
-          style={{ width: 44, height: 44, borderRadius: doom ? radius.md : 22, backgroundColor: ready ? c.green : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 44, height: 44, borderRadius: doom ? radius.md : 22, backgroundColor: ready ? c.jewel : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+          {ready && <Liquid small />}
           <SendGlyph size={23} color={ready ? c.onGreen : c.ink3} />
         </Press>
       </View>
@@ -154,37 +156,28 @@ export default function Copilot() {
   )
 }
 
-/** Dormo out on campus, under the sky of the hour, with a few ways to start. */
+/** A greeting and a few ways to start. */
 function Welcome({ name, onAsk }: { name?: string; onAsk: (text: string) => void }) {
-  const { c, doom } = useTheme()
+  const { c } = useTheme()
   const now = useNow(60000)
-  const still = useSharedValue(0)
-  const sky = useSkyInk(now)
-  const { ink, soft } = doom ? { ink: c.ink, soft: c.ink2 } : sky
   const h = now.getHours()
   const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
   return (
-    <View style={{ gap: 14 }}>
-      <Animated.View entering={rise(0)} style={[{ minHeight: doom ? 0 : 196, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.card, justifyContent: 'center' }, elevation(c, 2)]}>
-        {!doom && <CampusScene now={now} scroll={still} far card />}
-        {!doom && <Image source={DORMO} style={{ position: 'absolute', right: -4, bottom: -8, width: 168, height: 168 }} contentFit="contain" accessible={false} />}
-        <View style={{ padding: 20, paddingRight: doom ? 20 : 158, gap: 2 }}>
-          <T v="subhead" color={soft} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>{name ? hello : 'Hello'}</T>
-          <T v="title1" color={ink} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.15}>{name ?? hello}</T>
-          <T v="subhead" color={ink} maxFontSizeMultiplier={1.2} style={{ marginTop: 4, fontWeight: '600' }}>Ask me anything.</T>
-        </View>
+    <View style={{ flex: 1, justifyContent: 'flex-end', gap: 22 }}>
+      <Animated.View entering={rise(0)} style={{ flex: 1, justifyContent: 'center', gap: 6, paddingVertical: 24 }}>
+        <T v="largeTitle" accessibilityRole="header" maxFontSizeMultiplier={1.15}>{name ? `${hello}, ${name}` : hello}</T>
+        <T v="body" color={c.ink2}>Ask about classes, tasks or dinner.</T>
       </Animated.View>
-      {[0, 2].map(at => (
-        <Animated.View key={at} entering={rise(1 + at / 2)} style={{ flexDirection: 'row', gap: 14 }}>
-          {STARTERS.slice(at, at + 2).map(({ icon: Icon, text }) => (
-            <Press key={text} onPress={() => onAsk(text)} scale={0.96} accessibilityLabel={`Ask: ${text}`}
-              style={[{ flex: 1, minHeight: 124, padding: 16, gap: 12, justifyContent: 'space-between', borderRadius: radius.lg, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>
-              <Icon size={36} />
-              <T v="subhead" style={{ fontWeight: '600' }}>{text}</T>
-            </Press>
-          ))}
-        </Animated.View>
-      ))}
+      <Animated.View entering={rise(1)}>
+        {STARTERS.map(({ icon: Icon, text }, i) => (
+          <Press key={text} onPress={() => onAsk(text)} scale={0.98} accessibilityLabel={`Ask: ${text}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Icon size={28} />
+            <View style={{ flex: 1, minHeight: 58, justifyContent: 'center', paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
+              <T v="callout" style={{ fontWeight: '600' }}>{text}</T>
+            </View>
+          </Press>
+        ))}
+      </Animated.View>
     </View>
   )
 }

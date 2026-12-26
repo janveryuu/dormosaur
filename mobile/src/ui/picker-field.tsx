@@ -1,6 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { createElement } from 'react'
 import { Platform, View } from 'react-native'
+import { face } from '@/design/font'
 import { radius, type, useTheme } from '@/design/theme'
 import { formatTime } from '@/lib/time'
 import { Press, T } from './index'
@@ -35,7 +36,7 @@ export function PickerField({ label, mode, value, onChange }: { label: string; m
           type: mode, value, 'aria-label': label,
           onChange: (e: { target: { value: string } }) => onChange(e.target.value),
           style: {
-            ...type.body, lineHeight: '23px', fontWeight: 600, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', fontVariantNumeric: 'tabular-nums',
+            ...type.body, lineHeight: '23px', ...face('600'), fontVariantNumeric: 'tabular-nums',
             boxSizing: 'border-box', width: '100%', minWidth: 0, height: 52, margin: 0, padding: '0 14px', border: 0, borderRadius: radius.md,
             backgroundColor: c.fill, color: value ? c.ink : c.ink2, colorScheme: dark ? 'dark' : 'light', accentColor: c.green, textAlign: 'left', WebkitAppearance: 'none', appearance: 'none',
           },

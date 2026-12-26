@@ -1,6 +1,7 @@
 import { Image } from 'expo-image'
 import { Flashlight, Camera } from '@/ui/icons'
 import { Text, View, type TextStyle } from 'react-native'
+import { inAllo } from '@/design/font'
 import { subjectOn } from '@/design/theme'
 import { DAYS, type ClassEntry } from '@/lib/repo'
 import { classesOn, formatTime, minutesOf } from '@/lib/time'
@@ -183,7 +184,7 @@ function Timetable({ classes, theme, u, bandH, showRooms }: { classes: ClassEntr
 function Txt({ u, size, weight, color, style, numberOfLines, children }: { u: number; size: number; weight: TextStyle['fontWeight']; color: string; style?: TextStyle; numberOfLines?: number; children: React.ReactNode }) {
   return (
     <Text allowFontScaling={false} numberOfLines={numberOfLines} ellipsizeMode="tail"
-      style={[{ fontSize: size * u, lineHeight: size * u * 1.25, fontWeight: weight, color, includeFontPadding: false }, style]}>
+      style={inAllo([{ fontSize: size * u, lineHeight: size * u * 1.25, fontWeight: weight, color, includeFontPadding: false }, style])}>
       {children}
     </Text>
   )

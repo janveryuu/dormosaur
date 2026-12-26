@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { rise, springSoft } from '@/design/motion'
 import { useTheme } from '@/design/theme'
 import { IconButton, T } from '@/ui'
+import { useKeyboardOpen } from './keyboard'
 
 type Props = {
   step: number
@@ -27,6 +28,8 @@ type Props = {
 export function OnboardingFrame({ step, total, onBack, action, hero, title, sub, children, footer, centered }: Props) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
+  // Android counts the keyboard as part of the bottom inset.
+  const typing = useKeyboardOpen()
   const progress = useAnimatedStyle(() => ({ width: withSpring(`${(step / total) * 100}%`, springSoft) }))
 
   return (
@@ -43,7 +46,7 @@ export function OnboardingFrame({ step, total, onBack, action, hero, title, sub,
         <View style={{ minWidth: 40, alignItems: 'flex-end' }}>{action}</View>
       </View>
 
-      <ScrollView key={step} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16, gap: 22, justifyContent: centered ? 'center' : 'flex-start' }}
+      <ScrollView key={step} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16, gap: 24, justifyContent: centered ? 'center' : 'flex-start' }}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {hero && <Animated.View entering={rise(0)} style={{ alignItems: 'center' }}>{hero}</Animated.View>}
         <Animated.View entering={rise(1)} style={{ gap: 8 }}>
@@ -53,7 +56,7 @@ export function OnboardingFrame({ step, total, onBack, action, hero, title, sub,
         {children ? <Animated.View entering={rise(2)}>{children}</Animated.View> : null}
       </ScrollView>
 
-      {footer ? <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: insets.bottom + 12, gap: 4 }}>{footer}</View> : null}
+      {footer ? <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: typing ? 12 : insets.bottom + 12, gap: 4 }}>{footer}</View> : null}
     </KeyboardAvoidingView>
   )
 }

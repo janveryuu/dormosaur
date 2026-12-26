@@ -15,6 +15,7 @@ import { formatRange } from '@/lib/time'
 import { prepareFile, prepareImage } from '@/lib/upload'
 import { useApp } from '@/state/app'
 import { Button, Field, NavHeader, Press, T, haptic } from '@/ui'
+import { Liquid } from '@/ui/liquid'
 import { DayDots } from '@/ui/blocks'
 import { PeekingDormo } from '@/ui/campus'
 import { ResetGlyph } from '@/ui/icons/dormo-icons'
@@ -132,7 +133,7 @@ export default function Scan() {
     const blocked = chosen.filter(incomplete).length
     return (
       <View style={{ flex: 1, backgroundColor: c.grouped }}>
-        <NavHeader title="Review" right={<Press onPress={() => setPhase({ k: 'pick' })} accessibilityLabel="Scan again" hitSlop={4} scale={0.9} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ResetGlyph size={21} color={c.ink2} /></Press>} />
+        <NavHeader title="Review" right={<Press onPress={() => setPhase({ k: 'pick' })} accessibilityLabel="Scan again" hitSlop={4} scale={0.9} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ResetGlyph size={21} color={c.icon2} /></Press>} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 26, paddingBottom: 150 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <Animated.View entering={rise(0)} style={{ gap: 4, paddingHorizontal: 4 }}>
             <T v="title1" accessibilityRole="header">{phase.found.length} {phase.found.length === 1 ? 'class' : 'classes'} found</T>
@@ -265,7 +266,8 @@ function ClassReview({ d, i, open, onOpen, onToggle, onChange }: {
             return (
               <Press key={day} scale={0.88} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={day} accessibilityState={{ selected: on }}
                 onPress={() => onChange({ days: on ? d.days.filter(x => x !== day) : DAYS.filter(x => x === day || d.days.includes(x)) }, ['days'])}
-                style={{ width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
+                style={{ width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.jewel : c.fill }}>
+                {on && <Liquid small />}
                 <T v="footnote" color={on ? c.onGreen : c.ink2} maxFontSizeMultiplier={1.15} style={{ fontWeight: '700' }}>{day.slice(0, 2)}</T>
               </Press>
             )
