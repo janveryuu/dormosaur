@@ -1,9 +1,11 @@
 import * as Linking from 'expo-linking'
 import { Redirect } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { useTheme } from '@/design/theme'
 import { completeAuthFromUrl } from '@/lib/auth-link'
+import { T } from '@/ui'
+import { Dormo } from '@/ui/dormo'
 
 /** Deep-link target for Google sign-in and email confirmation links. */
 export default function AuthCallback() {
@@ -35,5 +37,10 @@ export default function AuthCallback() {
   }, [targetUrl])
 
   if (done || targetUrl === null) return <Redirect href="/" />
-  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator color={c.green} /></View>
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, backgroundColor: c.grouped }}>
+      <Dormo mood="jump" size={150} />
+      <T v="title3">Signing you in</T>
+    </View>
+  )
 }

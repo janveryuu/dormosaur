@@ -17,8 +17,8 @@ import { Button, Press, Segmented, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { CampusStatusBar } from '@/ui/campus'
 import { DockSearch, DockedHeader, RoundButton, SHUT, useSheet } from '@/ui/docked-header'
-import { Check, ChevronRight, Sparkles } from '@/ui/icons'
-import { BasketIcon, CalendarTab, FilterGlyph, PlusIcon, SearchGlyph, TrashGlyph } from '@/ui/icons/dormo-icons'
+import { Check, ChevronRight } from '@/ui/icons'
+import { BasketIcon, CalendarTab, FilterGlyph, PlusIcon, SearchGlyph, SparkleGlyph, TrashGlyph } from '@/ui/icons/dormo-icons'
 import { KitchenBrowse, MealChips, useRecipeFinder } from '@/ui/kitchen-browse'
 import { KitchenScene, useKitchenInk } from '@/ui/kitchen-scene'
 import { ProLockCard, ProPill, useMyPro } from '@/ui/pro-gate'
@@ -210,7 +210,7 @@ function Plan({ now }: { now: Date }) {
               accessibilityLabel="Weekly meal budget" inputMode="numeric" placeholder="1000" placeholderTextColor={c.ink2} maxLength={5}
               style={[type.headline, { flex: 1, minWidth: 45, color: c.ink, paddingVertical: 0, height: '100%' }, noOutline]} />
           </View>
-          <Button title="Suggest meals" icon={Sparkles} size="md" loading={saving} onPress={fillWeek} style={{ flex: 1 }} />
+          <Button title="Suggest meals" icon={SparkleGlyph} size="md" loading={saving} onPress={fillWeek} style={{ flex: 1 }} />
         </View>
         {!!status && <T v="footnote" color={c.ink2} accessibilityLiveRegion="polite">{status}</T>}
       </View>}

@@ -80,7 +80,8 @@ export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loadi
       accessibilityLabel={title}
       hitSlop={size === 'sm' ? { top: 6, bottom: 6 } : undefined}
       style={[{ height: h, borderRadius: radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: size === 'sm' ? 14 : 22 },
-        kind === 'primary' && elevation(c, 2), style]}
+        // Android shows the shadow through a see-through button, so a switched-off one has none.
+        kind === 'primary' && !(disabled && !loading) && elevation(c, 2), style]}
       {...rest}
     >
       {loading ? <ActivityIndicator color={fg} /> : (

@@ -12,7 +12,7 @@ import { ProLockCard, useMyPro } from '@/ui/pro-gate'
 import { useApp } from '@/state/app'
 import { NavHeader, Press, T } from '@/ui'
 import { useNow } from '@/ui/blocks'
-import { CampusScene, useSkyInk } from '@/ui/campus'
+import { PlaceScene, usePlaceInk } from '@/ui/place'
 import { useKeyboardOpen } from '@/ui/keyboard'
 import { DinnerIcon, FreeIcon, NewChatGlyph, ResetGlyph, SendGlyph, StudyIcon, TasksIcon } from '@/ui/icons/dormo-icons'
 
@@ -154,19 +154,17 @@ export default function Copilot() {
   )
 }
 
-/** Dormo out on campus, under the sky of the hour, with a few ways to start. */
+/** Dormo in the library, with a few ways to start. */
 function Welcome({ name, onAsk }: { name?: string; onAsk: (text: string) => void }) {
   const { c, doom } = useTheme()
   const now = useNow(60000)
-  const still = useSharedValue(0)
-  const sky = useSkyInk(now)
-  const { ink, soft } = doom ? { ink: c.ink, soft: c.ink2 } : sky
+  const { ink, soft } = usePlaceInk()
   const h = now.getHours()
   const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
   return (
     <View style={{ gap: 14 }}>
       <Animated.View entering={rise(0)} style={[{ minHeight: doom ? 0 : 196, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.card, justifyContent: 'center' }, elevation(c, 2)]}>
-        {!doom && <CampusScene now={now} scroll={still} far card />}
+        {!doom && <PlaceScene place="library" />}
         {!doom && <Image source={DORMO} style={{ position: 'absolute', right: -4, bottom: -8, width: 168, height: 168 }} contentFit="contain" accessible={false} />}
         <View style={{ padding: 20, paddingRight: doom ? 20 : 158, gap: 2 }}>
           <T v="subhead" color={soft} maxFontSizeMultiplier={1.2} style={{ fontWeight: '600' }}>{name ? hello : 'Hello'}</T>

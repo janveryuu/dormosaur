@@ -1,5 +1,4 @@
 import { router } from 'expo-router'
-import { CircleAlert, Eye, EyeOff, MailCheck } from '@/ui/icons'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -9,6 +8,9 @@ import { elevation, radius, useTheme } from '@/design/theme'
 import { authRedirect } from '@/lib/auth-link'
 import { signInWithGoogle } from '@/lib/oauth'
 import { supabase } from '@/lib/supabase'
+import { PlaceCard } from './place'
+import { DORMO } from './dormo'
+import { AlertGlyph, EyeGlyph, HiddenGlyph, MailIcon } from './icons/dormo-icons'
 import { GoogleIcon } from './icons/google'
 import { Button, Field, NavHeader, Press, T, haptic } from './index'
 
@@ -143,11 +145,9 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     // Supabase sends no email when this address already has an account (often one made with Google).
     // The copy covers both cases without revealing which one applies.
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg, padding: 28, justifyContent: 'center', gap: 16 }}>
+      <View style={{ flex: 1, backgroundColor: c.grouped, padding: 28, justifyContent: 'center', gap: 16 }}>
         <Animated.View entering={rise(0)} style={{ alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 76, height: 76, borderRadius: 24, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <MailCheck size={34} color={c.green} strokeWidth={2} />
-          </View>
+          <MailIcon size={84} />
           <T v="title1" center>Check your email</T>
           <T v="callout" color={c.ink2} center>If {sentTo} is new to Dormosaur, we sent it a confirmation link. Open the link first, then log in.</T>
         </Animated.View>
@@ -158,13 +158,13 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         </Animated.View>
         {info && (
           <Animated.View entering={fade(0, 200)} style={{ flexDirection: 'row', gap: 10, backgroundColor: c.greenSoft, borderRadius: radius.sm, padding: 12 }}>
-            <MailCheck size={18} color={c.green} />
+            <MailIcon size={22} />
             <T v="footnote" color={c.greenInk} style={{ flex: 1 }}>{info}</T>
           </Animated.View>
         )}
         {error && (
           <Animated.View entering={fade(0, 200)} accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, backgroundColor: c.dangerSoft, borderRadius: radius.sm, padding: 12 }}>
-            <CircleAlert size={18} color={c.danger} />
+            <AlertGlyph size={20} color={c.danger} />
             <T v="footnote" color={c.danger} style={{ flex: 1 }}>{error}</T>
           </Animated.View>
         )}
@@ -174,20 +174,26 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior="padding">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
       <NavHeader onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Animated.View entering={rise(0)} style={{ marginTop: 12, gap: 8 }}>
-          <T v="largeTitle" accessibilityRole="header">{signUp ? 'Create your account' : 'Welcome back'}</T>
-          <T v="callout" color={c.ink2}>{signUp ? 'Classes, deadlines and meals — sorted in one place.' : 'Log in to pick up where you left off.'}</T>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingBottom: insets.bottom + 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Animated.View entering={rise(0)} style={{ marginTop: 4 }}>
+          <PlaceCard place={signUp ? 'gate' : 'desk'} art={signUp ? DORMO.welcome : DORMO.hi}>
+            {({ ink, soft }) => (
+              <>
+                <T v="title1" color={ink} accessibilityRole="header" maxFontSizeMultiplier={1.15}>{signUp ? 'Join Dormosaur' : 'Welcome back'}</T>
+                <T v="subhead" color={soft} maxFontSizeMultiplier={1.2} style={{ marginTop: 5, fontWeight: '600' }}>{signUp ? 'It’s free.' : 'Your week is waiting.'}</T>
+              </>
+            )}
+          </PlaceCard>
         </Animated.View>
 
-        <Animated.View entering={rise(1)} style={{ marginTop: 32, gap: 18 }}>
+        <Animated.View entering={rise(1)} style={{ marginTop: 24, gap: 18 }}>
           {googleButton}
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
-            <T v="footnote" color={c.ink3}>or with email</T>
+            <T v="footnote" color={c.ink2}>or with email</T>
             <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
           </View>
 
@@ -200,7 +206,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               returnKeyType="go" onSubmitEditing={submit} style={{ paddingRight: 52 }} />
             <Pressable onPress={() => setShown(s => !s)} accessibilityRole="button" accessibilityLabel={shown ? 'Hide password' : 'Show password'}
               style={{ position: 'absolute', right: 4, bottom: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              {shown ? <EyeOff size={20} color={c.ink2} /> : <Eye size={20} color={c.ink2} />}
+              {shown ? <HiddenGlyph size={24} color={c.ink2} /> : <EyeGlyph size={24} color={c.ink2} />}
             </Pressable>
           </View>
 
@@ -212,7 +218,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
           {info && (
             <Animated.View entering={fade(0, 200)} style={{ flexDirection: 'row', gap: 10, backgroundColor: c.greenSoft, borderRadius: radius.sm, padding: 12 }}>
-              <MailCheck size={18} color={c.green} />
+              <MailIcon size={22} />
               <T v="footnote" color={c.greenInk} style={{ flex: 1 }}>{info}</T>
             </Animated.View>
           )}
@@ -220,7 +226,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           {error && (
             <Animated.View entering={fade(0, 200)} accessibilityRole="alert" style={{ gap: 8, backgroundColor: c.dangerSoft, borderRadius: radius.sm, padding: 12 }}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <CircleAlert size={18} color={c.danger} />
+                <AlertGlyph size={20} color={c.danger} />
                 <T v="footnote" color={c.danger} style={{ flex: 1 }}>{error}</T>
               </View>
               {error.toLowerCase().includes('confirm your email') && EMAIL.test(email.trim()) && (

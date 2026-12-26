@@ -1,5 +1,4 @@
 import { Image } from 'expo-image'
-import { Download } from '@/ui/icons'
 import { useEffect, useState } from 'react'
 import { AppState, BackHandler, Linking, Modal, ScrollView, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
@@ -8,6 +7,7 @@ import { radius, useTheme } from '@/design/theme'
 import { checkForUpdate, dismissUpdate, installedVersionName, type UpdateState } from '@/lib/app-update'
 import { Button, T } from './index'
 import { DORMO } from './dormo'
+import { SaveGlyph } from './icons/dormo-icons'
 
 /**
  * Tells students a newer APK is on dormosaur.xyz. Optional updates can be put off once per
@@ -83,7 +83,7 @@ export function UpdatePrompt() {
           <T v="footnote" center color={c.ink2}>Your classes and tasks stay. Install the download over this app.</T>
           </ScrollView>
           <View style={{ gap: 10, paddingHorizontal: 24 }}>
-            <Button title="Download update" icon={Download} loading={opening} onPress={download} />
+            <Button title="Download update" icon={SaveGlyph} loading={opening} onPress={download} />
             {!required && <Button title="Later" kind="ghost" size="md" onPress={later} />}
           </View>
         </Animated.View>

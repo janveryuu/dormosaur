@@ -11,9 +11,9 @@ import { UpgradeError, proApi, type PaidPlan, type ProFeature, type ProStatus, t
  */
 
 export const PLANS: { id: PaidPlan; name: string; amount: number; note: string; length: string; tag?: string }[] = [
-  { id: 'semester', name: 'Semester', amount: 99, note: '₱16.50/mo', length: '6 months of Pro', tag: 'Best value' },
-  { id: 'lifetime', name: 'Lifetime', amount: 249, note: 'Pay once', length: 'Pro forever' },
-  { id: 'monthly', name: 'Monthly', amount: 29, note: 'per month', length: '30 days of Pro' },
+  { id: 'semester', name: 'Semester', amount: 99, note: '6 months, ₱16.50 a month', length: '6 months of Pro', tag: 'Best value' },
+  { id: 'lifetime', name: 'Lifetime', amount: 249, note: 'Pay once, keep it forever', length: 'Pro forever' },
+  { id: 'monthly', name: 'Monthly', amount: 29, note: '30 days', length: '30 days of Pro' },
 ]
 
 export const WALLETS: { id: Wallet; name: string; color: string; qr: number }[] = [
@@ -24,15 +24,15 @@ export const WALLETS: { id: Wallet; name: string; color: string; qr: number }[] 
 ]
 
 /** What Free gets vs Pro, shown on the paywall. */
-export const COMPARE: { label: string; free: string; pro: string }[] = [
-  { label: 'AI schedule scans', free: '3', pro: 'Unlimited' },
-  { label: 'Syllabus deadline scans', free: '3', pro: 'Unlimited' },
-  { label: 'Copilot messages', free: '15/day', pro: '100/day' },
-  { label: 'Weekly meal plan & grocery list', free: '3 days', pro: 'Full week' },
-  { label: 'Alarm time per class', free: '15 min', pro: 'Your choice' },
-  { label: 'Glass widget styles', free: '1 of 3', pro: 'All 3' },
-  { label: 'Wallpaper themes', free: '1 + previews', pro: 'All, no watermark' },
-  { label: 'Pro badge', free: '–', pro: '✓' },
+/** What Pro adds, next to what Free already has. */
+export const COMPARE: { id: 'scan' | 'syllabus' | 'copilot' | 'meals' | 'alarms' | 'widgets' | 'wallpaper'; pro: string; free: string }[] = [
+  { id: 'scan', pro: 'Unlimited schedule scans', free: '3 scans' },
+  { id: 'syllabus', pro: 'Unlimited syllabus scans', free: '3 scans' },
+  { id: 'copilot', pro: '100 Copilot messages a day', free: '15 a day' },
+  { id: 'meals', pro: 'A full week of meal plans', free: '3 days' },
+  { id: 'alarms', pro: 'Choose how early alarms ring', free: '15 min before' },
+  { id: 'widgets', pro: 'All 3 glass widget styles', free: '1 style' },
+  { id: 'wallpaper', pro: 'Every wallpaper, no watermark', free: '1, plus previews' },
 ]
 
 /** Why the paywall opened, so it can speak to that moment. */

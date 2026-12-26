@@ -6,7 +6,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { Asset as LibraryAsset, requestPermissionsAsync } from 'expo-media-library'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, Copy, Download, ImagePlus, Info, ShieldCheck } from '@/ui/icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -15,7 +15,11 @@ import { fade, rise } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
 import { proApi, type PaidPlan, type Wallet } from '@/lib/api'
 import { PLANS, WALLETS, pro } from '@/lib/pro'
-import { Button, Field, NavHeader, Press, T, haptic } from '@/ui'
+import { Button, Field, NavHeader, Panel, Press, Segmented, T, haptic } from '@/ui'
+import { Label } from '@/ui/choice'
+import { Check } from '@/ui/icons'
+import { CopyGlyph, PrivacyIcon, ReceiptIcon, SaveGlyph } from '@/ui/icons/dormo-icons'
+import { useKeyboardOpen } from '@/ui/keyboard'
 import { useMyPro } from '@/ui/pro-gate'
 
 type Draft = { plan: PaidPlan; wallet: Wallet; step: 1 | 2; txn: string; key: string }
@@ -39,7 +43,8 @@ export default function Pay() {
   const plan = PLANS.find(p => p.id === d.plan)!
   const wallet = WALLETS.find(w => w.id === d.wallet)!
   const refReady = Boolean(status?.referenceCode)
-  const ref = status?.referenceCode ?? 'Loading…'
+  const ref = status?.referenceCode ?? 'Getting your code'
+  const typing = useKeyboardOpen()
 
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current) }, [])
 
@@ -135,7 +140,7 @@ export default function Pay() {
       pro.apply(userId, next)
       await AsyncStorage.removeItem(draftKey).catch(() => {})
       haptic.success()
-      Alert.alert('Receipt sent! 🦕', 'We’ll check your payment and turn on Pro, usually within 24 hours. You’ll get a notification.', [
+      Alert.alert('Receipt sent', 'We’ll check it and turn on Pro, usually within 24 hours. You’ll get a notification.', [
         { text: 'OK', onPress: () => router.dismissTo('/pro') },
       ])
     } catch (e) {
@@ -146,113 +151,99 @@ export default function Pay() {
     }
   }
 
+  const wallets = <Segmented tall value={d.wallet} options={WALLETS.map(w => ({ value: w.id, label: w.name }))} onChange={w => set({ wallet: w })} />
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.grouped }} behavior="padding">
-      <NavHeader title={d.step === 1 ? `Pay ₱${plan.amount}` : 'Upload receipt'} onBack={d.step === 2 ? () => set({ step: 1 }) : undefined} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
+      <NavHeader title={d.step === 1 ? 'Pay with QR' : 'Send your receipt'} onBack={d.step === 2 ? () => set({ step: 1 }) : undefined} />
+      <ScrollView key={d.step} style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 24, paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
         <Steps step={d.step} />
 
         {d.step === 1 ? (
           <>
-            {/* Wallet tabs */}
-            <Animated.View entering={rise(0)} style={{ flexDirection: 'row', gap: 8 }}>
-              {WALLETS.map(w => {
-                const on = w.id === d.wallet
-                return (
-                  <Press key={w.id} onPress={() => { haptic.select(); set({ wallet: w.id }) }} scale={0.95} accessibilityState={{ selected: on }} accessibilityLabel={w.name}
-                    style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? w.color : c.card, borderWidth: on ? 0 : 1, borderColor: c.line }}>
-                    <T v="footnote" color={on ? '#fff' : c.ink} style={{ fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit>{w.name}</T>
-                  </Press>
-                )
-              })}
-            </Animated.View>
-
-            <Animated.View key={d.wallet} entering={fade(0, 200)} style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#fff', alignItems: 'center' }}>
-              <Image source={wallet.qr} style={{ width: '100%', aspectRatio: d.wallet === 'gcash' ? 0.65 : d.wallet === 'maribank' ? 1.05 : d.wallet === 'maya' ? 0.9 : 0.82 }} contentFit="contain" accessibilityLabel={`${wallet.name} payment QR code`} />
-            </Animated.View>
-
-            <Button title="Save QR to Photos" icon={Download} kind="secondary" size="md" onPress={saveQr} />
-
-            {/* Amount + reference */}
-            <View style={{ borderRadius: radius.lg, backgroundColor: c.card, padding: 16, gap: 14 }}>
-              <Row label="Amount to send" value={`₱${plan.amount}.00`} big />
-              <Row label="Plan" value={`${plan.name} · ${plan.length}`} />
-              <View style={{ gap: 6 }}>
-                <T v="footnote" color={c.ink2} style={{ fontWeight: '600' }}>Put this code in the message / note</T>
-                <Press onPress={copy} disabled={!refReady} scale={0.97} accessibilityLabel={refReady ? `Copy code ${ref}` : 'Loading reference code'}
-                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: c.greenSoft, borderWidth: 1.5, borderColor: c.green, borderStyle: 'dashed', opacity: refReady ? 1 : 0.6 }}>
-                  <T v="headline" style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', letterSpacing: 1 }}>{ref}</T>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    {copied ? <Check size={18} color={c.green} strokeWidth={3} /> : <Copy size={18} color={c.green} />}
-                    <T v="subhead" color={c.green} style={{ fontWeight: '700' }}>{copied ? 'Copied' : 'Copy'}</T>
+            {/* The amount and code come first: a payment without the code is hard to match. */}
+            <Animated.View entering={rise(0)}>
+              <Panel level={2} style={{ padding: 20, gap: 18 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <T v="subhead" color={c.ink2} style={{ fontWeight: '600' }}>Send exactly</T>
+                    <T v="numeric" maxFontSizeMultiplier={1.1}>₱{plan.amount}</T>
                   </View>
-                </Press>
-              </View>
-            </View>
+                  <View style={{ alignItems: 'flex-end', paddingBottom: 6 }}>
+                    <T v="headline">{plan.name}</T>
+                    <T v="footnote" color={c.ink2}>{plan.length}</T>
+                  </View>
+                </View>
+                <View style={{ gap: 8 }}>
+                  <T v="subhead" color={c.ink2} style={{ fontWeight: '600' }}>Put this code in the note</T>
+                  <Press onPress={copy} disabled={!refReady} scale={0.97} accessibilityLabel={refReady ? `Copy code ${ref}` : 'Getting your code'}
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 56, paddingLeft: 18, paddingRight: 14, borderRadius: radius.md, backgroundColor: c.greenSoft }}>
+                    <T v="title3" color={c.greenInk} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, letterSpacing: refReady ? 1 : 0, fontVariant: ['tabular-nums'] }}>{ref}</T>
+                    {refReady && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        {copied ? <Check size={18} color={c.green} strokeWidth={3.2} /> : <CopyGlyph size={20} color={c.green} />}
+                        <T v="subhead" color={c.green} style={{ fontWeight: '700' }}>{copied ? 'Copied' : 'Copy'}</T>
+                      </View>
+                    )}
+                  </Press>
+                </View>
+              </Panel>
+            </Animated.View>
 
-            <View style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: c.fill }}>
-              <Info size={18} color={c.ink2} style={{ marginTop: 1 }} />
-              <T v="footnote" color={c.ink2} style={{ flex: 1 }}>
-                All four are InstaPay QR codes, so any bank or e-wallet can pay them. Send the exact amount, then screenshot your receipt.
-              </T>
-            </View>
-
-            <Button title="I’ve paid · Upload receipt" onPress={() => { haptic.select(); set({ step: 2 }) }} />
+            <Animated.View entering={rise(1)} style={{ gap: 14 }}>
+              {wallets}
+              <Panel style={{ padding: 14, gap: 14, alignItems: 'center' }}>
+                <Animated.View key={d.wallet} entering={fade(0, 200)} style={{ width: '100%', maxWidth: 280, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                  <Image source={wallet.qr} style={{ width: '100%', aspectRatio: { gcash: 720 / 1113, maya: 720 / 795, maribank: 720 / 687, gotyme: 720 / 878 }[d.wallet] }} contentFit="contain" accessibilityLabel={`${wallet.name} payment QR code`} />
+                </Animated.View>
+                <Button title={Platform.OS === 'web' ? 'Download QR' : 'Save QR to Photos'} icon={SaveGlyph} kind="secondary" size="md" onPress={saveQr} style={{ alignSelf: 'stretch' }} />
+              </Panel>
+              <T v="footnote" color={c.ink2} center>Any bank or e-wallet can scan these. Screenshot your receipt after.</T>
+            </Animated.View>
           </>
         ) : (
-          <>
-            <Animated.View entering={fade(0, 200)} style={{ gap: 16 }}>
-              <Press onPress={pickReceipt} scale={0.98} accessibilityLabel={receipt ? 'Change receipt screenshot' : 'Choose receipt screenshot'}
-                style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1.5, borderColor: receipt ? c.green : c.line, borderStyle: receipt ? 'solid' : 'dashed' }}>
+          <Animated.View entering={fade(0, 200)} style={{ gap: 24 }}>
+            <Press onPress={pickReceipt} scale={0.98} accessibilityLabel={receipt ? 'Change receipt screenshot' : 'Add receipt screenshot'}>
+              <Panel level={2} style={{ overflow: 'hidden' }}>
                 {receipt ? (
-                  <View>
-                    <Image source={{ uri: receipt.uri }} style={{ width: '100%', height: 320 }} contentFit="contain" />
-                    <View style={{ position: 'absolute', right: 10, bottom: 10, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center' }}>
-                      <T v="footnote" color="#fff" style={{ fontWeight: '700' }}>Change</T>
+                  <>
+                    <Image source={{ uri: receipt.uri }} style={{ width: '100%', height: 320, backgroundColor: c.fill }} contentFit="contain" />
+                    <View style={{ position: 'absolute', right: 12, bottom: 12, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'center' }}>
+                      <T v="subhead" color="#FFFFFF" style={{ fontWeight: '700' }}>Change</T>
                     </View>
-                  </View>
+                  </>
                 ) : (
-                  <View style={{ alignItems: 'center', gap: 8, paddingVertical: 40 }}>
-                    <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <ImagePlus size={26} color={c.green} />
-                    </View>
-                    <T v="headline">Add receipt screenshot</T>
-                    <T v="footnote" color={c.ink3}>From your {wallet.name} or bank app</T>
+                  <View style={{ alignItems: 'center', gap: 4, paddingVertical: 34, paddingHorizontal: 20 }}>
+                    <ReceiptIcon size={72} />
+                    <T v="title3" center style={{ marginTop: 10 }}>Add your receipt</T>
+                    <T v="subhead" color={c.ink2} center>A screenshot from the app you paid with</T>
                   </View>
                 )}
-              </Press>
+              </Panel>
+            </Press>
 
-              <View style={{ gap: 6 }}>
-                <T v="footnote" color={c.ink2} style={{ fontWeight: '600', marginLeft: 4 }}>Paid with</T>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {WALLETS.map(w => {
-                    const on = w.id === d.wallet
-                    return (
-                      <Press key={w.id} onPress={() => set({ wallet: w.id })} scale={0.95} accessibilityState={{ selected: on }} accessibilityLabel={w.name}
-                        style={{ flex: 1, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
-                        <T v="footnote" color={on ? c.onGreen : c.ink} style={{ fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit>{w.name}</T>
-                      </Press>
-                    )
-                  })}
-                </View>
-              </View>
+            <View style={{ gap: 8 }}><Label>Paid with</Label>{wallets}</View>
 
-              <View style={{ gap: 6 }}>
-                <Field label="Reference number on your receipt" value={d.txn} onChangeText={t => set({ txn: t.slice(0, 40) })} placeholder="e.g. 1234 567 891011"
-                  autoCapitalize="characters" autoCorrect={false} keyboardType={Platform.OS === 'ios' ? 'default' : 'visible-password'} returnKeyType="done" />
-                {!!d.txn && !txnOk && <T v="footnote" color={c.danger} style={{ marginLeft: 4 }}>Use the letters and numbers shown as “Ref No.” on your receipt.</T>}
-              </View>
+            <View style={{ gap: 6 }}>
+              <Field label="Reference number on your receipt" value={d.txn} onChangeText={t => set({ txn: t.slice(0, 40) })} placeholder="1234 567 891011"
+                autoCapitalize="characters" autoCorrect={false} keyboardType={Platform.OS === 'ios' ? 'default' : 'visible-password'} returnKeyType="done" />
+              {!!d.txn && !txnOk && <T v="footnote" color={c.danger} accessibilityLiveRegion="polite" style={{ marginLeft: 4 }}>Use the letters and numbers next to “Ref No.” on your receipt.</T>}
+            </View>
 
-              <View style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: c.fill }}>
-                <ShieldCheck size={18} color={c.green} style={{ marginTop: 1 }} />
-                <T v="footnote" color={c.ink2} style={{ flex: 1 }}>Your receipt is stored privately and only used to confirm this payment.</T>
-              </View>
-
-              <Button title={busy ? 'Sending…' : `Submit for review · ₱${plan.amount}`} onPress={submit} loading={busy} disabled={busy || !receipt || !txnOk} />
-            </Animated.View>
-          </>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 }}>
+              <PrivacyIcon size={30} />
+              <T v="footnote" color={c.ink2} style={{ flex: 1 }}>Your receipt stays private. We only use it to confirm this payment.</T>
+            </View>
+          </Animated.View>
         )}
       </ScrollView>
+
+      <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: typing ? 10 : Math.max(insets.bottom, 10) + 8 }}>
+        <LinearGradient pointerEvents="none" colors={[c.grouped + '00', c.grouped]} style={{ position: 'absolute', left: 0, right: 0, top: -28, height: 28 }} />
+        {d.step === 1
+          ? <Button title="I’ve paid" onPress={() => { haptic.select(); set({ step: 2 }) }} />
+          : <Button title="Send for review" onPress={submit} loading={busy} disabled={!receipt || !txnOk} />}
+      </View>
     </KeyboardAvoidingView>
   )
 }
@@ -260,28 +251,16 @@ export default function Pay() {
 function Steps({ step }: { step: 1 | 2 }) {
   const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {['Pay with QR', 'Upload receipt'].map((label, i) => {
-        const n = i + 1, on = step >= n
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of 2`} style={{ flexDirection: 'row', gap: 8 }}>
+      {['Pay', 'Send receipt'].map((label, i) => {
+        const on = step > i
         return (
-          <View key={label} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.green : c.fill }}>
-              {step > n ? <Check size={14} color={c.onGreen} strokeWidth={3} /> : <T v="caption" color={on ? c.onGreen : c.ink3} style={{ fontWeight: '800' }}>{n}</T>}
-            </View>
-            <T v="footnote" color={on ? c.ink : c.ink3} style={{ fontWeight: '700' }}>{label}</T>
+          <View key={label} style={{ flex: 1, gap: 8 }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: on ? c.green : c.fillStrong }} />
+            <T v="footnote" color={on ? c.ink : c.ink2} style={{ fontWeight: '700' }}>{label}</T>
           </View>
         )
       })}
-    </View>
-  )
-}
-
-function Row({ label, value, big }: { label: string; value: string; big?: boolean }) {
-  const { c } = useTheme()
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <T v="subhead" color={c.ink2}>{label}</T>
-      <T v={big ? 'title2' : 'subhead'} style={{ fontWeight: big ? '800' : '600' }}>{value}</T>
     </View>
   )
 }

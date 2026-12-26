@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Check, MapPin } from '@/ui/icons'
+import { Check } from '@/ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated'
@@ -7,7 +7,7 @@ import { layout, springSnappy } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
 import { DAYS, type ClassEntry, type Deadline, type DeadlineType } from '@/lib/repo'
 import { clockOf, formatRange, relativeDue } from '@/lib/time'
-import { ExamGlyph, FlagGlyph, HomeworkGlyph, ProjectGlyph, QuizGlyph, type TabIcon } from './icons/dormo-icons'
+import { ExamGlyph, FlagGlyph, HomeworkGlyph, PinGlyph, ProjectGlyph, QuizGlyph, type TabIcon } from './icons/dormo-icons'
 import { Press, T, haptic } from './index'
 import { DAY_NAMES } from './schedule-header'
 
@@ -32,7 +32,7 @@ export function ClassRow({ entry, live, past }: { entry: ClassEntry; live?: bool
         {entry.code ? <T v="footnote" color={tone.ink} numberOfLines={1} style={{ opacity: 0.85 }}>{entry.subject}</T> : null}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 2 }}>
           <T v="footnote" color={tone.ink} style={{ fontWeight: '600' }}>{formatRange(entry.start, entry.end)}</T>
-          {entry.room ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><MapPin size={12} color={tone.ink} /><T v="footnote" color={tone.ink} numberOfLines={1}>{entry.room}</T></View> : null}
+          {entry.room ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><PinGlyph size={14} color={tone.ink} /><T v="footnote" color={tone.ink} numberOfLines={1}>{entry.room}</T></View> : null}
         </View>
       </View>
     </Press>

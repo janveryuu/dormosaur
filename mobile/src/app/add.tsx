@@ -4,14 +4,14 @@ import { ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { rise } from '@/design/motion'
-import { elevation, radius, useTheme } from '@/design/theme'
+import { useTheme } from '@/design/theme'
 import { Panel, Press, T } from '@/ui'
+import { ScanCard, Tile } from '@/ui/add-kit'
 import { ChevronRight } from '@/ui/icons'
-import { CameraIcon, ClassChangeIcon, FileIcon, PasteIcon, PencilIcon, ScanIcon, TasksIcon } from '@/ui/icons/dormo-icons'
+import { ClassChangeIcon, FileIcon, PasteIcon, PencilIcon, ScanIcon, TasksIcon } from '@/ui/icons/dormo-icons'
 
 /** "+" sheet: a schedule first, by photo or any other way, then tasks and class changes. */
 export default function Add() {
-  const { c } = useTheme()
   const insets = useSafeAreaInsets()
   // Swap the sheet for the chosen screen in one step. The old "back, then push after 60 ms"
   // fired GO_BACK twice on a quick double tap, with nothing left to go back to.
@@ -27,14 +27,7 @@ export default function Add() {
       <T v="title1" accessibilityRole="header" style={{ paddingHorizontal: 4, marginBottom: 4 }}>Add to your week</T>
 
       <Animated.View entering={rise(0)}>
-        <Press onPress={() => go({ pathname: '/scan', params: { src: 'library' } })} scale={0.97} accessibilityLabel="Scan your schedule. A photo or screenshot is enough"
-          style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 116, paddingLeft: 20, paddingRight: 18, paddingVertical: 18, borderRadius: radius.xl, backgroundColor: c.green }, elevation(c, 2)]}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <T v="title2" color={c.onGreen}>Scan your schedule</T>
-            <T v="subhead" color={c.onGreen} style={{ fontWeight: '500' }}>A photo or screenshot is enough.</T>
-          </View>
-          <View style={{ width: 72, height: 72, borderRadius: radius.lg, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><CameraIcon size={48} /></View>
-        </Press>
+        <ScanCard onPress={() => go({ pathname: '/scan', params: { src: 'library' } })} />
       </Animated.View>
 
       <Animated.View entering={rise(1)} style={{ flexDirection: 'row', gap: 12 }}>
@@ -52,17 +45,6 @@ export default function Add() {
         </Panel>
       </Animated.View>
     </ScrollView>
-  )
-}
-
-function Tile({ icon, title, onPress }: { icon: ReactNode; title: string; onPress: () => void }) {
-  const { c } = useTheme()
-  return (
-    <Press onPress={onPress} accessibilityLabel={title} scale={0.95}
-      style={[{ flex: 1, minHeight: 104, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 6, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, 1)]}>
-      {icon}
-      <T v="subhead" center maxFontSizeMultiplier={1.25} style={{ fontWeight: '600' }}>{title}</T>
-    </Press>
   )
 }
 

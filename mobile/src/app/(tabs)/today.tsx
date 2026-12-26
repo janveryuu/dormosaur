@@ -1,8 +1,8 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { Check, ChevronRight, ScanLine } from '@/ui/icons'
-import { AlarmIcon, CopilotIcon, DoneIcon, FreeIcon, ScanIcon, TasksIcon, WidgetsIcon } from '@/ui/icons/dormo-icons'
+import { Check, ChevronRight } from '@/ui/icons'
+import { AlarmIcon, CopilotIcon, DoneIcon, FreeIcon, ScanGlyph, ScanIcon, TasksIcon, WidgetsIcon } from '@/ui/icons/dormo-icons'
 import { useState, type ReactNode } from 'react'
 import { Platform, RefreshControl, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
@@ -74,7 +74,7 @@ export default function Today() {
         <T v="title2">Add your schedule</T>
         <T v="subhead" color={c.ink2}>Take a photo of your class schedule and it becomes your week here.</T>
       </View>
-      <Button title="Scan my schedule" icon={ScanLine} size="md" onPress={() => router.push('/scan')} />
+      <Button title="Scan my schedule" icon={ScanGlyph} size="md" onPress={() => router.push('/scan')} />
     </View>
   )
 

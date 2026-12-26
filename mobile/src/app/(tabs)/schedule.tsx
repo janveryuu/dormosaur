@@ -13,8 +13,8 @@ import { useLife } from '@/state/life'
 import { Button, Empty, Press, Segmented, T, haptic } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { CampusScene, CampusStatusBar, useColumnWidth, useSkyInk } from '@/ui/campus'
-import { Check, ChevronRight, ScanLine } from '@/ui/icons'
-import { ChangesGlyph, PinGlyph, SearchGlyph, TeacherGlyph, type TabIcon } from '@/ui/icons/dormo-icons'
+import { Check, ChevronRight } from '@/ui/icons'
+import { ChangesGlyph, PinGlyph, ScanGlyph, SearchGlyph, TeacherGlyph, type TabIcon } from '@/ui/icons/dormo-icons'
 import { displayName } from '@/ui/next-card'
 import { DockSearch, DockedHeader, RoundButton, SHUT, useSheet } from '@/ui/docked-header'
 import { DAY_NAMES, DayStrip, weekDates } from '@/ui/schedule-header'
@@ -95,7 +95,7 @@ export default function Schedule() {
               <T v="callout" color={c.ink2}>Take a photo of your class schedule and your whole week appears here.</T>
             </View>
             <View style={{ gap: 10 }}>
-              <Button title="Scan my schedule" icon={ScanLine} onPress={() => router.push('/scan')} />
+              <Button title="Scan my schedule" icon={ScanGlyph} onPress={() => router.push('/scan')} />
               <Button title="Add a class by hand" kind="secondary" onPress={() => router.push('/class')} />
             </View>
           </View>

@@ -1,15 +1,16 @@
-import { useMemo } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
+import { useMemo, useState } from 'react'
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade } from '@/design/motion'
 import { radius, useTheme } from '@/design/theme'
 import { searchSchools, type School } from '@/lib/schools'
 import { Press, T } from './index'
-import { X } from './icons'
+import { Check, X } from './icons'
 import { PlusIcon, SchoolIcon, SearchGlyph } from './icons/dormo-icons'
 
-/** Searchable school list with a "use what I typed" fallback. Used by onboarding and Profile. */
-export function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { query: string; setQuery: (q: string) => void; onPick: (name: string) => void; autoFocus?: boolean }) {
+/** Searchable school list with a "use what I typed" fallback. */
+function SchoolSearch({ query, setQuery, onPick, autoFocus = true }: { query: string; setQuery: (q: string) => void; onPick: (name: string) => void; autoFocus?: boolean }) {
   const { c } = useTheme()
   const results = useMemo(() => searchSchools(query), [query])
   const typed = query.trim()
@@ -55,5 +56,30 @@ function SchoolRow({ s, i, onPress }: { s: School; i: number; onPress: () => voi
         </View>
       </Press>
     </Animated.View>
+  )
+}
+
+/** The full-screen school picker, for onboarding and Profile. */
+export function SchoolSheet({ current, onPick, onClose }: { current: string; onPick: (name: string) => void; onClose: () => void }) {
+  const { c } = useTheme()
+  const insets = useSafeAreaInsets()
+  const [query, setQuery] = useState('')
+  return (
+    <View style={{ flex: 1, backgroundColor: c.grouped }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12, paddingBottom: 12 }}>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button"><T v="body" color={c.green}>Cancel</T></Pressable>
+        <T v="headline" center style={{ flex: 1 }}>Choose school</T>
+        <View style={{ width: 50 }} />
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
+        {!!current && !query && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 12, borderRadius: radius.md, backgroundColor: c.greenSoft }}>
+            <Check size={18} color={c.green} strokeWidth={3} />
+            <T v="callout" numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>{current}</T>
+          </View>
+        )}
+        <SchoolSearch query={query} setQuery={setQuery} onPick={onPick} />
+      </ScrollView>
+    </View>
   )
 }
