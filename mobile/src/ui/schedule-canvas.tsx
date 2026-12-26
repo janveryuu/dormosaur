@@ -64,7 +64,7 @@ export function ScheduleCanvas({ theme, classes, layout, showRooms, width, aspec
       </View>
       {watermark && (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: (zone.top + zone.height) * u + 6 * u, alignItems: 'center' }}>
-          <Txt u={u} size={9} weight="700" color={theme.text} style={{ opacity: 0.55, letterSpacing: 0.4 }}>Made with Dormosaur 🦕</Txt>
+          <Txt u={u} size={9} weight="700" color={theme.text} style={{ opacity: 0.55, letterSpacing: 0.4 }}>Made with Dormosaur</Txt>
         </View>
       )}
     </View>

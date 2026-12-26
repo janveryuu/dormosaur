@@ -1,7 +1,5 @@
-import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import type { ReactNode } from 'react'
-import { Lock } from '@/ui/icons'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { radius } from '@/design/theme'
 import { handleUpgrade, openPaywall, usePro } from '@/lib/pro'
@@ -20,21 +18,6 @@ export function useMyPro() {
 
 /** Pro mark for locked options. */
 export const ProPill = ({ style }: { style?: StyleProp<ViewStyle> }) => <ProBadge small style={style} />
-
-/**
- * Frosted-glass lock for locked tiles (wallpapers, widget styles). Quieter and more
- * premium than a text pill: a small blurred disc with a hairline rim and a lock glyph.
- */
-export function ProLock({ size = 22, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View accessible={false} style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: 0.75, borderColor: 'rgba(255,255,255,0.45)',
-      shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }, style]}>
-      <BlurView intensity={40} tint="dark" experimentalBlurMethod="dimezisBlurView" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,18,14,0.35)' }}>
-        <Lock size={Math.round(size * 0.48)} color="#fff" strokeWidth={2.6} />
-      </BlurView>
-    </View>
-  )
-}
 
 /** A card that replaces a locked section: what Pro adds, and one way in. `art` shows it rather than tells it. */
 export function ProLockCard({ reason, title, body, art }: { reason: string; title: string; body: string; art?: ReactNode }) {

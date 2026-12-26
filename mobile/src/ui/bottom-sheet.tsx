@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, useTheme } from '@/design/theme'
-import { T } from './index'
+import { Press, T } from './index'
 
 /** Slide-up panel with a dimmed backdrop. Tap outside or swipe the system back to close. */
 export function BottomSheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
@@ -24,5 +24,19 @@ export function BottomSheet({ open, onClose, title, subtitle, children }: { open
         </View>
       </KeyboardAvoidingView>
     </Modal>
+  )
+}
+
+/** One choice in a sheet: a colour icon, what it does and a word on when to pick it. */
+export function SheetOption({ icon, title, sub, danger, last, onPress }: { icon: ReactNode; title: string; sub?: string; danger?: boolean; last?: boolean; onPress: () => void }) {
+  const { c } = useTheme()
+  return (
+    <Press onPress={onPress} scale={0.98} accessibilityLabel={sub ? `${title}. ${sub}` : title} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 18 }}>
+      <View style={{ width: 36, alignItems: 'center' }}>{icon}</View>
+      <View style={{ flex: 1, minHeight: 66, justifyContent: 'center', gap: 1, paddingVertical: 11, paddingRight: 16, borderBottomWidth: last ? 0 : 1, borderColor: c.line }}>
+        <T v="headline" color={danger ? c.danger : c.ink}>{title}</T>
+        {sub ? <T v="subhead" color={c.ink2}>{sub}</T> : null}
+      </View>
+    </Press>
   )
 }

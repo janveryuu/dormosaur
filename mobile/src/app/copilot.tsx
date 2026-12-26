@@ -1,7 +1,7 @@
 import {useLife} from '@/state/life'
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
+import { FlatList, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fade, rise } from '@/design/motion'
@@ -13,6 +13,7 @@ import { useApp } from '@/state/app'
 import { NavHeader, Press, T } from '@/ui'
 import { useNow } from '@/ui/blocks'
 import { CampusScene, useSkyInk } from '@/ui/campus'
+import { useKeyboardOpen } from '@/ui/keyboard'
 import { DinnerIcon, FreeIcon, NewChatGlyph, ResetGlyph, SendGlyph, StudyIcon, TasksIcon } from '@/ui/icons/dormo-icons'
 
 type LocalMessage = ChatMessage & { id: string; retryText?: string }
@@ -44,20 +45,6 @@ function plainText(text: string) {
 
 /** Browsers open a text box two lines tall unless told otherwise. */
 const oneLine = Platform.OS === 'web' ? ({ rows: 1 } as object) : undefined
-
-/** True while the on-screen keyboard is up, when the home bar no longer needs room. */
-function useKeyboardOpen() {
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    const ios = Platform.OS === 'ios'
-    const subs = [
-      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true)),
-      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false)),
-    ]
-    return () => subs.forEach(s => s.remove())
-  }, [])
-  return open
-}
 
 export default function Copilot() {
   const { c, doom } = useTheme()

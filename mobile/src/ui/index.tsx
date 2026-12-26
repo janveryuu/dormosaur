@@ -35,13 +35,14 @@ export function T({ v = 'body', color, center, style, ...rest }: TProps) {
 
 // ─── Press: spring-scale + haptic on every tap ───────────────────────────────
 
-type PressProps = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number; haptics?: boolean; children?: ReactNode }
+type PressProps = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number; haptics?: boolean; /** Looks switched off. Follows `disabled` unless told otherwise. */ dim?: boolean; children?: ReactNode }
 const APressable = Animated.createAnimatedComponent(Pressable)
 
-export function Press({ style, scale = 0.96, haptics = true, onPressIn, onPressOut, onPress, disabled, children, ...rest }: PressProps) {
+export function Press({ style, scale = 0.96, haptics = true, onPressIn, onPressOut, onPress, disabled, dim = !!disabled, children, ...rest }: PressProps) {
   const s = useSharedValue(1)
   const o = useSharedValue(1)
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }], opacity: o.get() }))
+  // The dimming lives here because an animated opacity wins over any other style.
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }], opacity: o.get() * (dim ? 0.45 : 1) }))
   return (
     <APressable
       accessibilityRole="button"
@@ -49,7 +50,7 @@ export function Press({ style, scale = 0.96, haptics = true, onPressIn, onPressO
       onPressIn={e => { s.set(withSpring(scale, springSnappy)); o.set(withTiming(0.88, { duration: 90 })); onPressIn?.(e) }}
       onPressOut={e => { s.set(withSpring(1, springSnappy)); o.set(withTiming(1, { duration: 160 })); onPressOut?.(e) }}
       onPress={e => { if (haptics) haptic.tap(); onPress?.(e) }}
-      style={[style, anim, disabled && { opacity: 0.45 }]}
+      style={[style, anim]}
       {...rest}
     >
       {children}
@@ -75,6 +76,7 @@ export function Button({ title, icon: Icon, kind = 'primary', size = 'lg', loadi
   return (
     <Press
       disabled={disabled || loading}
+      dim={!!disabled && !loading}
       accessibilityLabel={title}
       hitSlop={size === 'sm' ? { top: 6, bottom: 6 } : undefined}
       style={[{ height: h, borderRadius: radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: size === 'sm' ? 14 : 22 },
@@ -110,37 +112,10 @@ export function Card({ style, children, pad = 18, level = 1 }: { style?: StylePr
   return <View style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: pad, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, level), style]}>{children}</View>
 }
 
-/** iOS inset-grouped list section. */
-export function Group({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
+/** The large card most screens are built from. */
+export function Panel({ style, children, level = 1 }: { style?: StyleProp<ViewStyle>; children?: ReactNode; level?: 1 | 2 | 3 }) {
   const { c } = useTheme()
-  return (
-    <View style={{ gap: 8 }}>
-      {title && <T v="footnote" color={c.ink3} style={{ textTransform: 'uppercase', marginLeft: 16, fontWeight: '600' }}>{title}</T>}
-      <View style={{ backgroundColor: c.card, borderRadius: radius.md, overflow: 'hidden', borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }}>{children}</View>
-      {footer && <T v="footnote" color={c.ink3} style={{ marginHorizontal: 16 }}>{footer}</T>}
-    </View>
-  )
-}
-
-export function Row({ icon: Icon, iconBg, title, value, onPress, right, last, destructive }: {
-  icon?: AnyIcon; iconBg?: string; title: string; value?: string; onPress?: () => void; right?: ReactNode; last?: boolean; destructive?: boolean
-}) {
-  const { c } = useTheme()
-  const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingLeft: 16, gap: 12 }}>
-      {Icon && (
-        <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: iconBg ?? c.green, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon size={17} color="#fff" strokeWidth={2.3} />
-        </View>
-      )}
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingRight: 16, borderBottomWidth: last ? 0 : 0.5, borderColor: c.line, gap: 8 }}>
-        <T v="body" color={destructive ? c.danger : c.ink} style={{ flex: 1 }}>{title}</T>
-        {value ? <T v="body" color={c.ink3}>{value}</T> : null}
-        {right}
-      </View>
-    </View>
-  )
-  return onPress ? <Press onPress={onPress} scale={0.985} accessibilityLabel={title}>{body}</Press> : body
+  return <View style={[{ borderRadius: radius.xl, backgroundColor: c.card, borderWidth: c.scheme === 'dark' ? 1 : 0, borderColor: c.line }, elevation(c, level), style]}>{children}</View>
 }
 
 // ─── Inputs ──────────────────────────────────────────────────────────────────
